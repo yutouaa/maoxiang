@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "status": "manual",
+  "quality": null,
+  "features": [
+    {
+      "feature": "毛色",
+      "value": "黑",
+      "confidence": 1,
+      "source": "user"
+    },
+    {
+      "feature": "腹色",
+      "value": "白",
+      "confidence": 1,
+      "source": "user"
+    }
+  ],
+  "model": {
+    "provider": "none",
+    "name": "none",
+    "promptVersion": "-"
+  }
+}

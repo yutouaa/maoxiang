@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "name": "雪团",
+  "sex": "female",
+  "birth": {
+    "mode": "exact",
+    "year": 2021,
+    "month": 6,
+    "day": 15
+  }
+}

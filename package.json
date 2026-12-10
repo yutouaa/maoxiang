@@ -22,6 +22,9 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:external": "node scripts/check-external-urls.mjs",
+    "check:species": "node scripts/check-species-literals.mjs",
+    "check:species-isolation": "node scripts/check-species-isolation.mjs",
+    "fixtures:build": "tsx scripts/build-fixtures.ts",
     "fonts:build": "node scripts/fonts/build.mjs",
     "fonts:check": "node scripts/fonts/check.mjs",
     "fonts:ensure": "node scripts/fonts/ensure.mjs"
