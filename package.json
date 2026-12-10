@@ -8,17 +8,23 @@
     "node": ">=22.13.0 <23"
   },
   "scripts": {
+    "predev": "npm run fonts:ensure",
     "dev": "next dev",
+    "prebuild": "npm run fonts:ensure",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "npm run fonts:ensure",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
-    "check:external": "node scripts/check-external-urls.mjs"
+    "check:external": "node scripts/check-external-urls.mjs",
+    "fonts:build": "node scripts/fonts/build.mjs",
+    "fonts:check": "node scripts/fonts/check.mjs",
+    "fonts:ensure": "node scripts/fonts/ensure.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
