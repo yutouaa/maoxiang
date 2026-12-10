@@ -1,0 +1,98 @@
+import type { DatabaseSync } from "node:sqlite";
+import { dayKey } from "./sqlite";
+import type { ReadingStore, StoredReading } from "./store";
+
+/** ReadingStore 的 SQLite 实现。所有 JSON 列在读出时原样解析，契约校验在编排层做。 */
+
+interface Row {
+  id: string;
+  species: string;
+  status: "draft" | "ready";
+  created_at: string;
+  expires_at: string;
+  input_json: string;
+  chart_json: string;
+  features_json: string | null;
+  lore_json: string | null;
+  reading_json: string | null;
+  delete_token_hash: string;
+}
+
+const parse = <T>(s: string | null): T | null => (s === null ? null : (JSON.parse(s) as T));
+
+function toStored(r: Row): StoredReading {
+  return {
+    id: r.id,
+    species: r.species,
+    status: r.status,
+    createdAt: r.created_at,
+    expiresAt: r.expires_at,
+    input: JSON.parse(r.input_json),
+    chart: JSON.parse(r.chart_json),
+    features: parse(r.features_json),
+    lore: parse(r.lore_json),
+    reading: parse(r.reading_json),
+    deleteTokenHash: r.delete_token_hash,
+  };
+}
+
+export function createSqliteStore(db: DatabaseSync): ReadingStore {
+  const insert = db.prepare(
+    `INSERT INTO readings (id, species, status, created_at, expires_at, input_json, chart_json, features_json, lore_json, reading_json, delete_token_hash)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const get = db.prepare("SELECT * FROM readings WHERE id = ? AND species = ?");
+  const setFeatures = db.prepare("UPDATE readings SET features_json = ?, lore_json = ? WHERE id = ?");
+  const setLore = db.prepare("UPDATE readings SET lore_json = ? WHERE id = ?");
+  const complete = db.prepare("UPDATE readings SET reading_json = ?, status = 'ready' WHERE id = ?");
+  const remove = db.prepare("DELETE FROM readings WHERE id = ? AND species = ?");
+  const purge = db.prepare("DELETE FROM readings WHERE expires_at <= ?");
+  const purgeCounters = db.prepare("DELETE FROM rate_counters WHERE day < ?");
+  const purgeUsage = db.prepare("DELETE FROM usage_daily WHERE day < ?");
+
+  return {
+    insert(r) {
+      insert.run(
+        r.id,
+        r.species,
+        r.status,
+        r.createdAt,
+        r.expiresAt,
+        JSON.stringify(r.input),
+        JSON.stringify(r.chart),
+        r.features ? JSON.stringify(r.features) : null,
+        r.lore ? JSON.stringify(r.lore) : null,
+        r.reading ? JSON.stringify(r.reading) : null,
+        r.deleteTokenHash,
+      );
+    },
+    get(species, id, now) {
+      const row = get.get(id, species) as unknown as Row | undefined;
+      if (!row || new Date(row.expires_at).getTime() <= now.getTime()) return null;
+      return toStored(row);
+    },
+    setFeatures(id, features, lore) {
+      setFeatures.run(JSON.stringify(features), JSON.stringify(lore), id);
+    },
+    setLore(id, lore) {
+      setLore.run(JSON.stringify(lore), id);
+    },
+    complete(id, reading) {
+      complete.run(JSON.stringify(reading), id);
+    },
+    delete(species, id) {
+      return Number(remove.run(id, species).changes) > 0;
+    },
+    purgeExpired(now) {
+      const n = Number(purge.run(now.toISOString()).changes);
+      // 顺手清掉两天前的计数与 90 天前的用量
+      const today = new Date(now.getTime());
+      purgeCounters.run(dayKey(new Date(today.getTime() - 2 * 24 * 3600 * 1000)));
+      purgeUsage.run(dayKey(new Date(today.getTime() - 90 * 24 * 3600 * 1000)));
+      return n;
+    },
+    close() {
+      if (db.isOpen) db.close();
+    },
+  };
+}

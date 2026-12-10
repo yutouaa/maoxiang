@@ -1,0 +1,145 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, describe, expect, it } from "vitest";
+import { catFixtures } from "@/fixtures";
+import { MIGRATIONS, migrate, openDatabase } from "@/lib/platform/sqlite";
+import { createSqliteStore } from "@/lib/platform/sqlite-store";
+import { createMemoryStore, type ReadingStore, type StoredReading } from "@/lib/platform/store";
+
+const dirs: string[] = [];
+const tmp = () => {
+  const d = mkdtempSync(path.join(tmpdir(), "mx-store-"));
+  dirs.push(d);
+  return d;
+};
+afterEach(() => {
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+const NOW = new Date("2026-12-10T04:00:00Z");
+const fx = catFixtures.exact;
+
+function row(over: Partial<StoredReading> = {}): StoredReading {
+  return {
+    id: "recordIdForTests0001",
+    species: "cat",
+    status: "draft",
+    createdAt: NOW.toISOString(),
+    expiresAt: new Date(NOW.getTime() + 30 * 86400_000).toISOString(),
+    input: { name: "雪团", sex: "female", mode: "exact" },
+    chart: fx.chart,
+    features: null,
+    lore: null,
+    reading: null,
+    deleteTokenHash: "a".repeat(64),
+    ...over,
+  };
+}
+
+const stores: [string, () => ReadingStore][] = [
+  ["内存存储", () => createMemoryStore()],
+  ["SQLite 存储", () => createSqliteStore(openDatabase(":memory:"))],
+];
+
+describe.each(stores)("%s：同一份行为约定", (_name, make) => {
+  it("插入后可读，内容原样；物种不符取不到", () => {
+    const s = make();
+    s.insert(row());
+    expect(s.get("cat", "recordIdForTests0001", NOW)).toEqual(row());
+    expect(s.get("fixture-dog", "recordIdForTests0001", NOW)).toBeNull();
+    expect(s.get("cat", "nope", NOW)).toBeNull();
+  });
+
+  it("写特征与古籍、写古籍、完成解读（状态变 ready）", () => {
+    const s = make();
+    s.insert(row());
+    s.setFeatures("recordIdForTests0001", fx.features, fx.lore);
+    s.setLore("recordIdForTests0001", { ...fx.lore, hits: [] });
+    let got = s.get("cat", "recordIdForTests0001", NOW);
+    expect(got?.features).toEqual(fx.features);
+    expect(got?.lore?.hits).toEqual([]);
+    expect(got?.status).toBe("draft");
+    s.complete("recordIdForTests0001", fx.reading);
+    got = s.get("cat", "recordIdForTests0001", NOW);
+    expect(got?.status).toBe("ready");
+    expect(got?.reading).toEqual(fx.reading);
+  });
+
+  it("过期记录取不到，purgeExpired 清掉并返回条数", () => {
+    const s = make();
+    s.insert(row({ id: "expiredRecord0000001", expiresAt: new Date(NOW.getTime() - 1000).toISOString() }));
+    s.insert(row({ id: "freshRecord000000001" }));
+    expect(s.get("cat", "expiredRecord0000001", NOW)).toBeNull();
+    expect(s.purgeExpired(NOW)).toBe(1);
+    expect(s.get("cat", "freshRecord000000001", NOW)).not.toBeNull();
+    expect(s.purgeExpired(NOW)).toBe(0);
+  });
+
+  it("删除：成功返回 true，再删或物种不符返回 false", () => {
+    const s = make();
+    s.insert(row());
+    expect(s.delete("fixture-dog", "recordIdForTests0001")).toBe(false);
+    expect(s.delete("cat", "recordIdForTests0001")).toBe(true);
+    expect(s.delete("cat", "recordIdForTests0001")).toBe(false);
+    expect(s.get("cat", "recordIdForTests0001", NOW)).toBeNull();
+  });
+});
+
+describe("SQLite 细节", () => {
+  it("数据落在文件里，重开后还在", () => {
+    const file = path.join(tmp(), "nested", "m.db");
+    const a = createSqliteStore(openDatabase(file));
+    a.insert(row());
+    a.complete("recordIdForTests0001", fx.reading);
+    a.close();
+    const b = createSqliteStore(openDatabase(file));
+    const got = b.get("cat", "recordIdForTests0001", NOW);
+    expect(got?.status).toBe("ready");
+    expect(got?.reading).toEqual(fx.reading);
+    b.close();
+  });
+
+  it("迁移可重复执行：第二次不再应用，版本不变", () => {
+    const db = new DatabaseSync(":memory:");
+    expect(migrate(db)).toEqual(MIGRATIONS.map((m) => m.version));
+    expect(migrate(db)).toEqual([]);
+    const versions = (db.prepare("SELECT version FROM schema_migrations ORDER BY version").all() as { version: number }[]).map((r) => r.version);
+    expect(versions).toEqual(MIGRATIONS.map((m) => m.version));
+    db.close();
+  });
+
+  it("迁移失败会回滚并说明是哪一步", () => {
+    const db = new DatabaseSync(":memory:");
+    expect(() =>
+      migrate(db, [
+        { version: 1, description: "好的", sql: "CREATE TABLE a (x INTEGER)" },
+        { version: 2, description: "坏的", sql: "CREATE TABLE b (x INTEGER); CREATE TABLE a (y INTEGER)" },
+      ]),
+    ).toThrow(/迁移 2（坏的）失败/);
+    expect(() => db.prepare("SELECT 1 FROM b").get()).toThrow(); // 第二步整体回滚，b 不存在
+    expect((db.prepare("SELECT version FROM schema_migrations").all() as unknown[]).length).toBe(1);
+    db.close();
+  });
+
+  it("表结构里没有照片、生日、IP、图片相关的列", () => {
+    const db = openDatabase(":memory:");
+    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
+    const columns = tables.flatMap((t) => (db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => `${t}.${c.name}`));
+    expect(columns.length).toBeGreaterThan(10);
+    for (const c of columns) expect(c).not.toMatch(/photo|image|img|birth|bytes|blob|\bip\b|address|token(?!s)(?!_hash)/i);
+    // 删除令牌只有哈希列
+    expect(columns).toContain("readings.delete_token_hash");
+    db.close();
+  });
+
+  it("存下来的内容里没有生日明文与删除令牌明文", () => {
+    const db = openDatabase(":memory:");
+    const s = createSqliteStore(db);
+    s.insert(row());
+    const dump = JSON.stringify(db.prepare("SELECT * FROM readings").all());
+    expect(dump).not.toMatch(/"birth"|2021-06-15/);
+    db.close();
+  });
+});

@@ -32,11 +32,14 @@ export function installRuntime(overrides: RuntimeOverrides = {}): Harness {
       current = fixedClock(iso);
     },
   };
+  const { env, ...rest } = overrides;
   const rt = createRuntime({
-    env: { MODEL_MODE: "mock" },
+    // 测试用内存库；限流与预算默认关闭（专门的测试再打开）
+    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
     clock: clock as Clock,
+    housekeeping: false,
     log: createLogger({ sink: (l) => logs.push(l), level: "debug" }),
-    ...overrides,
+    ...rest,
   });
   setRuntime(rt);
   return { rt, logs, clock };
