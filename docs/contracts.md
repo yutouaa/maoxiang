@@ -126,6 +126,7 @@
 
 `species/<id>/pack.json` 是 T1 维护的物种定义：名称、称谓、寿命区间、年龄阶段、是否启用。注册表启动时扫描 `species/*/pack.json` 自动发现：**加一个物种只新增目录和数据，不改代码、不用登记**。
 
+- `lib/species` 读文件系统，只能在服务端（路由处理器、服务端组件）使用，客户端组件不要 import；`lib/contracts` 是纯代码，两端都能用。
 - `getSpeciesPack(species)` 取物种包，未知或未启用抛 `UnknownSpeciesError`（`unknown_species`，404）；`tryGetSpeciesPack`、`isKnownSpecies`、`listSpecies` 同理。
 - `pack.readJson(relPath, schema?)` 读取并缓存物种目录里的 JSON；`pack.resolve(...)` 取目录内路径（拒绝跳出目录）；`pack.parts` 标出各部分是否存在（`copy`、`features`、`lore`、`rules`、`vision`、`prompts`、`card`、`assets`），缺失的部分要能降级（古籍为空时解读退化成只有推演）。
 - 目录名以 `_` 开头的是测试桩，生产不加载；测试里（`SPECIES_INCLUDE_FIXTURES=1`，vitest 已默认设置）可见。`species/_fixture-dog` 是狗桩：2 个特征、2 条假古籍，各线程在自己的 PR 里按各自格式补齐对应部分，保持 `tests/dog-stub.test.ts` 与（T1-3 起）整条流水线测试通过。
