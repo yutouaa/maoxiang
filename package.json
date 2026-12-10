@@ -28,7 +28,8 @@
     "fonts:build": "node scripts/fonts/build.mjs",
     "fonts:check": "node scripts/fonts/check.mjs",
     "fonts:ensure": "node scripts/fonts/ensure.mjs",
-    "smoke:model": "tsx scripts/model-smoke.ts"
+    "smoke:model": "tsx scripts/model-smoke.ts",
+    "acceptance": "tsx scripts/acceptance.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
