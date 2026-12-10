@@ -5,6 +5,7 @@ import type { FeaturesJSON } from "./features";
 import type { LoreResult } from "./lore";
 import type { PetInput } from "./pet";
 import type { PublicInput } from "./record";
+import type { DegradeReason } from "./reading";
 
 /**
  * 各模块与编排层之间的接口。真实实现在各线程的目录里，T1 在 lib/platform 里接线；
@@ -61,6 +62,11 @@ export interface ReadingContext {
   lore: LoreResult;
   clock: Clock;
   signal?: AbortSignal;
+  /**
+   * 设置后不调模型：直接发 degraded{reason, fallback:"rules"}，再给出规则版 reading。
+   * 编排层在每日预算熔断（budget）时使用。
+   */
+  rulesOnly?: DegradeReason;
 }
 
 /** 写作器能发出的事件子集；lore 与 done、error 由编排层发。 */
@@ -111,6 +117,11 @@ export interface ModelRequest {
    * 适配器会在此基础上加上推理预算（环境变量 LLM_REASONING_BUDGET），调用方不用操心。
    */
   maxOutputTokens?: number;
+  /**
+   * 推理开关：none 关闭推理（请求带 reasoning_effort: "none"，不再加推理预算，看图与短文本明显更快）；
+   * default 用模型默认推理。缺省取该端点的环境变量（LLM_REASONING、VISION_REASONING）。
+   */
+  reasoning?: "none" | "default";
   temperature?: number;
   /** 约束输出 JSON：object 是 json_object；schema 是 json_schema；prompt 是纯提示词（适配器不加 response_format）。 */
   json?: { mode: "object" | "schema" | "prompt"; name?: string; schema?: Record<string, unknown> };
@@ -132,9 +143,13 @@ export interface ModelResult {
   finishReason: string | null;
 }
 
+/**
+ * 流式事件顺序：delta*，然后 finish（一次），然后 usage（至多一次，中转站不给时不发）。
+ * finish 的 finishReason 为 "length" 表示输出被截断（预算不够）。
+ */
 export type ModelStreamEvent =
   | { type: "delta"; text: string }
-  /** 流末至多一次；中转站不给 usage 时不发。 */
+  | { type: "finish"; finishReason: string | null }
   | { type: "usage"; usage: ModelUsage };
 
 export const MODEL_ERROR_CODES = [
