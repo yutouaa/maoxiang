@@ -4,5 +4,7 @@
 |---|---|---|
 | [architecture.md](architecture.md) | 目录布局与归属、分支与 PR 规则、数据流 | T1 |
 | [contracts.md](contracts.md) | 契约 v1、编排 API、事件流协议、适配器接口、物种包 | T1 |
+| [card-fonts.md](card-fonts.md) | 分享卡字体子集管线、字符集、覆盖率检查 | T6 |
+| [card-template.md](card-template.md) | 分享卡模板：尺寸、版式、剪影、溢出检测、版本号 | T6 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。

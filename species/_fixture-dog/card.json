@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "brand": {
+    "name": "毛相·桩",
+    "tagline": "狗桩主题 · 仅供测试"
+  },
+  "labels": {
+    "year": "年柱",
+    "month": "月柱",
+    "day": "日柱",
+    "disclaimer": "仅供娱乐 · 古籍相猫，不作断言",
+    "scan": "扫码看完整解读",
+    "fallbackName": "无名",
+    "fateSuffix": "命"
+  },
+  "fallbackQuote": {
+    "text": "命由天定，相由心生"
+  },
+  "palette": {
+    "ink": "#16110c",
+    "ink2": "#1e1712",
+    "paper": "#ece3d1",
+    "paperDim": "#a89a80",
+    "gold": "#8fb3c9",
+    "goldDim": "#4b6678",
+    "cinnabar": "#3d6b8f",
+    "elements": {
+      "木": "#7fa86b",
+      "火": "#d86a4a",
+      "土": "#c9a24f",
+      "金": "#cfc7b4",
+      "水": "#6f93b8"
+    }
+  },
+  "coatFeature": "毛色",
+  "silhouette": {
+    "asset": "assets/silhouette.svg",
+    "defaultGroup": "plain",
+    "groups": {
+      "plain": {
+        "match": [],
+        "fill": "#9a7b4f",
+        "accent": "#16110c"
+      }
+    }
+  }
+}
