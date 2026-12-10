@@ -1,0 +1,167 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "猫相条目",
+ "type": "object",
+ "required": [
+  "id",
+  "book",
+  "juan",
+  "men",
+  "scope",
+  "para_id",
+  "char_start",
+  "char_end",
+  "quote",
+  "source_layer",
+  "conditions",
+  "polarity",
+  "flags"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "book": {
+   "enum": [
+    "猫苑",
+    "猫乘"
+   ]
+  },
+  "men": {
+   "enum": [
+    "形相",
+    "毛色",
+    "形体",
+    "种类",
+    "字说",
+    "名号",
+    "呼唤",
+    "孕育"
+   ]
+  },
+  "scope": {
+   "enum": [
+    "本门",
+    "邻门"
+   ]
+  },
+  "para_id": {
+   "type": "integer"
+  },
+  "char_start": {
+   "type": "integer"
+  },
+  "char_end": {
+   "type": "integer"
+  },
+  "entry_name": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "quote": {
+   "type": "string"
+  },
+  "judgment_quote": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "source_layer": {
+   "enum": [
+    "相猫经原文",
+    "黄汉按语",
+    "引书",
+    "友人转述",
+    "夹注",
+    "王初桐按语",
+    "无法判定"
+   ]
+  },
+  "source_marker": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "attributed_to": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "cited_book": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "conditions": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "feature",
+     "value"
+    ],
+    "properties": {
+     "feature": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "photo_observable": {
+      "enum": [
+       "是",
+       "部分",
+       "否"
+      ]
+     }
+    }
+   }
+  },
+  "polarity": {
+   "enum": [
+    "褒",
+    "贬",
+    "中性",
+    "无法判定"
+   ]
+  },
+  "related_ids": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "kanxiang_paraphrase": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "flags": {
+   "type": "array",
+   "items": {
+    "enum": [
+     "缺字",
+     "层级不明",
+     "边界不明",
+     "门类不明",
+     "条件模糊",
+     "异文",
+     "易被误引"
+    ]
+   }
+  },
+  "site_hidden": {
+   "enum": [
+    true,
+    false
+   ]
+  }
+ }
+}

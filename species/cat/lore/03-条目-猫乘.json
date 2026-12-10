@@ -1,0 +1,969 @@
+[
+ {
+  "id": "maocheng-minghao-001",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "名号",
+  "scope": "邻门",
+  "para_id": 43,
+  "char_start": 1475,
+  "char_end": 1485,
+  "entry_name": "一块玉",
+  "quote": "纯白者，名“一块玉”",
+  "source_layer": "引书",
+  "source_marker": "《在园杂志》：",
+  "attributed_to": null,
+  "cited_book": "在园杂志",
+  "conditions": [
+   {
+    "feature": "毛色",
+    "value": "纯白",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "门类不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-minghao-002",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "名号",
+  "scope": "邻门",
+  "para_id": 43,
+  "char_start": 1486,
+  "char_end": 1500,
+  "entry_name": "乌云罩雪",
+  "quote": "身黑而腹白者，名“乌云罩雪”",
+  "source_layer": "引书",
+  "source_marker": "《在园杂志》：",
+  "attributed_to": null,
+  "cited_book": "在园杂志",
+  "conditions": [
+   {
+    "feature": "毛色",
+    "value": "黑",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "腹色",
+    "value": "白",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "门类不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-minghao-003",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "名号",
+  "scope": "邻门",
+  "para_id": 43,
+  "char_start": 1501,
+  "char_end": 1515,
+  "entry_name": "金钩挂玉瓶",
+  "quote": "黄尾白身者，名“金钩挂玉瓶”",
+  "source_layer": "引书",
+  "source_marker": "《在园杂志》：",
+  "attributed_to": null,
+  "cited_book": "在园杂志",
+  "conditions": [
+   {
+    "feature": "尾色",
+    "value": "黄",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "毛色",
+    "value": "白",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "门类不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-001",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 184,
+  "char_start": 9291,
+  "char_end": 9309,
+  "entry_name": null,
+  "quote": "猫如小虎，无文，其色不一，善捕鼠嗜鱼",
+  "source_layer": "引书",
+  "source_marker": "《妮古录》：",
+  "attributed_to": null,
+  "cited_book": "妮古录",
+  "conditions": [
+   {
+    "feature": "身",
+    "value": "如小虎",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "斑纹",
+    "value": "无",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "毛色",
+    "value": "不一",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-002",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 186,
+  "char_start": 9375,
+  "char_end": 9395,
+  "entry_name": null,
+  "quote": "猫有黄黑白驳数色，狸身而虎面，柔毛而利齿",
+  "source_layer": "引书",
+  "source_marker": "《埤雅》：",
+  "attributed_to": null,
+  "cited_book": "埤雅",
+  "conditions": [
+   {
+    "feature": "毛色",
+    "value": "黄黑白驳",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "身",
+    "value": "狸身",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "头面形",
+    "value": "虎面",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "毛",
+    "value": "柔",
+    "photo_observable": "否"
+   },
+   {
+    "feature": "齿",
+    "value": "利",
+    "photo_observable": "否"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-003",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 186,
+  "char_start": 9396,
+  "char_end": 9414,
+  "entry_name": null,
+  "quote": "以尾长腰短、目如金银及上颚多棱者为良",
+  "source_layer": "引书",
+  "source_marker": "《埤雅》：",
+  "attributed_to": null,
+  "cited_book": "埤雅",
+  "conditions": [
+   {
+    "feature": "尾",
+    "value": "长",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "腰",
+    "value": "短",
+    "photo_observable": "部分"
+   },
+   {
+    "feature": "眼色",
+    "value": "金银色",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "口腔坎数",
+    "value": "多",
+    "photo_observable": "否"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "褒",
+  "related_ids": [],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.17,
+   "segments": [
+    27
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": true
+ },
+ {
+  "id": "maocheng-xingti-004",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 187,
+  "char_start": 9428,
+  "char_end": 9442,
+  "entry_name": null,
+  "quote": "土州猫，皆柔毛利齿，尾长腰短",
+  "source_layer": "引书",
+  "source_marker": "《广西通志》：",
+  "attributed_to": null,
+  "cited_book": "广西通志",
+  "conditions": [
+   {
+    "feature": "毛",
+    "value": "柔",
+    "photo_observable": "否"
+   },
+   {
+    "feature": "齿",
+    "value": "利",
+    "photo_observable": "否"
+   },
+   {
+    "feature": "尾",
+    "value": "长",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "腰",
+    "value": "短",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-005",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9502,
+  "char_end": 9535,
+  "entry_name": null,
+  "quote": "猫儿身短最为良，眼用金银，尾用长，面似虎威，声要喊，老鼠闻之自避藏",
+  "source_layer": "引书",
+  "source_marker": "《便民图相猫法》：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "身",
+    "value": "短",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "眼色",
+    "value": "金银色",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "尾",
+    "value": "长",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "头面形",
+    "value": "虎威",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "声",
+    "value": "喊",
+    "photo_observable": "否"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "褒",
+  "related_ids": [],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.17,
+   "segments": [
+    27
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-006",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9536,
+  "char_end": 9541,
+  "entry_name": null,
+  "quote": "露爪能翻瓦",
+  "source_layer": "引书",
+  "source_marker": "《便民图相猫法》：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "爪",
+    "value": "露",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-007",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9542,
+  "char_end": 9547,
+  "entry_name": null,
+  "quote": "腰长会走家",
+  "source_layer": "引书",
+  "source_marker": "《便民图相猫法》：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "腰",
+    "value": "长",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-008",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9548,
+  "char_end": 9553,
+  "entry_name": null,
+  "quote": "面长鸡绝种",
+  "source_layer": "引书",
+  "source_marker": "《便民图相猫法》：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "头面形",
+    "value": "长",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-009",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9554,
+  "char_end": 9559,
+  "entry_name": null,
+  "quote": "尾大懒如蛇",
+  "source_layer": "引书",
+  "source_marker": "《便民图相猫法》：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "尾",
+    "value": "大",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-010",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9599,
+  "char_end": 9606,
+  "entry_name": null,
+  "quote": "花朝口，咬头牲",
+  "source_layer": "引书",
+  "source_marker": "又相猫法：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "斑纹",
+    "value": "花朝口",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "边界不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-011",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9607,
+  "char_end": 9613,
+  "entry_name": null,
+  "quote": "耳薄，不耐寒",
+  "source_layer": "引书",
+  "source_marker": "又相猫法：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "耳",
+    "value": "薄",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "贬",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "边界不明",
+   "异文"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-012",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9614,
+  "char_end": 9629,
+  "entry_name": null,
+  "quote": "毛色纯白、纯黑、纯黄者，不须拣",
+  "source_layer": "引书",
+  "source_marker": "又相猫法：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "毛色",
+    "value": "纯白/纯黑/纯黄",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "褒",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "边界不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-013",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 189,
+  "char_start": 9630,
+  "char_end": 9652,
+  "entry_name": "缠得过",
+  "quote": "若看花猫身上有花，又要四足及尾花缠得过者方好",
+  "source_layer": "引书",
+  "source_marker": "又相猫法：",
+  "attributed_to": null,
+  "cited_book": "便民图相猫法",
+  "conditions": [
+   {
+    "feature": "斑纹",
+    "value": "身足尾俱花",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "褒",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [
+   "边界不明"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-014",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 201,
+  "char_start": 10072,
+  "char_end": 10087,
+  "entry_name": null,
+  "quote": "猫旦暮目睛圆，及午即旋敛如一线",
+  "source_layer": "引书",
+  "source_marker": "《埤雅》：",
+  "attributed_to": null,
+  "cited_book": "埤雅",
+  "conditions": [
+   {
+    "feature": "瞳孔",
+    "value": "旦暮圆、午如线",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [
+   "maocheng-xingti-015"
+  ],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-015",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 201,
+  "char_start": 10089,
+  "char_end": 10105,
+  "entry_name": null,
+  "quote": "《酉阳杂俎》曰“竖敛如【纟延】”",
+  "source_layer": "夹注",
+  "source_marker": "（《酉阳杂俎》曰",
+  "attributed_to": null,
+  "cited_book": "酉阳杂俎",
+  "conditions": [
+   {
+    "feature": "瞳孔",
+    "value": "午竖敛如线",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [
+   "maocheng-xingti-014"
+  ],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-016",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 201,
+  "char_start": 10110,
+  "char_end": 10140,
+  "entry_name": null,
+  "quote": "猫睛可定时，子午卯酉如一线，寅申已亥如满月，辰戌丑未圆如枣核",
+  "source_layer": "夹注",
+  "source_marker": "脉望曰：",
+  "attributed_to": null,
+  "cited_book": "脉望",
+  "conditions": [
+   {
+    "feature": "瞳孔",
+    "value": "随时辰变",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [
+   "maocheng-xingti-017",
+   "maocheng-xingti-018"
+  ],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.17,
+   "segments": [
+    27
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-017",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 202,
+  "char_start": 10155,
+  "char_end": 10201,
+  "entry_name": null,
+  "quote": "猫儿眼中黑睛，一日随十二时改变，其歌曰：“子午线兮卯酉圆，寅申已亥如枣核，辰戌丑未杏仁全。”",
+  "source_layer": "引书",
+  "source_marker": "《易经存疑》：",
+  "attributed_to": null,
+  "cited_book": "易经存疑",
+  "conditions": [
+   {
+    "feature": "瞳孔",
+    "value": "随时辰变",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [
+   "maocheng-xingti-016",
+   "maocheng-xingti-018"
+  ],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.17,
+   "segments": [
+    27
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-018",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 202,
+  "char_start": 10226,
+  "char_end": 10259,
+  "entry_name": null,
+  "quote": "猫儿眼知时歌云：“子午线卯酉圆，寅申已亥银杏样，辰戌丑未侧如钱。”",
+  "source_layer": "夹注",
+  "source_marker": "（《物类相感志》：",
+  "attributed_to": null,
+  "cited_book": "物类相感志",
+  "conditions": [
+   {
+    "feature": "瞳孔",
+    "value": "随时辰变",
+    "photo_observable": "部分"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [
+   "maocheng-xingti-016",
+   "maocheng-xingti-017"
+  ],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.17,
+   "segments": [
+    27
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-019",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 203,
+  "char_start": 10272,
+  "char_end": 10290,
+  "entry_name": null,
+  "quote": "猫自番来者，有金眼、银眼，有一金一银",
+  "source_layer": "引书",
+  "source_marker": "《物理小识》：",
+  "attributed_to": null,
+  "cited_book": "物理小识",
+  "conditions": [
+   {
+    "feature": "眼色",
+    "value": "金/银/一金一银",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-020",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 206,
+  "char_start": 10580,
+  "char_end": 10591,
+  "entry_name": null,
+  "quote": "猫似虎，独耳大眼黄不同",
+  "source_layer": "引书",
+  "source_marker": "《宣和画谱》：",
+  "attributed_to": null,
+  "cited_book": "宣和画谱",
+  "conditions": [
+   {
+    "feature": "耳",
+    "value": "大",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "眼色",
+    "value": "黄",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.29,
+   "segments": [
+    3
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-021",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 207,
+  "char_start": 10604,
+  "char_end": 10616,
+  "entry_name": null,
+  "quote": "猫耳经捕鼠之后，有缺如锯",
+  "source_layer": "引书",
+  "source_marker": "《尔雅翼》：",
+  "attributed_to": null,
+  "cited_book": "尔雅翼",
+  "conditions": [
+   {
+    "feature": "耳",
+    "value": "缺如锯",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": {
+   "found": true,
+   "similarity": 0.29,
+   "segments": [
+    3
+   ]
+  },
+  "flags": [
+   "易被误引"
+  ],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-xingti-022",
+  "book": "猫乘",
+  "juan": "卷一",
+  "men": "形体",
+  "scope": "本门",
+  "para_id": 216,
+  "char_start": 10862,
+  "char_end": 10876,
+  "entry_name": null,
+  "quote": "黑者，暗中逆循其毛，即若火星",
+  "source_layer": "引书",
+  "source_marker": "《酉阳杂俎》：",
+  "attributed_to": null,
+  "cited_book": "酉阳杂俎",
+  "conditions": [
+   {
+    "feature": "毛色",
+    "value": "黑",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-zhonglei-001",
+  "book": "猫乘",
+  "juan": "卷五",
+  "men": "种类",
+  "scope": "邻门",
+  "para_id": 354,
+  "char_start": 18261,
+  "char_end": 18286,
+  "entry_name": "狮猫",
+  "quote": "长毛白色者，名狮猫。盖不捕之猫，徒以观美，特见贵爱",
+  "source_layer": "引书",
+  "source_marker": "《咸淳临安志》：",
+  "attributed_to": null,
+  "cited_book": "咸淳临安志",
+  "conditions": [
+   {
+    "feature": "毛",
+    "value": "长",
+    "photo_observable": "是"
+   },
+   {
+    "feature": "毛色",
+    "value": "白",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "中性",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ },
+ {
+  "id": "maocheng-zhonglei-002",
+  "book": "猫乘",
+  "juan": "卷五",
+  "men": "种类",
+  "scope": "邻门",
+  "para_id": 451,
+  "char_start": 22860,
+  "char_end": 22915,
+  "entry_name": "三脚猫",
+  "quote": "俗以事不尽善者，谓之“三脚猫”。嘉靖间，南京神乐观道士袁素居，果有一枚，极善捕鼠，而走不成步，循檐上壁，如飞也",
+  "source_layer": "引书",
+  "source_marker": "《七修类稿》：",
+  "attributed_to": null,
+  "cited_book": "七修类稿",
+  "conditions": [
+   {
+    "feature": "足",
+    "value": "三足",
+    "photo_observable": "是"
+   }
+  ],
+  "judgment_quote": null,
+  "polarity": "褒",
+  "related_ids": [],
+  "kanxiang_paraphrase": null,
+  "flags": [],
+  "site_hidden": false
+ }
+]

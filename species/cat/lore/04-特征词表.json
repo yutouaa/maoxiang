@@ -1,0 +1,366 @@
+{
+ "足": {
+  "values": [
+   "三足",
+   "长"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-001"
+ },
+ "眼色": {
+  "values": [
+   "一黄一白",
+   "红",
+   "一金一银",
+   "金银色",
+   "金",
+   "金光",
+   "金/银/一金一银",
+   "黄"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-003"
+ },
+ "身": {
+  "values": [
+   "瘦小",
+   "大",
+   "高、肥",
+   "短",
+   "五长",
+   "五短",
+   "如小虎",
+   "狸身"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-003"
+ },
+ "声": {
+  "values": [
+   "细",
+   "喊"
+  ],
+  "photo_observable": "否",
+  "first": "maoyuan-zhonglei-003"
+ },
+ "耳": {
+  "values": [
+   "四耳",
+   "长",
+   "小、薄",
+   "薄",
+   "小",
+   "大",
+   "缺如锯"
+  ],
+  "photo_observable": "部分",
+  "first": "maoyuan-zhonglei-004"
+ },
+ "毛": {
+  "values": [
+   "长",
+   "繵",
+   "长寸许",
+   "生于尿窟",
+   "柔"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-005"
+ },
+ "尾": {
+  "values": [
+   "短如刷",
+   "无",
+   "卷如如意头",
+   "分九梢",
+   "尖",
+   "小",
+   "长细尖、节短、常摆",
+   "长、节短",
+   "大",
+   "常摆",
+   "截短",
+   "长"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-006"
+ },
+ "毛色": {
+  "values": [
+   "纯黑",
+   "白",
+   "纯黄/纯白/纯黑/纯貍",
+   "纯黄（金丝）",
+   "纯黑（铁色）",
+   "黄/黑",
+   "纯色",
+   "纯白",
+   "褐带金丝",
+   "褐黄相间带金丝",
+   "褐花",
+   "红叱拨、青骢",
+   "黄白黑三色",
+   "纯黄白爪",
+   "纯白尾黑",
+   "通身黑",
+   "黑",
+   "通身黑或白",
+   "黄、貍",
+   "紫",
+   "纯紫",
+   "杂/纯",
+   "变色",
+   "五色交错成纹",
+   "不一",
+   "黄黑白驳",
+   "纯白/纯黑/纯黄"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-zhonglei-011"
+ },
+ "喉色": {
+  "values": [
+   "一点白"
+  ],
+  "photo_observable": "部分",
+  "first": "maoyuan-zhonglei-011"
+ },
+ "腹色": {
+  "values": [
+   "一片白",
+   "白"
+  ],
+  "photo_observable": "部分",
+  "first": "maoyuan-zhonglei-011"
+ },
+ "头面形": {
+  "values": [
+   "圆",
+   "长",
+   "一画横生、头尾欹斜、嘴秃",
+   "虎威",
+   "虎面"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-002"
+ },
+ "胸前旋毛": {
+  "values": [
+   "无"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-006"
+ },
+ "眼泪": {
+  "values": [
+   "黑痕入眼、泪湿",
+   "常带泪",
+   "乌痕入眼"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-008"
+ },
+ "鼻": {
+  "values": [
+   "平直、干",
+   "钩、高耸",
+   "钩",
+   "高耸"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-014"
+ },
+ "须": {
+  "values": [
+   "无",
+   "硬",
+   "黑白兼色",
+   "劲"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-017"
+ },
+ "腰": {
+  "values": [
+   "短",
+   "长"
+  ],
+  "photo_observable": "部分",
+  "first": "maoyuan-xingxiang-021"
+ },
+ "后脚": {
+  "values": [
+   "高"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-023"
+ },
+ "爪": {
+  "values": [
+   "藏、油",
+   "小露",
+   "油",
+   "行走留爪痕",
+   "露"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-025"
+ },
+ "口腔坎数": {
+  "values": [
+   "九、七",
+   "九、七、五（雄）",
+   "八、六、四（雌）",
+   "多"
+  ],
+  "photo_observable": "否",
+  "first": "maoyuan-xingxiang-036"
+ },
+ "睡态": {
+  "values": [
+   "蟠圆藏头掉尾",
+   "身屈"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-xingxiang-040"
+ },
+ "提耳反应": {
+  "values": [
+   "四脚与尾缩上"
+  ],
+  "photo_observable": "否",
+  "first": "maoyuan-xingxiang-044"
+ },
+ "掷墙抓握": {
+  "values": [
+   "能握不脱"
+  ],
+  "photo_observable": "否",
+  "first": "maoyuan-xingxiang-045"
+ },
+ "花色雅号": {
+  "values": [
+   "乌云盖雪、玳瑁斑、貍而驳",
+   "印星猫"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-048"
+ },
+ "性别": {
+  "values": [
+   "雄/雌",
+   "雌/雄"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-051"
+ },
+ "背色": {
+  "values": [
+   "黑",
+   "黄"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-059"
+ },
+ "肚腿蹄爪色": {
+  "values": [
+   "白"
+  ],
+  "photo_observable": "部分",
+  "first": "maoyuan-maose-059"
+ },
+ "四蹄色": {
+  "values": [
+   "白"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-060"
+ },
+ "尾色": {
+  "values": [
+   "黑",
+   "纯黑",
+   "白",
+   "黄"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-061"
+ },
+ "尾尖": {
+  "values": [
+   "白点"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-063"
+ },
+ "额纹": {
+  "values": [
+   "一团黑",
+   "圆星",
+   "无",
+   "拦截纹、寿纹",
+   "顶下横纹"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-064"
+ },
+ "背纹": {
+  "values": [
+   "一团黑",
+   "一点黄毛"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-067"
+ },
+ "嘴边": {
+  "values": [
+   "衔花纹"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-071"
+ },
+ "斑点": {
+  "values": [
+   "黄点",
+   "白点"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-072"
+ },
+ "斑纹": {
+  "values": [
+   "身足尾俱花",
+   "虎纹",
+   "花朝",
+   "无",
+   "花朝口"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-077"
+ },
+ "旋毛": {
+  "values": [
+   "有",
+   "胸前、左旋、右旋",
+   "通身"
+  ],
+  "photo_observable": "是",
+  "first": "maoyuan-maose-084"
+ },
+ "齿": {
+  "values": [
+   "利"
+  ],
+  "photo_observable": "否",
+  "first": "maocheng-xingti-002"
+ },
+ "瞳孔": {
+  "values": [
+   "旦暮圆、午如线",
+   "午竖敛如线",
+   "随时辰变"
+  ],
+  "photo_observable": "部分",
+  "first": "maocheng-xingti-014"
+ }
+}
