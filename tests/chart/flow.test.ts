@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeChart, computeFlow, fixedClock } from "../../lib/chart";
-import type { Birth, ChartJSON } from "../../lib/chart";
+import { computeFlow } from "../../lib/chart";
+import { type Birth, type ChartJSON, fixedClock } from "../../lib/contracts";
+import { compute } from "./helpers";
 import { JIE, jieInstants, shanghaiParts, yearMonthPillarsAt } from "./oracle";
 
 const exact = (year: number, month: number, day: number): Birth => ({ mode: "exact", year, month, day });
-const chartAt = (birth: Birth, now: string): ChartJSON => computeChart({ species: "t", birth }, fixedClock(now));
+const chartAt = (birth: Birth, now: string): ChartJSON => compute({ species: "testsp", birth }, fixedClock(now));
 
 // 2024-02-03 的命盘：癸卯 乙丑 丁酉，日主丁
 const BASE = chartAt(exact(2024, 2, 3), "2026-12-10T09:58:10Z");
@@ -15,7 +16,7 @@ const fmt = (p: ReturnType<typeof shanghaiParts>) =>
 describe("T3-3 流年流月：已知用例", () => {
   it("2026-12-10：丙午年、庚子月，起止日、十神与冲合刑害标记", () => {
     const f = BASE.flow;
-    expect(f.asOf).toBe("2026-12-10T17:58:10+08:00");
+    expect(f.asOf).toBe("2026-12-10");
     expect(f.year).toEqual({
       ganzhi: "丙午",
       tenGod: "劫财", // 丙火对日主丁火：同五行异性
@@ -56,14 +57,14 @@ describe("T3-3 流年流月：已知用例", () => {
 describe("T3-3 年初、年末与跨年", () => {
   it("2026-01-01：立春未到，仍是乙巳年；小寒未到，仍是戊子月", () => {
     const f = flowAt("2025-12-31T16:00:00Z"); // 北京时间 2026-01-01 00:00:00
-    expect(f.asOf).toBe("2026-01-01T00:00:00+08:00");
+    expect(f.asOf).toBe("2026-01-01");
     expect(f.year).toMatchObject({ ganzhi: "乙巳", from: "2025-02-03", to: "2026-02-04" });
     expect(f.month).toMatchObject({ ganzhi: "戊子", from: "2025-12-07", to: "2026-01-05" });
   });
 
   it("2026-12-31 23:59:59（北京时间）：丙午年、庚子月；下一刻 2027-01-01 仍是同年同月", () => {
     const end = flowAt("2026-12-31T15:59:59Z");
-    expect(end.asOf).toBe("2026-12-31T23:59:59+08:00");
+    expect(end.asOf).toBe("2026-12-31");
     expect(end.year.ganzhi).toBe("丙午");
     expect(end.month.ganzhi).toBe("庚子");
     const next = flowAt("2026-12-31T16:00:00Z");
@@ -73,7 +74,7 @@ describe("T3-3 年初、年末与跨年", () => {
 
   it("服务器时钟是 UTC 的 2026-12-31 20:00，北京时间已是 2027-01-01，asOf 取北京时间", () => {
     const f = flowAt("2026-12-31T20:00:00Z");
-    expect(f.asOf).toBe("2027-01-01T04:00:00+08:00");
+    expect(f.asOf).toBe("2027-01-01");
   });
 
   it("立春当刻换年：2027-02-04 立春前一分钟还是丙午，后一分钟是丁未", () => {

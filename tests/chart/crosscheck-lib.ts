@@ -8,8 +8,9 @@
  *  3. 香港天文台节气表：容器的网络策略没有放行 www.hko.gov.hk，本次没有取到，见 docs/chart-rules.md。
  */
 import { createRequire } from "node:module";
-import { computeChart, computeFlow, fixedClock } from "../../lib/chart";
-import type { ChartJSON } from "../../lib/chart";
+import { computeFlow } from "../../lib/chart";
+import { type ChartJSON, fixedClock } from "../../lib/contracts";
+import { compute } from "./helpers";
 import { jieInstants, shanghaiParts } from "./oracle";
 
 const require = createRequire(import.meta.url);
@@ -101,7 +102,7 @@ function afterNoon(chart: ChartJSON): boolean {
 export function crosscheckLunar(dates: Ymd[]): LunarResult {
   const out: LunarResult = { total: dates.length, exactDiffs: [], byDayDiffs: [], factDiffs: [], jieDays: 0 };
   for (const d of dates) {
-    const chart = computeChart({ species: "x", birth: { mode: "exact", ...d } }, CLOCK);
+    const chart = compute({ species: "testsp", birth: { mode: "exact", ...d } }, CLOCK);
     const lunar = Solar.fromYmdHms(d.year, d.month, d.day, 12, 0, 0).getLunar();
     const ec = lunar.getEightChar();
     const ours = { year: chart.pillars.year, month: chart.pillars.month, day: chart.pillars.day };
@@ -158,7 +159,7 @@ export function crosscheckFlow(n: number, seed: number, fromYear: number, toYear
   const rand = mulberry32(seed);
   const lo = Date.UTC(fromYear, 0, 1);
   const span = Date.UTC(toYear + 1, 0, 1) - lo;
-  const basis = computeChart({ species: "x", birth: { mode: "exact", year: 2020, month: 5, day: 20 } }, CLOCK);
+  const basis = compute({ species: "testsp", birth: { mode: "exact", year: 2020, month: 5, day: 20 } }, CLOCK);
   const diffs: Diff[] = [];
   for (let i = 0; i < n; i++) {
     const at = new Date(lo + Math.floor(rand() * span));
@@ -182,8 +183,8 @@ export function crosscheckFlow(n: number, seed: number, fromYear: number, toYear
  * 不依赖日期落在哪一天，交节时刻贴近 0 点时也不会因为日期差一天而取不到。
  */
 function engineJieTime(year: number, month: number, expectedTerm: string): string {
-  const chart = computeChart(
-    { species: "x", birth: { mode: "year_month", year, month, adoption: { year, month, day: 1 } } },
+  const chart = compute(
+    { species: "testsp", birth: { mode: "year_month", year, month, adoption: { year, month, day: 1 } } },
     CLOCK,
   );
   if (chart.boundary.term !== expectedTerm || !chart.boundary.termTime) {

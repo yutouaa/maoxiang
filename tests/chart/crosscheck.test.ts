@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeChart, fixedClock } from "../../lib/chart";
+import { fixedClock } from "../../lib/contracts";
 import {
   CROSSCHECK_NOW,
   type Ymd,
@@ -8,6 +8,7 @@ import {
   crosscheckLunar,
   randomDates,
 } from "./crosscheck-lib";
+import { compute } from "./helpers";
 import { jieInstants, shanghaiParts } from "./oracle";
 
 const RANDOM_1000 = randomDates(1000, 20261210, { year: 1990, month: 1, day: 1 }, { year: 2026, month: 12, day: 10 });
@@ -62,7 +63,7 @@ describe("T3-4 对拍 lunar-javascript：1990 到 2026 年全部交节日（444 
     expect(result.byDayDiffs.filter((d) => d.explanation === null)).toEqual([]);
     // 反向：每个正午之后交节的交节日，月柱都应有一条差异
     const expectedMonthDiffs = jieDates.filter((d) => {
-      const c = computeChart({ species: "x", birth: { mode: "exact", ...d } }, fixedClock(CROSSCHECK_NOW));
+      const c = compute({ species: "testsp", birth: { mode: "exact", ...d } }, fixedClock(CROSSCHECK_NOW));
       return Number(c.boundary.termTime!.slice(11, 13)) >= 12;
     }).length;
     expect(result.byDayDiffs.filter((d) => d.field === "月柱")).toHaveLength(expectedMonthDiffs);

@@ -6,23 +6,24 @@
 ## 1. 接口
 
 ```ts
-import { computeChart, computeFlow, fixedClock } from "lib/chart";
+import { computeChart, computeFlow, createChartEngine } from "lib/chart";
 
-computeChart(input: { species: string; birth: Birth }, clock: Clock): ChartJSON
-computeFlow(chart: { pillars; dayMaster }, clock: Clock): ChartFlow   // chart.flow 就是它的结果
+computeChart(input: PetInput, clock: Clock): ChartJSON       // 返回的盘面已含 flow
+computeFlow(chart: ChartJSON, clock: Clock): ChartJSON["flow"] // 只重算流年流月
+createChartEngine(): ChartEngine                                // 契约里的 ChartEngine，T1 按需创建
 ```
 
-- `Clock` 是 `{ now(): Date }`，由调用方注入；引擎内部从不读系统时间。测试与回放用 `fixedClock("2026-12-10T09:58:10Z")`。
+- 类型全部来自 `lib/contracts`（契约 v1）。`Clock` 是 `{ now(): Date }`，由调用方注入，引擎内部从不读系统时间；测试与回放用契约里的 `fixedClock("2026-12-10T09:58:10Z")`。
 - `computeChart` 只读 `species` 与 `birth`。名字、性别与排盘无关，不进引擎，也不会出现在输出里。
-- 输入不合法抛 `ChartInputError`，`code` 是 `invalid_input`、`invalid_date`、`out_of_range`、`future_date`、`adoption_before_birth` 之一，`message` 是可直接展示的中文。
-- 同样的输入与时钟，输出逐字节一致（测试重复 100 次）。
-- 类型目前定义在 `lib/chart/types.ts`，照抄附录 A 契约草案。`lib/contracts` 冻结后改为从那里 re-export。
+- 输入不合法抛 `ChartInputError`，`message` 是可直接展示的中文，`code` 是 `invalid_input`、`invalid_date`、`out_of_range`、`future_date`、`adoption_in_future`、`adoption_before_birth` 之一。
+  结构校验（`petInputSchema`）与时钟规则（`checkPetInputAgainstClock`）在编排层已经做过；引擎再防御一次，时钟规则直接调用契约里的同一个函数，不另写一份。
+- 同样的输入与时钟，输出逐字节一致（测试重复 100 次）。输出逐个通过 `chartSchema`（strict）。
 
 ## 2. 时间与时区
 
 - 一律按北京时间（Asia/Shanghai，固定 UTC+8）。「今天」「现在」都由 `clock.now()` 加 8 小时得出，只用 UTC 取值函数，所以服务器时区是 UTC、洛杉矶或任何别的，结果都一样（测试里切换五个时区逐字节比对）。
 - 中国自 1991 年起没有夏令时，而「现在」只会落在那之后，所以固定偏移是准确的，不依赖 ICU 时区数据。
-- 支持的最早年份是 1900。不能晚于今天（北京时间）。
+- 引擎支持的最早年份是 1900；契约在入口把出生年份收窄到 1990 到 2100。不能晚于今天（北京时间）。
 
 ## 3. 年界与月界
 
@@ -94,8 +95,9 @@ tyme4ts 按「日」取三柱（`SolarDay.getSixtyCycleDay`）会把交节当天
 - `ganzhi`：流年、流月干支。
 - `tenGod`：流干相对日主的十神。
 - `relations`：流支与命局**年、月、日三柱地支**的关系标记，没有文案：`{ type: "冲" | "合" | "刑" | "害" | "破", with: "year" | "month" | "day" }`。顺序：年柱、月柱、日柱；同一柱内按 冲、合、刑、害、破。
-- `from` / `to`：本周期开始的交节日，与**下一个**周期开始的交节日（`YYYY-MM-DD`，北京时间）。`to` 是下一周期的起日，周期在 `to` 当天的交节时刻结束，所以按「不含」理解。例：2026 年 12 月 10 日，流月 `from=2026-12-07`（大雪）、`to=2027-01-05`（小寒）。
-- `asOf`：计算用的时刻，ISO 8601，`+08:00`。
+- `from` / `to`：本周期开始的交节日，与**下一个**周期开始的交节日（`YYYY-MM-DD`，北京时间），两端都含。周期在 `from` 当天的交节时刻开始、在 `to` 当天的交节时刻结束，所以 `asOf` 一定落在 `[from, to]` 里。例：2026 年 12 月 10 日，流月 `from=2026-12-07`（大雪）、`to=2027-01-05`（小寒）；流年 `from=2026-02-04`、`to=2027-02-04`。
+  注意 `to` 不是「最后一整天」：2027-01-05 的 22:09 之前仍属这个月，之后才换月。要展示「至某月某日」时，把它当作交节日来写（「至小寒」）更不容易误导。
+- `asOf`：计算用的日期（`YYYY-MM-DD`，北京时间），契约只留日期。交节日当天用的是精确时刻，不是整天，所以那一天以 `ganzhi` 为准，别用 `asOf` 反推干支。
 
 关系表（只做地支与地支）：
 
@@ -124,21 +126,24 @@ tyme4ts 按「日」取三柱（`SolarDay.getSixtyCycleDay`）会把交节当天
 | 缺物种、缺生日、未知生日模式、年月日不是整数、只知年月时缺到家日 | `invalid_input` |
 | 不是真实日期（2 月 30 日、非闰年 2 月 29 日、13 月） | `invalid_date` |
 | 早于 1900 年 | `out_of_range` |
-| 晚于今天（北京时间）；只知年月时晚于本月；到家日晚于今天 | `future_date` |
+| 出生日晚于今天（北京时间）；只知年月时晚于本月 | `future_date` |
+| 到家日晚于今天（`adoption` 模式，或只知年月时的到家日） | `adoption_in_future` |
 | 只知年月时，到家日早于出生年月 | `adoption_before_birth` |
+
+后三行由契约的 `checkPetInputAgainstClock` 判定，引擎原样转成 `ChartInputError`（取第一条问题）。
 
 今天出生、到家日是今天、到家日与出生年月同月都合法。提醒与说明文字里不回显用户填写的完整日期。
 
-## 10. 与契约草案的对应和补充（给 T1）
+## 10. 与契约 v1 的对应
 
-字段与附录 A 一一对应。下面几处是草案没写死、我这边定了含义，`lib/contracts` 冻结时请确认：
+引擎输出与 `lib/contracts/chart.ts` 的 `chartSchema` 逐字段对应，测试里对 50 多个样例逐个 `safeParse`（strict，多一个字段就失败）。契约没写死、由引擎定义的含义：
 
-1. `boundary.term`、`termTime`：`exact` 与 `adoption` 只在 `jieDay=true` 时出现；`year_month` 恒出现（当月的节），而 `jieDay` 恒为 `false`。
-2. `FlowItem.to` 不含：它是下一个周期的起日。
-3. `Pillar.confidence` 与 `note` 的取值见第 5 节。`note` 只在有话要说时出现。
-4. `masked` 的键名由引擎定义（第 8 节）。
-5. 引擎需要一个 `Clock`（`{ now(): Date }`）；T1 的编排层注入真实时钟或回放时钟即可。
-6. 输入类型只取 `species` 与 `birth`；完整的 `PetInput` 可以直接传入，多余字段被忽略。
+1. `elements` 是**计数**：三柱六个字各计一次，总和恒为 6。
+2. `boundary.term`、`termTime`：`exact` 与 `adoption` 只在 `jieDay=true` 时出现；`year_month` 恒出现（当月的节），而 `jieDay` 恒为 `false`。
+3. `FlowItem.from`、`to` 两端都是交节日（含），见第 7 节。`flow.asOf` 只有日期。
+4. `Pillar.confidence` 与 `note` 的取值见第 5 节；`note` 只在有话要说时出现。
+5. `masked` 的键名由引擎定义（第 8 节）。
+6. 十神沿用 tyme4ts 的名字，已核对与契约的 `TEN_GODS` 一致（七杀不叫偏官）；tyme4ts 若返回契约之外的名字，引擎直接报错，不悄悄放行。
 
 ## 11. 已知限制与取舍（请确认）
 
@@ -150,7 +155,7 @@ tyme4ts 按「日」取三柱（`SolarDay.getSixtyCycleDay`）会把交节当天
 
 ## 12. 对拍与测试
 
-- `npm test`：全部测试；`npm run test:cov`：带覆盖率（`lib/chart` 语句覆盖 98.5%，分支 96.8%）。
+- `npm test`：全部测试；覆盖率：`npx vitest run --coverage --coverage.include="lib/chart/**"`（`lib/chart` 语句覆盖 98% 以上）。
 - 独立手算口径 `tests/chart/oracle.ts`：不调用 tyme4ts，用 astronomy-engine 求交节时刻、五虎遁推月干、以 2000-01-01 戊午日推日柱、手工十神表与纳音表。
   2024–2026 全部 36 个节的前一天、当天、后一天，以及这三年逐日（1000 多天）都与之一致。
 - `docs/chart-crosscheck.md` 由 `npm run chart:crosscheck` 生成：与 lunar-javascript 对拍 1000 个随机日期、全部 444 个交节日、1000 个随机流年流月时刻，差异为 0；按日取法的差异全部是正午之后交节的交节日，已逐条解释。tyme4ts 的交节时刻与 astronomy-engine 相差最大 52 秒（1990–2026）。

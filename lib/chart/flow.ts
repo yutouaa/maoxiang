@@ -3,9 +3,13 @@
  *
  * 取「此刻」所在的干支年（立春为界）与干支月（节为界），精确到秒。
  * 与出生不同，「现在」是一个确定的时刻，所以交节日当天以交节时刻前后为准，不用正午。
+ *
+ * from、to 都是交节日（北京时间的日历日，两端都含）：周期在 from 当天的交节时刻开始，
+ * 在 to 当天的交节时刻结束，所以 asOf 一定落在 [from, to] 里。asOf 只取日期；
+ * 交节日当天用的是精确时刻，不是整天，所以以 ganzhi 为准，别用 asOf 反推。
  */
 import { type JieMoment, ganzhiAt, isBefore, jieSpanAt, lichunOf } from "./calendar";
-import { type ShanghaiDateTime, formatDate, formatIso, readNow } from "./clock";
+import { type ShanghaiDateTime, formatDate, readNow } from "./clock";
 import { splitGanzhi, tenGodOf } from "./facts";
 import { relationsAgainstNatal } from "./relations";
 import type { ChartFlow, ChartJSON, Clock, FlowItem, NatalPillarKey } from "./types";
@@ -53,7 +57,7 @@ export function computeFlow(basis: FlowBasis, clock: Clock): ChartFlow {
   const yearSpan = yearSpanAt(now);
   const monthSpan = jieSpanAt(now);
   return {
-    asOf: formatIso(now),
+    asOf: formatDate(now.year, now.month, now.day),
     year: flowItem(basis, gz.year, yearSpan.start, yearSpan.end),
     month: flowItem(basis, gz.month, monthSpan.start, monthSpan.end),
   };

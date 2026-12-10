@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeChart, fixedClock } from "../../lib/chart";
+import { fixedClock } from "../../lib/contracts";
+import { compute } from "./helpers";
 import { countElements, describeDayMaster, seasonStateOf, splitGanzhi, tenGodOf } from "../../lib/chart/facts";
 import { STEMS, gz, nayinByTable, tenGodByTable } from "./oracle";
 
@@ -122,7 +123,7 @@ describe("T3-2 完整命盘里的盘面事实", () => {
   const clock = fixedClock("2026-12-10T09:58:10Z");
 
   it("2024-02-03（癸卯 乙丑 丁酉）：日主丁火，丑月为土旺，火生土故为休", () => {
-    const c = computeChart({ species: "t", birth: { mode: "exact", year: 2024, month: 2, day: 3 } }, clock);
+    const c = compute({ species: "testsp", birth: { mode: "exact", year: 2024, month: 2, day: 3 } }, clock);
     expect(c.dayMaster).toEqual({ stem: "丁", element: "火", yinYang: "yin", seasonState: "休" });
     expect(c.pillars.year.tenGod).toBe("七杀");
     expect(c.pillars.month.tenGod).toBe("偏印");
@@ -132,7 +133,7 @@ describe("T3-2 完整命盘里的盘面事实", () => {
   });
 
   it("每个柱的五行、纳音字段与 facts 一致", () => {
-    const c = computeChart({ species: "t", birth: { mode: "exact", year: 2026, month: 5, day: 20 } }, clock);
+    const c = compute({ species: "testsp", birth: { mode: "exact", year: 2026, month: 5, day: 20 } }, clock);
     for (const k of ["year", "month", "day"] as const) {
       const p = c.pillars[k];
       const parts = splitGanzhi(p.ganzhi);

@@ -36,12 +36,6 @@ export function readNow(clock: Clock): ShanghaiDateTime {
   return toShanghai(clock.now());
 }
 
-/** 测试与回放用：永远返回同一时刻。 */
-export function fixedClock(at: Date | string): Clock {
-  const d = typeof at === "string" ? new Date(at) : new Date(at.getTime());
-  return { now: () => new Date(d.getTime()) };
-}
-
 const pad = (n: number, w = 2) => String(n).padStart(w, "0");
 
 export function formatDate(y: number, m: number, d: number): string {

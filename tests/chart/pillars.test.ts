@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computeChart, fixedClock } from "../../lib/chart";
-import type { Birth, ChartJSON } from "../../lib/chart";
+import { type Birth, type ChartJSON, fixedClock } from "../../lib/contracts";
+import { compute } from "./helpers";
 import { JIE, jieInstants, noonPillars, shanghaiParts } from "./oracle";
 
 const CLOCK = fixedClock("2026-12-10T09:58:10Z");
-const chartOf = (birth: Birth): ChartJSON => computeChart({ species: "t", birth }, CLOCK);
+const chartOf = (birth: Birth): ChartJSON => compute({ species: "testsp", birth }, CLOCK);
 const exact = (year: number, month: number, day: number): Birth => ({ mode: "exact", year, month, day });
 const three = (c: ChartJSON) => ({ year: c.pillars.year.ganzhi, month: c.pillars.month.ganzhi, day: c.pillars.day.ganzhi });
 
@@ -198,8 +198,8 @@ describe("T3-1 只知年月（year_month）", () => {
   });
 
   it("出生在本月时，参照日不能晚于今天：2026-12-05 时间点上「2026 年 12 月」的月柱在大雪之前", () => {
-    const early = computeChart(
-      { species: "t", birth: ym(2026, 12, { year: 2026, month: 12, day: 3 }) },
+    const early = compute(
+      { species: "testsp", birth: ym(2026, 12, { year: 2026, month: 12, day: 3 }) },
       fixedClock("2026-12-05T04:00:00Z"), // 北京时间 12-05 12:00，大雪在 12-07
     );
     // 参照日取 5 日而不是 15 日，月柱为大雪之前的己亥

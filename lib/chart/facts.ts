@@ -3,18 +3,26 @@
  * 与日历无关，所以可以用手算表直接验证。
  */
 import { Element as TymeElement, EarthBranch, HeavenStem, SixtyCycle, YinYang } from "tyme4ts";
-import type { DayMaster, Element, SeasonState } from "./types";
+import { BRANCHES, ELEMENTS, STEMS, TEN_GODS } from "../contracts";
+import type { Branch, DayMaster, Element, SeasonState, Stem, TenGod } from "./types";
 
-export interface StemBranch {
-  stem: string;
-  branch: string;
-  stemElement: Element;
-  branchElement: Element;
-  nayin: string;
+/** tyme4ts 返回的名称必须落在契约的枚举里；落不进去就是别名，直接报错而不是悄悄放行。 */
+function inList<T extends string>(list: readonly T[], value: string, what: string): T {
+  const hit = list.find((x) => x === value);
+  if (hit === undefined) throw new Error(`tyme4ts 返回了契约之外的${what}：${value}`);
+  return hit;
 }
 
 function asElement(e: TymeElement): Element {
-  return e.getName() as Element;
+  return inList(ELEMENTS, e.getName(), "五行");
+}
+
+export interface StemBranch {
+  stem: Stem;
+  branch: Branch;
+  stemElement: Element;
+  branchElement: Element;
+  nayin: string;
 }
 
 export function splitGanzhi(ganzhi: string): StemBranch {
@@ -22,8 +30,8 @@ export function splitGanzhi(ganzhi: string): StemBranch {
   const stem = cycle.getHeavenStem();
   const branch = cycle.getEarthBranch();
   return {
-    stem: stem.getName(),
-    branch: branch.getName(),
+    stem: inList(STEMS, stem.getName(), "天干"),
+    branch: inList(BRANCHES, branch.getName(), "地支"),
     stemElement: asElement(stem.getElement()),
     branchElement: asElement(branch.getElement()),
     nayin: cycle.getSound().getName(),
@@ -31,8 +39,9 @@ export function splitGanzhi(ganzhi: string): StemBranch {
 }
 
 /** 某天干相对日主的十神（tyme4ts 的叫法：七杀即偏官）。 */
-export function tenGodOf(dayStem: string, otherStem: string): string {
-  return HeavenStem.fromName(dayStem).getTenStar(HeavenStem.fromName(otherStem)).getName();
+export function tenGodOf(dayStem: string, otherStem: string): TenGod {
+  const name = HeavenStem.fromName(dayStem).getTenStar(HeavenStem.fromName(otherStem)).getName();
+  return inList(TEN_GODS, name, "十神");
 }
 
 /** 三柱六个字（三天干三地支）的五行计数，五个键齐全，总和为 6。 */

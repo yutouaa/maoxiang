@@ -1,11 +1,10 @@
-import { readNow } from "./clock";
-import { ChartInputError } from "./errors";
+import { toShanghai } from "./clock";
 import { countElements, describeDayMaster, splitGanzhi, tenGodOf } from "./facts";
 import { computeFlow } from "./flow";
 import { type PillarMeta, planPillars } from "./pillars";
 import { ENGINE_NAME, ENGINE_VERSION, MASKED_KEYS } from "./tables";
-import type { ChartInput, ChartJSON, Clock, Pillar } from "./types";
-import { validateBirth } from "./validate";
+import type { ChartJSON, Clock, PetInput, Pillar } from "./types";
+import { validatePetInput } from "./validate";
 
 function buildPillar(ganzhi: string, dayStem: string | null, meta: PillarMeta): Pillar {
   const parts = splitGanzhi(ganzhi);
@@ -28,12 +27,11 @@ function buildPillar(ganzhi: string, dayStem: string | null, meta: PillarMeta): 
  * 生日到命盘。纯函数：同样的输入与时钟，输出逐字节一致。
  * 输入不合法时抛出 ChartInputError（message 为中文，可直接展示）。
  */
-export function computeChart(input: ChartInput, clock: Clock): ChartJSON {
-  if (input === null || typeof input !== "object" || typeof input.species !== "string" || input.species === "") {
-    throw new ChartInputError("invalid_input", "缺少物种信息。");
-  }
-  const today = readNow(clock);
-  validateBirth(input.birth, today);
+export function computeChart(input: PetInput, clock: Clock): ChartJSON {
+  // 只调用一次 clock.now()：校验与排盘用同一个「现在」，不会在午夜前后各取一次而前后不一致
+  const now = clock.now();
+  const today = toShanghai(now);
+  validatePetInput(input, now);
 
   const plan = planPillars(input.birth, today);
   const dayStem = splitGanzhi(plan.ganzhi.day).stem;
@@ -55,7 +53,7 @@ export function computeChart(input: ChartInput, clock: Clock): ChartJSON {
     dayMaster,
     elements: countElements([plan.ganzhi.year, plan.ganzhi.month, plan.ganzhi.day]),
     boundary: plan.boundary,
-    flow: computeFlow({ pillars, dayMaster }, clock),
+    flow: computeFlow({ pillars, dayMaster }, { now: () => now }),
     masked: [...MASKED_KEYS],
     warnings: plan.warnings,
   };
