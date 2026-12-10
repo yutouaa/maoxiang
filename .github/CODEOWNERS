@@ -1,0 +1,46 @@
+# 目录归属（见 docs/architecture.md）。
+# 所有线程都以同一个 GitHub 账号提交，这里的归属靠路径和注释表达：每个线程只改自己名下的目录，
+# 需要别的线程配合就提 issue；契约变更走带 `contract` 标签的 PR，只由 T1 合并。
+# 评审与合并由仓库所有者一人完成。
+
+*                       @yutouaa
+
+# T1 主流程与契约
+/lib/contracts/         @yutouaa
+/lib/species/           @yutouaa
+/lib/platform/          @yutouaa
+/app/api/               @yutouaa
+/fixtures/*.json        @yutouaa
+/fixtures/cat/          @yutouaa
+/species/_fixture-dog/  @yutouaa
+/species/cat/pack.json  @yutouaa
+/.github/               @yutouaa
+/scripts/check-*.mjs    @yutouaa
+
+# T2 站点前端
+/app/[[]species]/       @yutouaa
+/components/            @yutouaa
+/species/cat/copy.json  @yutouaa
+/e2e/                   @yutouaa
+
+# T3 排盘引擎
+/lib/chart/             @yutouaa
+
+# T4 照片面相
+/lib/vision/            @yutouaa
+/species/cat/vision.json @yutouaa
+/fixtures/vision/       @yutouaa
+
+# T5 解读与引文
+/lib/lore/              @yutouaa
+/lib/reading/           @yutouaa
+/species/cat/lore/      @yutouaa
+/species/cat/features.json @yutouaa
+/species/cat/rules/     @yutouaa
+/species/cat/prompts/   @yutouaa
+
+# T6 分享卡
+/lib/card/              @yutouaa
+/components/share/      @yutouaa
+/species/cat/card.json  @yutouaa
+/species/cat/assets/    @yutouaa
