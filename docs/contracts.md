@@ -114,11 +114,13 @@
 | `ChartEngine` | T3 `lib/chart` | `computeChart(input, clock)` 返回含 `flow` 的完整盘面，同一输入逐字节一致；`computeFlow` 只重算流年流月 |
 | `VisionAdapter` | T4 `lib/vision` | `analyze(species, photo, { signal })` 一次返回 `FeaturesJSON`；质检不过、不宜内容、超时一律用 `status` 表达，不抛业务异常 |
 | `LoreMatcher` | T5 `lib/lore` | `match(species, features)` 返回 `LoreResult`；`isKnownFeatureValue` 校验手改的特征 |
-| `ReadingWriter` | T5 `lib/reading` | `write(ctx)` 返回 `delta`、`reset`、`degraded`、`reading` 事件流，必以 `reading` 结束，任何失败都以规则版降级，不抛业务异常 |
+| `ReadingWriter` | T5 `lib/reading` | `write(ctx)` 返回 `delta`、`reset`、`degraded`、`reading` 事件流，必以 `reading` 结束，任何失败都以规则版降级，不抛业务异常。`ctx.rulesOnly`（可选）有值时不调模型，直接发 `degraded{reason}` 加规则版 `reading`——编排层在每日预算用尽时用它（`reason` 为 `budget`） |
 | `ContentSafety` | T1 | `checkText` 检查名字等自由文本；图片的自检在 `VisionAdapter` 里（`quality.safe`） |
 | `ModelAdapter` | T1 `lib/platform` | OpenAI 兼容适配器，文本与看图共用。`complete`、`stream`；失败抛 `ModelError`（`timeout`、`http_error`、`empty_content`、`stream_interrupted`、`invalid_json`、`config`、`rate_limited`、`not_found`、`aborted`） |
 
 约定：每个模块从 `lib/<模块>/index.ts` 导出 `create<接口名>(deps)` 工厂（如 `createReadingWriter({ model, clock })`），T1 在 `lib/platform` 里按 deps 注入并接线（T1-5）。模块之间只通过这些接口交互。
+
+`ModelAdapter` 流式事件顺序：`delta*`，然后 `finish`（一次，`finishReason` 为 `length` 表示输出被截断），然后 `usage`（至多一次，中转站不给就不发）。请求的 `reasoning` 字段（`none` | `default`）控制推理：`none` 请求带 `reasoning_effort: "none"`、不加推理预算（看图与短文本明显更快）；缺省取该端点的环境变量 `LLM_REASONING`（缺省 `default`）、`VISION_REASONING`（缺省 `none`）。
 
 `ModelAdapter` 细节：推理型模型的推理 token 计入 `max_tokens`，调用方只给期望的可见输出上限 `maxOutputTokens`，适配器自动加上推理预算（`LLM_REASONING_BUDGET`）；内容为空按失败处理（`empty_content`）并带上推理 token 数；超时与重试一次由适配器内部处理；日志只记状态码、耗时、token 用量。
 
@@ -145,3 +147,6 @@
 | 事件载荷 | 各事件平铺 | 统一 `{ type, data }`；去掉 `chart`、`features` 事件（盘面由创建接口返回，识别结果由照片接口返回）；加 `reset`、`reading`；`done` 带 `shareUrl` |
 | API | 只有事件流 | 6 个接口，见第 2 节（采纳 T2 的提议） |
 | `ReadingRecord.input` | 无 | `{ name, sex, mode }`，不含生日 |
+| `ModelStreamEvent` | `delta`、`usage` | `delta*`、`finish`、`usage?`（加 `finish`，让调用方知道输出是否被截断） |
+| `ModelRequest` | 无推理开关 | 加可选 `reasoning: "none" \| "default"` |
+| `ReadingContext` | 无 | 加可选 `rulesOnly: DegradeReason`（预算用尽时编排层要求只出规则版） |

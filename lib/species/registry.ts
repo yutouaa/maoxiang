@@ -54,7 +54,7 @@ function buildPack(dir: string, file: ReturnType<typeof packFileSchema.parse>): 
       const full = resolve(relPath);
       let value = jsonCache.get(full);
       if (value === undefined) {
-        value = JSON.parse(readFileSync(full, "utf8")) as unknown;
+        value = JSON.parse(readFileSync(/*turbopackIgnore: true*/ full, "utf8")) as unknown;
         jsonCache.set(full, value);
       }
       return (schema ? schema.parse(value) : value) as T;
@@ -72,15 +72,16 @@ export function createSpeciesRegistry(opts: SpeciesRegistryOptions = {}): Specie
   const includeFixtures = opts.includeFixtures ?? process.env.SPECIES_INCLUDE_FIXTURES === "1";
   const packs = new Map<string, SpeciesPack>();
 
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
+  // 物种目录是运行时数据（加物种不改代码），不是要被打包追踪的源文件，所以显式告诉 Turbopack 别追踪
+  for (const entry of readdirSync(/*turbopackIgnore: true*/ root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const isFixture = entry.name.startsWith("_");
     if (isFixture && !includeFixtures) continue;
-    const dir = path.join(root, entry.name);
-    const packPath = path.join(dir, "pack.json");
+    const dir = path.join(/*turbopackIgnore: true*/ root, entry.name);
+    const packPath = path.join(/*turbopackIgnore: true*/ dir, "pack.json");
     if (!existsSync(packPath)) continue;
 
-    const parsed = packFileSchema.safeParse(JSON.parse(readFileSync(packPath, "utf8")));
+    const parsed = packFileSchema.safeParse(JSON.parse(readFileSync(/*turbopackIgnore: true*/ packPath, "utf8")));
     if (!parsed.success) {
       throw new Error(`species/${entry.name}/pack.json 不合法：${parsed.error.issues[0]?.message ?? "未知"}`);
     }
