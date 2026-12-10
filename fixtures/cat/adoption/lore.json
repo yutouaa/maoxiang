@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "hits": [
+    {
+      "entryId": "maocheng-minghao-002",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "黑"
+        },
+        {
+          "feature": "腹色",
+          "value": "白"
+        }
+      ],
+      "quote": "身黑而腹白者，名“乌云罩雪”",
+      "citation": {
+        "book": "猫乘",
+        "layer": "引书",
+        "marker": "《在园杂志》："
+      },
+      "polarity": "中性"
+    },
+    {
+      "entryId": "maocheng-xingti-022",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "黑"
+        }
+      ],
+      "quote": "黑者，暗中逆循其毛，即若火星",
+      "citation": {
+        "book": "猫乘",
+        "layer": "引书",
+        "marker": "《酉阳杂俎》："
+      },
+      "polarity": "中性"
+    }
+  ]
+}

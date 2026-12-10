@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "engine": {
+    "name": "tyme4ts",
+    "version": "1.5.6"
+  },
+  "mode": "year_month",
+  "pillars": {
+    "year": {
+      "ganzhi": "癸卯",
+      "stem": "癸",
+      "branch": "卯",
+      "stemElement": "水",
+      "branchElement": "木",
+      "tenGod": "正财",
+      "nayin": "金箔金",
+      "source": "birth",
+      "confidence": "medium"
+    },
+    "month": {
+      "ganzhi": "乙卯",
+      "stem": "乙",
+      "branch": "卯",
+      "stemElement": "木",
+      "branchElement": "木",
+      "tenGod": "正官",
+      "nayin": "大溪水",
+      "source": "birth",
+      "confidence": "medium"
+    },
+    "day": {
+      "ganzhi": "戊寅",
+      "stem": "戊",
+      "branch": "寅",
+      "stemElement": "土",
+      "branchElement": "木",
+      "tenGod": null,
+      "nayin": "城头土",
+      "source": "substitute",
+      "confidence": "low",
+      "note": "日柱用到家日代用"
+    },
+    "hour": null
+  },
+  "dayMaster": {
+    "stem": "戊",
+    "element": "土",
+    "yinYang": "yang",
+    "seasonState": "死"
+  },
+  "elements": {
+    "木": 4,
+    "火": 0,
+    "土": 1,
+    "金": 0,
+    "水": 1
+  },
+  "boundary": {
+    "jieDay": false,
+    "assumption": "noon"
+  },
+  "flow": {
+    "asOf": "2026-12-10",
+    "year": {
+      "ganzhi": "丙午",
+      "tenGod": "偏印",
+      "relations": [],
+      "from": "2026-02-04",
+      "to": "2027-02-03"
+    },
+    "month": {
+      "ganzhi": "庚子",
+      "tenGod": "食神",
+      "relations": [
+        {
+          "type": "刑",
+          "with": "year"
+        },
+        {
+          "type": "刑",
+          "with": "month"
+        }
+      ],
+      "from": "2026-12-07",
+      "to": "2027-01-04"
+    }
+  },
+  "masked": [
+    "hour_pillar",
+    "hour_based_traits"
+  ],
+  "warnings": [
+    "2023 年 3 月 6 日交惊蛰，月初交节前出生者月柱可能不同"
+  ]
+}

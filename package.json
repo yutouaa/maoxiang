@@ -1,27 +1,61 @@
 {
   "name": "maoxiang",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
+  "description": "毛相：宠物命理站。第一版做猫（生日三柱 + 照片面相 + 古籍依据解读），物种是一等字段，以后加狗只补数据和配置。",
   "engines": {
-    "node": ">=22 <23"
+    "node": ">=22.13.0 <23"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "typecheck": "tsc --noEmit",
-    "chart:crosscheck": "tsx scripts/chart/crosscheck.ts"
+    "e2e": "playwright test",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
+    "check:external": "node scripts/check-external-urls.mjs",
+    "check:species": "node scripts/check-species-literals.mjs",
+    "check:species-isolation": "node scripts/check-species-isolation.mjs",
+    "fixtures:build": "tsx scripts/build-fixtures.ts",
+    "smoke:model": "tsx scripts/model-smoke.ts"
   },
   "dependencies": {
-    "tyme4ts": "1.5.6"
+    "@resvg/resvg-js": "2.6.2",
+    "ajv": "8.20.0",
+    "nanoid": "6.0.2",
+    "next": "16.5.1",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "satori": "0.64.3",
+    "sharp": "0.35.6",
+    "tyme4ts": "1.5.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@expo-google-fonts/lxgw-wenkai-tc": "0.4.3",
+    "@expo-google-fonts/noto-serif-sc": "0.4.4",
+    "@playwright/test": "1.65.2",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.7",
-    "@vitest/coverage-v8": "5.1.2",
-    "astronomy-engine": "2.1.19",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "license-checker-rseidelsohn": "4.4.2",
     "lunar-javascript": "1.7.9",
+    "subset-font": "2.10.0",
+    "tailwindcss": "4.3.5",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "5.1.2"
+    "vitest": "4.1.12"
   }
 }

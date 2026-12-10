@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CI: "true"
+      MODEL_MODE: mock
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 静态检查（lint）
+        run: npm run lint
+
+      - name: 类型检查（tsc）
+        run: npm run typecheck
+
+      - name: 单元测试（vitest）
+        run: npm test
+
+      - name: 构建
+        run: npm run build
+
+      - name: 密钥扫描
+        run: npm run check:secrets
+
+      - name: 依赖许可扫描（无 AGPL、GPL）
+        run: npm run check:licenses
+
+      - name: 外域静态检测
+        run: npm run check:external
+
+      - name: 物种字面量守卫（lib、app、components 不写物种字面量）
+        run: npm run check:species
+
+      - name: 物种隔离检查（改 species/dog 的 PR 不得同时改业务代码）
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        run: npm run check:species-isolation
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+
+      - name: 安装 Playwright 浏览器（Linux）
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+
+      - name: 安装 Playwright 浏览器（Windows）
+        if: runner.os == 'Windows'
+        run: npx playwright install chromium
+
+      - name: e2e（外域请求为 0）
+        run: npm run e2e

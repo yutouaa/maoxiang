@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "cat",
+  "enabled": true,
+  "name": "猫",
+  "petTerm": "猫咪",
+  "lifespan": { "minYears": 12, "maxYears": 20 },
+  "lifeStages": [
+    { "key": "kitten", "label": "幼猫", "fromMonths": 0 },
+    { "key": "young", "label": "青年猫", "fromMonths": 12 },
+    { "key": "mature", "label": "壮年猫", "fromMonths": 84 },
+    { "key": "senior", "label": "老年猫", "fromMonths": 132 }
+  ]
+}

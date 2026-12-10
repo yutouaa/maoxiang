@@ -156,3 +156,15 @@ vite.config.ts.timestamp-*
 .nx/workspace-data
 .nx/migrate-runs
 
+
+# ---- 毛相 ----
+# TypeScript 与 Next 生成物
+next-env.d.ts
+
+# 本地运行数据（SQLite 库），不进 git
+/.data/
+
+# 测试产物
+/playwright-report/
+/test-results/
+/blob-report/

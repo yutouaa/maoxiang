@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "status": "rejected",
+  "quality": {
+    "isTarget": true,
+    "single": false,
+    "frontal": true,
+    "sharp": false,
+    "safe": true,
+    "reasons": [
+      "multiple_subjects",
+      "blurry"
+    ]
+  },
+  "features": [],
+  "model": {
+    "provider": "fixture",
+    "name": "fixture-vision",
+    "promptVersion": "fixture-v1"
+  }
+}
