@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "name": "猫",
+  "home": {
+    "enter": "为猫咪起盘",
+    "sources": ["《猫苑》", "《猫乘》"],
+    "desc": "录入生日与一张正脸照：立年、月、日三柱，观面相毛色，引《猫苑》《猫乘》为据，句句注明出处。"
+  },
+  "input": {
+    "title": "为猫咪起盘",
+    "intro": "三柱取其生日，面相取其容貌。解读里的每一句，都注明所据古籍或推演。",
+    "steps": [
+      { "n": "壹", "title": "起盘立柱", "body": "填生日，排年、月、日三柱与五行。" },
+      { "n": "贰", "title": "观相定征", "body": "选一张正脸照，识别毛色、眼色等，可自行修改。" },
+      { "n": "叁", "title": "引古籍成文", "body": "依盘面与面相，引《猫苑》《猫乘》写成解读。" }
+    ],
+    "name": { "label": "猫名", "placeholder": "如：雪团", "hint": "1 至 12 个字" },
+    "sex": {
+      "label": "性别",
+      "options": { "male": "公", "female": "母", "unknown": "不详" }
+    },
+    "birth": {
+      "label": "生日",
+      "modes": {
+        "exact": { "label": "知道生日", "hint": "精确到年月日，三柱都按生日起盘。" },
+        "year_month": { "label": "只知年月", "hint": "年柱、月柱按当月 15 日计，日柱借用到家日，须再填到家日。" },
+        "adoption": { "label": "只知到家日", "hint": "领养或捡到的猫，三柱都按到家日起盘，盘上会标注「到家日盘」。" }
+      },
+      "birthDate": "出生日期",
+      "birthYearMonth": "出生年月",
+      "homeDate": "到家日",
+      "year": "年",
+      "month": "月",
+      "day": "日",
+      "pickYear": "选年",
+      "pickMonth": "选月",
+      "pickDay": "选日"
+    },
+    "noHour": {
+      "summary": "为何没有时柱？",
+      "body": "猫咪出生的时刻无从查考，硬定时辰便是妄断。本站只排年、月、日三柱，凡须时柱方能下的断语，一概不下。"
+    },
+    "photo": {
+      "label": "照片（可选）",
+      "hint": "选一张正脸、单只、光线清楚的照片。照片在你的手机或电脑上压缩，并去掉位置等信息，只把压缩后的副本发给 AI 识别，本站不保存。不选也可以，之后手选毛色即可。",
+      "choose": "选择照片",
+      "capture": "拍照",
+      "remove": "移除",
+      "processing": "正在处理照片…",
+      "ready": "照片已备好",
+      "previewAlt": "已选照片的预览",
+      "sizeNote": "处理后 {width}×{height}，约 {kb} KB"
+    },
+    "photoErrors": {
+      "not_image": "请选择图片文件。",
+      "unsupported": "这张图的格式浏览器读不出来（如 iPhone 的 HEIC）。请改选 JPG 或 PNG，或把相机格式设为「兼容性最佳」。",
+      "too_large": "图片超过 {max} MB，请换一张小一点的。",
+      "decode_failed": "图片已损坏或无法读取，请换一张。",
+      "encode_failed": "照片处理失败，请换一张，或不选照片继续。"
+    },
+    "errors": {
+      "name_empty": "请给猫咪取个名字。",
+      "name_too_long": "名字最多 12 个字。",
+      "birth_missing": "请选完整的出生日期。",
+      "birth_year_month_missing": "请选出生的年和月。",
+      "birth_invalid": "这个日期不存在，请重选。",
+      "birth_future": "出生日期不能晚于今天。",
+      "birth_too_old": "这个日期太久远，请核对年份。",
+      "home_missing": "请选完整的到家日。",
+      "home_invalid": "这个日期不存在，请重选。",
+      "home_future": "到家日不能晚于今天。",
+      "home_before_birth": "到家日不能早于出生年月。",
+      "home_too_old": "这个日期太久远，请核对年份。"
+    },
+    "submit": "起盘 · 立三柱",
+    "submitting": "起盘中…",
+    "submitFailed": "起盘没有成功：{message}",
+    "formErrorsSummary": "有 {count} 处需要修改："
+  }
+}
