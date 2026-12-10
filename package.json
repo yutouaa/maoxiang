@@ -8,11 +8,14 @@
     "node": ">=22.13.0 <23"
   },
   "scripts": {
+    "predev": "npm run fonts:ensure",
     "dev": "next dev",
+    "prebuild": "npm run fonts:ensure",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "npm run fonts:ensure",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "e2e": "playwright test",
@@ -22,6 +25,9 @@
     "check:species": "node scripts/check-species-literals.mjs",
     "check:species-isolation": "node scripts/check-species-isolation.mjs",
     "fixtures:build": "tsx scripts/build-fixtures.ts",
+    "fonts:build": "node scripts/fonts/build.mjs",
+    "fonts:check": "node scripts/fonts/check.mjs",
+    "fonts:ensure": "node scripts/fonts/ensure.mjs",
     "smoke:model": "tsx scripts/model-smoke.ts",
     "acceptance": "tsx scripts/acceptance.ts",
     "chart:crosscheck": "tsx scripts/chart/crosscheck.ts"

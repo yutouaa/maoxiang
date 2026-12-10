@@ -168,3 +168,9 @@ next-env.d.ts
 /playwright-report/
 /test-results/
 /blob-report/
+
+# T6：字体子集由 scripts/fonts 在构建期生成，不进 git
+/lib/card/fonts/*.ttf
+/lib/card/fonts/*.glyphs.txt
+/lib/card/fonts/manifest.json
+/public/fonts/
