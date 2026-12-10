@@ -55,6 +55,15 @@ jobs:
       - name: 外域静态检测
         run: npm run check:external
 
+      - name: 物种字面量守卫（lib、app、components 不写物种字面量）
+        run: npm run check:species
+
+      - name: 物种隔离检查（改 species/dog 的 PR 不得同时改业务代码）
+        if: github.event_name == 'pull_request' && runner.os == 'Linux'
+        run: npm run check:species-isolation
+        env:
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+
       - name: 安装 Playwright 浏览器（Linux）
         if: runner.os == 'Linux'
         run: npx playwright install --with-deps chromium

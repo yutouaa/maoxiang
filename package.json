@@ -18,7 +18,10 @@
     "e2e": "playwright test",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
-    "check:external": "node scripts/check-external-urls.mjs"
+    "check:external": "node scripts/check-external-urls.mjs",
+    "check:species": "node scripts/check-species-literals.mjs",
+    "check:species-isolation": "node scripts/check-species-isolation.mjs",
+    "fixtures:build": "tsx scripts/build-fixtures.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",

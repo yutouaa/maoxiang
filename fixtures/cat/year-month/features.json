@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "status": "partial",
+  "quality": {
+    "isTarget": true,
+    "single": true,
+    "frontal": true,
+    "sharp": true,
+    "safe": true,
+    "reasons": []
+  },
+  "features": [
+    {
+      "feature": "毛色",
+      "value": "纯黑",
+      "confidence": 0.9,
+      "source": "model"
+    },
+    {
+      "feature": "眼色",
+      "value": "金银色",
+      "confidence": 0.62,
+      "source": "model"
+    }
+  ],
+  "model": {
+    "provider": "fixture",
+    "name": "fixture-vision",
+    "promptVersion": "fixture-v1"
+  }
+}

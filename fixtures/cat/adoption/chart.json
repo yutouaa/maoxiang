@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "engine": {
+    "name": "tyme4ts",
+    "version": "1.5.6"
+  },
+  "mode": "adoption",
+  "pillars": {
+    "year": {
+      "ganzhi": "癸卯",
+      "stem": "癸",
+      "branch": "卯",
+      "stemElement": "水",
+      "branchElement": "木",
+      "tenGod": "正财",
+      "nayin": "金箔金",
+      "source": "adoption",
+      "confidence": "low"
+    },
+    "month": {
+      "ganzhi": "乙丑",
+      "stem": "乙",
+      "branch": "丑",
+      "stemElement": "木",
+      "branchElement": "土",
+      "tenGod": "正官",
+      "nayin": "海中金",
+      "source": "adoption",
+      "confidence": "low"
+    },
+    "day": {
+      "ganzhi": "戊戌",
+      "stem": "戊",
+      "branch": "戌",
+      "stemElement": "土",
+      "branchElement": "土",
+      "tenGod": null,
+      "nayin": "平地木",
+      "source": "adoption",
+      "confidence": "low"
+    },
+    "hour": null
+  },
+  "dayMaster": {
+    "stem": "戊",
+    "element": "土",
+    "yinYang": "yang",
+    "seasonState": "旺"
+  },
+  "elements": {
+    "木": 2,
+    "火": 0,
+    "土": 3,
+    "金": 0,
+    "水": 1
+  },
+  "boundary": {
+    "jieDay": true,
+    "term": "立春",
+    "termTime": "2024-02-04T16:27:00+08:00",
+    "assumption": "noon"
+  },
+  "flow": {
+    "asOf": "2026-12-10",
+    "year": {
+      "ganzhi": "丙午",
+      "tenGod": "偏印",
+      "relations": [
+        {
+          "type": "害",
+          "with": "month"
+        }
+      ],
+      "from": "2026-02-04",
+      "to": "2027-02-03"
+    },
+    "month": {
+      "ganzhi": "庚子",
+      "tenGod": "食神",
+      "relations": [
+        {
+          "type": "刑",
+          "with": "year"
+        },
+        {
+          "type": "合",
+          "with": "month"
+        }
+      ],
+      "from": "2026-12-07",
+      "to": "2027-01-04"
+    }
+  },
+  "masked": [
+    "hour_pillar",
+    "hour_based_traits"
+  ],
+  "warnings": [
+    "当日恰逢立春（16:27 交节），按当日正午起算，交节前后出生者年柱月柱可能不同"
+  ]
+}
