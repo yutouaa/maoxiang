@@ -67,6 +67,7 @@ npm run build && PLAYWRIGHT_CHROMIUM_EXECUTABLE=… npx playwright test
 - `e2e/support/mock-api.ts` 用 fixtures 拦截 `/api/{species}/readings**` 的 6 个接口，页面不依赖后端就能走完整流程。
 - `e2e/support/fixtures.ts` 用 fs 读 fixtures：Playwright 的 ESM 加载器不认没有 `with { type: "json" }` 的 JSON 导入，所以不直接 import `@/fixtures`。
 - 浏览器端不能 `fetch(blob:)`（CSP 的 `connect-src 'self'` 会拦），要检查预览图字节的用例单独用 `bypassCSP`。
+- `e2e/flow-backend.spec.ts` 不拦截任何接口，直接对着 T1 的真路由（`MODEL_MODE=mock`，不联网、不要密钥）走「起盘、自动识别、生成解读、刷新、删除」整条主线。
 - 「改特征」两个用例要等 `species/cat/features.json` 合并进来才会跑，之前显示为跳过。
 
 ## 约束备忘
