@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "name": "小满",
+  "sex": "unknown",
+  "birth": {
+    "mode": "adoption",
+    "year": 2024,
+    "month": 2,
+    "day": 4
+  }
+}

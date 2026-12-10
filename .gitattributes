@@ -1,0 +1,19 @@
+# 仓库统一 LF；Windows 检出也是 LF（git 在 Windows 上 core.autocrlf 不影响带 eol=lf 的文件）
+* text=auto eol=lf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.sqlite binary
+*.db binary
+
+# 古籍数据文件是 CRLF 且一个字不能改：见 species/cat/lore/.gitattributes（-text），
+# 子目录的属性文件优先于本文件。

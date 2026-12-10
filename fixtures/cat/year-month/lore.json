@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "hits": [
+    {
+      "entryId": "maoyuan-maose-050",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "纯黑"
+        }
+      ],
+      "quote": "纯黑为铁色，宜公猫",
+      "citation": {
+        "book": "猫苑",
+        "layer": "黄汉按语",
+        "marker": "汉按"
+      },
+      "polarity": "褒"
+    },
+    {
+      "entryId": "maocheng-xingti-012",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "纯黑"
+        }
+      ],
+      "quote": "毛色纯白、纯黑、纯黄者，不须拣",
+      "citation": {
+        "book": "猫乘",
+        "layer": "引书",
+        "marker": "又相猫法："
+      },
+      "polarity": "褒"
+    },
+    {
+      "entryId": "maoyuan-xingxiang-008",
+      "strength": "partial",
+      "matched": [
+        {
+          "feature": "眼色",
+          "value": "金银色"
+        }
+      ],
+      "quote": "眼贵金银色，忌黑痕入眼，忌泪湿",
+      "citation": {
+        "book": "猫苑",
+        "layer": "黄汉按语",
+        "marker": null
+      },
+      "polarity": "褒"
+    }
+  ]
+}

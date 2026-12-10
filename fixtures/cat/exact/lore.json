@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "hits": [
+    {
+      "entryId": "maoyuan-maose-061",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "纯白"
+        },
+        {
+          "feature": "尾色",
+          "value": "黑"
+        }
+      ],
+      "quote": "纯白而尾独黑者，名雪里拖枪，最吉",
+      "citation": {
+        "book": "猫苑",
+        "layer": "相猫经原文",
+        "marker": "（相猫经）"
+      },
+      "polarity": "褒"
+    },
+    {
+      "entryId": "maocheng-minghao-001",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "毛色",
+          "value": "纯白"
+        }
+      ],
+      "quote": "纯白者，名“一块玉”",
+      "citation": {
+        "book": "猫乘",
+        "layer": "引书",
+        "marker": "《在园杂志》："
+      },
+      "polarity": "中性"
+    },
+    {
+      "entryId": "maoyuan-xingxiang-009",
+      "strength": "full",
+      "matched": [
+        {
+          "feature": "眼色",
+          "value": "金"
+        }
+      ],
+      "quote": "经云：金眼夜明灯",
+      "citation": {
+        "book": "猫苑",
+        "layer": "相猫经原文",
+        "marker": "经云"
+      },
+      "polarity": "褒"
+    }
+  ]
+}

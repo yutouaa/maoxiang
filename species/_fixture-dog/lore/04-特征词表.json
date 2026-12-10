@@ -1,0 +1,4 @@
+{
+  "毛色": { "values": ["黑", "白"], "photo_observable": "是", "first": "fixture-dog-001" },
+  "耳": { "values": ["立", "垂"], "photo_observable": "是", "first": "fixture-dog-002" }
+}
