@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { assertSpeciesId } from "../lore";
+import { assertSpeciesId, loadLore, loadLoreMatcher } from "../lore";
+import { createCritic, type Critic } from "./critic";
+import { parseCriticConfig, type CriticConfig } from "./critic-config";
 import { parsePhrases, type PhraseLibrary } from "./phrases";
 import { parsePrompts, type PromptSet } from "./prompts";
 import { parseRedline, type Redline } from "./redline";
@@ -22,6 +24,8 @@ function readJson(file: string): unknown {
 const phraseCache = new Map<string, PhraseLibrary>();
 const redlineCache = new Map<string, Redline>();
 const promptCache = new Map<string, PromptSet>();
+const criticConfigCache = new Map<string, CriticConfig>();
+const criticCache = new Map<string, Critic>();
 
 export function loadPhrases(species: string, root?: string): PhraseLibrary {
   const file = path.join(speciesDir(species, root), "rules", "phrases.json");
@@ -53,7 +57,37 @@ export function loadPrompts(species: string, root?: string): PromptSet {
   return p;
 }
 
+export function loadCriticConfig(species: string, root?: string): CriticConfig {
+  const file = path.join(speciesDir(species, root), "prompts", "critic.json");
+  const hit = criticConfigCache.get(file);
+  if (hit) return hit;
+  if (!existsSync(file)) throw new Error(`${species} 缺少后置校验参数 prompts/critic.json`);
+  const cfg = parseCriticConfig(readJson(file), `${species}/prompts/critic.json`);
+  criticConfigCache.set(file, cfg);
+  return cfg;
+}
+
+/** 某物种的校验器：红线词、特征词表、全部古籍条目（含被过滤的）、短语库一并装好。 */
+export function loadCritic(species: string, root?: string): Critic {
+  const key = `${root ?? process.cwd()}|${species}`;
+  const hit = criticCache.get(key);
+  if (hit) return hit;
+  const matcher = loadLoreMatcher(species, { root });
+  const critic = createCritic({
+    config: loadCriticConfig(species, root),
+    redline: loadRedline(species, root),
+    vocab: matcher.vocab,
+    phrases: loadPhrases(species, root),
+    sexTerms: loadPrompts(species, root).terms.sex,
+    lore: loadLore(species, { root }).all,
+  });
+  criticCache.set(key, critic);
+  return critic;
+}
+
 export function clearReadingCache(): void {
+  criticConfigCache.clear();
+  criticCache.clear();
   phraseCache.clear();
   redlineCache.clear();
   promptCache.clear();

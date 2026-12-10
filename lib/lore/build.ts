@@ -123,8 +123,9 @@ export function buildLore(options: BuildLoreOptions): LoreLoadResult {
     bump(report.byBook, entry.book, visible);
     bump(report.bySourceLayer, entry.source_layer, visible);
     bump(report.byPolarity, entry.polarity, visible);
+    deepFreeze(entry);
     if (visible) {
-      shown.push(deepFreeze(entry));
+      shown.push(entry);
     } else {
       report.filtered.total += 1;
       for (const r of reasons) report.filtered.byReason[r] += 1;
@@ -133,7 +134,7 @@ export function buildLore(options: BuildLoreOptions): LoreLoadResult {
   }
   report.displayable = shown.length;
 
-  return { index: createIndex(species, shown), report };
+  return { index: createIndex(species, shown), report, all: Object.freeze(loaded.map((l) => l.entry)) };
 }
 
 /** 只用可展示的条目建索引：被过滤的条目不进任何索引。 */

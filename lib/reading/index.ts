@@ -15,7 +15,27 @@ export { composeSection, planReading } from "./compose";
 export type { ComposeDeps, ReadingPlan, SectionPrompt } from "./compose";
 export { buildSectionMaterial, buildWhitelist, citationSources, splitTitles } from "./facts";
 export type { FacesContext, SectionMaterial } from "./facts";
-export { clearReadingCache, loadPhrases, loadPrompts, loadRedline, speciesDir } from "./load";
+export { buildUniverse, createCritic, normalizeForGrams, violationStrings } from "./critic";
+export type {
+  Critic,
+  CriticData,
+  CriticInput,
+  CriticLoreEntry,
+  CriticResult,
+  CriticRule,
+  CriticViolation,
+} from "./critic";
+export { parseCriticConfig } from "./critic-config";
+export type { CriticConfig } from "./critic-config";
+export {
+  clearReadingCache,
+  loadCritic,
+  loadCriticConfig,
+  loadPhrases,
+  loadPrompts,
+  loadRedline,
+  speciesDir,
+} from "./load";
 export { MAX_PHRASE_CHARS, allPhraseTexts, parsePhrases } from "./phrases";
 export type { Element, PhraseLibrary, RelationType, SeasonState, TenGod } from "./phrases";
 export { parsePrompts, renderSystemPrompt, renderTemplate } from "./prompts";
