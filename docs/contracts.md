@@ -18,7 +18,7 @@
 | `events.ts` | 解读流事件、NDJSON 编码与增量解析、`readEventStream`、`checkEventSequence` |
 | `api.ts` | 接口路径、`X-Delete-Token`、照片上限、创建与改特征的响应 |
 | `errors.ts` | 错误码表、HTTP 状态、`{ error: { code, message } }` |
-| `adapters.ts` | 各模块接口：`ChartEngine`、`VisionAdapter`、`LoreMatcher`、`ReadingWriter`、`ContentSafety`、`ModelAdapter`、`ModelError` |
+| `adapters.ts` | 各模块接口：`ChartEngine`、`VisionAdapter`、`LoreMatcher`、`ReadingWriter`、`ContentSafety`、`ModelAdapter`、`ModelError`（判断用 `isModelError`，别用 `instanceof`） |
 
 所有顶层 JSON 契约（`PetInput`、`ChartJSON`、`FeaturesJSON`、`LoreResult`、`ReadingJSON`、`ReadingRecord`）都带 `species` 与 `schemaVersion`，`tests/contracts.test.ts` 逐个检查。对象一律严格（多余字段拒绝），所以「输出里不得出现时柱衍生字段」由 schema 本身保证。
 
@@ -42,6 +42,8 @@
 - 非流式错误统一 JSON：`{ "error": { "code": "...", "message": "中文，可直接展示" } }`，状态码见下表。
 
 ### 错误码
+
+判断错误是不是 `ContractError`、`ModelError` 一律用 `isContractError(e)`、`isModelError(e)`，**不要用 `instanceof`**：生产构建会把同一个模块打进多个 chunk，类不再是同一个，`instanceof` 会失灵（曾让所有契约错误变成 500）。
 
 | code | HTTP | 含义 |
 |---|---|---|
