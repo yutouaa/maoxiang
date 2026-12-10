@@ -7,3 +7,9 @@ export class RateLimitedError extends ContractError {
     this.name = "RateLimitedError";
   }
 }
+
+/** 同样不用 instanceof（见 isContractError）：有数值型 retryAfterSec 的 ContractError 就是限流。 */
+export function retryAfterOf(e: unknown): number | null {
+  const v = (e as { retryAfterSec?: unknown } | null)?.retryAfterSec;
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}

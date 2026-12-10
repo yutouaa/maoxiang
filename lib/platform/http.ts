@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { ERROR_HTTP_STATUS, ContractError, encodeEvent, type ErrorCode, type StreamEvent } from "@/lib/contracts";
-import { RateLimitedError } from "./errors";
+import { ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
+import { retryAfterOf } from "./errors";
 import { nullLogger, type Logger } from "./log";
 import type { OpenedReading } from "./orchestrator";
 
@@ -21,9 +21,10 @@ export function errorBody(code: ErrorCode, message: string) {
 
 /** 把任意异常翻成统一的错误响应；未预期的异常记日志，对外只说「服务出了点问题」。 */
 export function errorResponse(err: unknown, log: Logger = nullLogger): Response {
-  if (err instanceof ContractError) {
+  if (isContractError(err)) {
     const headers: Record<string, string> = {};
-    if (err instanceof RateLimitedError) headers["retry-after"] = String(Math.max(1, Math.ceil(err.retryAfterSec)));
+    const retryAfter = retryAfterOf(err);
+    if (err.code === "rate_limited" && retryAfter !== null) headers["retry-after"] = String(Math.max(1, Math.ceil(retryAfter)));
     return jsonResponse(errorBody(err.code, err.message), ERROR_HTTP_STATUS[err.code], headers);
   }
   log.error("route.unhandled", { message: err instanceof Error ? err.message : String(err) });

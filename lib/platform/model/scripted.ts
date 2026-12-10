@@ -1,6 +1,7 @@
 import {
-  ModelError,
+  isModelError,
   type ModelAdapter,
+  type ModelError,
   type ModelMode,
   type ModelRequest,
   type ModelResult,
@@ -43,7 +44,7 @@ export function createScriptedModel(opts: ScriptedModelOptions): ScriptedModel {
     const index = calls.length;
     calls.push(req);
     const r = await opts.handler(req, index);
-    if (r instanceof ModelError) throw r;
+    if (isModelError(r)) throw r;
     const base = typeof r === "string" ? { text: r } : r;
     const text = base.text;
     const finishReason = "finishReason" in base && base.finishReason ? base.finishReason : "stop";

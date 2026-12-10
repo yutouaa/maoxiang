@@ -166,6 +166,8 @@ export const MODEL_ERROR_CODES = [
 export type ModelErrorCode = (typeof MODEL_ERROR_CODES)[number];
 
 export class ModelError extends Error {
+  /** 品牌标记，原因同 ContractError：跨 chunk 时用 isModelError，不用 instanceof。 */
+  readonly isModelError = true as const;
   constructor(
     public readonly code: ModelErrorCode,
     message: string,
@@ -176,6 +178,15 @@ export class ModelError extends Error {
     super(message);
     this.name = "ModelError";
   }
+}
+
+export function isModelError(e: unknown): e is ModelError {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { isModelError?: unknown }).isModelError === true &&
+    typeof (e as { code?: unknown }).code === "string"
+  );
 }
 
 /**
