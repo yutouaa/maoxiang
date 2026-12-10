@@ -15,7 +15,11 @@
 | `lib/platform/mocks/` | 简化版排盘、古籍匹配、看图、写作器：没有真模块或没有密钥时用。**不写物种字面量**，狗桩物种也能跑通 |
 | `lib/platform/fallback-reading.ts` | 兜底解读：只用盘面与条文拼出，写作器出意外时由编排层使用 |
 | `lib/platform/safety.ts` | 名字的内容安全 |
-| `lib/platform/store.ts`、`guards.ts` | 存储、准入与预算的接口（实现见 T1-4） |
+| `lib/platform/store.ts`、`guards.ts` | 存储、准入与预算的接口；`store.ts` 里有内存实现（单元测试用） |
+| `lib/platform/sqlite.ts`、`sqlite-store.ts` | SQLite（`node:sqlite`）：打开、迁移（可重复执行，失败回滚）、结果存储 |
+| `lib/platform/limits.ts` | 请求准入：每个请求方每天各类请求的上限（落库）、照片与解读的全局并发上限（内存） |
+| `lib/platform/budget.ts` | 每日 token 预算熔断（落库）与模型用量计量包装 |
+| `instrumentation.ts` | 服务启动时装配运行时：配置不合法就直接失败，不等到第一个请求 |
 
 ## 模式（`MODEL_MODE`）
 
@@ -40,10 +44,23 @@
 | `LLM_STREAM_FIRST_BYTE_MS`、`LLM_STREAM_IDLE_MS` | 30000 | 流式首字节、相邻两块之间的最长等待 |
 | `MODEL_RECORD_DIR` | - | live 时把每次成功的响应录下来（只存模型输出，不存请求） |
 | `MODEL_REPLAY_DIR` | - | replay 的录制目录 |
-| `RETENTION_DAYS` | 30 | 结果保留天数 |
+| `DATABASE_PATH` | `.data/maoxiang.db` | SQLite 文件路径；`:memory:` 是内存库（测试用） |
+| `RETENTION_DAYS` | 30 | 结果保留天数（1 到 365）；过期记录取不到，后台每小时清理一次（`HOUSEKEEPING_INTERVAL_MS`） |
+| `RATE_DAILY_CREATE`、`RATE_DAILY_PHOTO`、`RATE_DAILY_READING` | 30、30、20 | 每个请求方每天（Asia/Shanghai 日历日）各类请求的上限，0 为不限 |
+| `MAX_CONCURRENT_PHOTOS`、`MAX_CONCURRENT_READINGS` | 4、8 | 照片、解读的全局并发上限，0 为不限 |
+| `DAILY_TOKEN_BUDGET` | 2000000 | 每日模型 token 预算，0 为不限；用尽后解读走规则版、照片质检失败即关闭，次日零点恢复 |
 | `SAFETY_EXTRA_WORDS` | - | 追加的拦截词，逗号分隔 |
 | `CLIENT_KEY_SALT` | `maoxiang` | 请求方标识的盐 |
 | `LOG_LEVEL` | `info` | `debug` 时多输出调试日志 |
+
+## 存储、限流与预算
+
+- 库里只有三类表：结果记录（盘面、特征、古籍命中、解读、删除令牌**哈希**）、每日请求计数、每日模型用量；没有生日、照片、IP 原文，表结构由测试扫描列名。删除用 `secure_delete`，不在文件里留残片。
+- 请求方标识是「盐加代理头里的第一个 IP」的 SHA-256 前 16 位，只用于计数，不进日志。
+- 日限被拒：429，`Retry-After` 是到上海次日零点的秒数；并发限被拒：429，建议 5 秒后重试。被日限拒绝的请求不占并发名额；已完成记录的重放不占名额。
+- 预算按 `usage.total_tokens` 累计（中转站不给时按字数估）。适配器内部的重试不逐次计入，所以预算是略偏低的估计，留足余量即可。只在 live 模式计量。
+- 迁移在 `lib/platform/sqlite.ts` 的 `MIGRATIONS` 数组里追加，版本号递增，不要改已发布的版本。
+- 单进程部署假设：并发计数与解读锁在内存里；多进程要换成库里的租约，目前不需要。
 
 ## 录制与回放
 
@@ -86,3 +103,5 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 - `tests/model-adapter.test.ts`：适配器对本地假服务（`tests/helpers/fake-llm.ts`）的行为：正常、5xx、429、401/404、超时、取消、空内容与推理预算翻倍、非法 JSON、流中断、首字节与空闲超时、日志脱敏。
 - `tests/pipeline.test.ts`：狗桩与猫的整条链路、输入校验、错误码、隐私。
 - `tests/pipeline-faults.test.ts`：上表的故障矩阵、限流、并发、取消、陈旧锁。
+- `tests/store.test.ts`：内存与 SQLite 两种存储的同一份行为约定；迁移可重复、失败回滚；表结构不含照片与生日。
+- `tests/platform-limits.test.ts`、`tests/platform-runtime.test.ts`：限额、并发、预算、分日、落库后重启仍在、留存清理、启动钩子。
