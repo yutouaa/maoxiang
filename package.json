@@ -23,7 +23,8 @@
     "check:species-isolation": "node scripts/check-species-isolation.mjs",
     "fixtures:build": "tsx scripts/build-fixtures.ts",
     "smoke:model": "tsx scripts/model-smoke.ts",
-    "acceptance": "tsx scripts/acceptance.ts"
+    "acceptance": "tsx scripts/acceptance.ts",
+    "chart:crosscheck": "tsx scripts/chart/crosscheck.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
@@ -49,6 +50,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "4.1.12",
+    "astronomy-engine": "2.1.19",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.1",
     "license-checker-rseidelsohn": "4.4.2",

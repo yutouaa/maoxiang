@@ -4,5 +4,7 @@
 |---|---|---|
 | [architecture.md](architecture.md) | 目录布局与归属、分支与 PR 规则、数据流 | T1 |
 | [contracts.md](contracts.md) | 契约 v1、编排 API、事件流协议、适配器接口、物种包 | T1 |
+| [chart-rules.md](chart-rules.md) | 排盘规则：年界月界、正午起算与交节日标记、三种生日模式、盘面事实、流年流月、取舍 | T3 |
+| [chart-crosscheck.md](chart-crosscheck.md) | 排盘对拍报告（lunar-javascript、astronomy-engine），`npm run chart:crosscheck` 生成 | T3 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。
