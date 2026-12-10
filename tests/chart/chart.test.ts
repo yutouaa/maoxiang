@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ChartInputError, ENGINE_VERSION, MASKED_KEYS, computeFlow } from "../../lib/chart";
+import { ChartInputError, ENGINE_VERSION, MASKED_KEYS, computeFlow, isChartInputError } from "../../lib/chart";
 import { type Birth, type ChartJSON, type Clock, fixedClock } from "../../lib/contracts";
 import { type PartialInput as ChartInput, compute } from "./helpers";
 
@@ -199,6 +199,24 @@ describe("输入校验（中文错误信息）", () => {
       expect((error as ChartInputError).message).toMatch(/[一-龥]/);
     });
   }
+
+  it("isChartInputError 按 name 与 code 判断，不依赖 instanceof（生产构建里同一个类可能有多份）", () => {
+    let error: unknown;
+    try {
+      compute(input({ mode: "exact", year: 2024, month: 2, day: 30 }), CLOCK);
+    } catch (e) {
+      error = e;
+    }
+    expect(isChartInputError(error)).toBe(true);
+    // 另一份「同名的类」也认得出来
+    const clone = Object.assign(new Error("x"), { name: "ChartInputError", code: "invalid_date" });
+    expect(clone instanceof ChartInputError).toBe(false);
+    expect(isChartInputError(clone)).toBe(true);
+    expect(isChartInputError(new Error("x"))).toBe(false);
+    expect(isChartInputError(new TypeError("x"))).toBe(false);
+    expect(isChartInputError("ChartInputError")).toBe(false);
+    expect(isChartInputError(null)).toBe(false);
+  });
 
   it("今天出生、到家日是今天都合法；到家日与出生年月同月合法", () => {
     expect(() => compute(input({ mode: "exact", year: 2026, month: 12, day: 10 }), CLOCK)).not.toThrow();
