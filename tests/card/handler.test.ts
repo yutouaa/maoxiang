@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { catFixtures, allCatFixtures } from '@/fixtures'
 import { readingRecordSchema, type ReadingRecord } from '@/lib/contracts'
@@ -6,7 +7,8 @@ import { createDeps, handleCardRequest } from '../../lib/card/handler'
 import { buildCardModel, pickQuote } from '../../lib/card/model'
 import { buildShareMetadata, cardImageUrl } from '../../lib/card/meta'
 import { resolveOrigin, shareUrlFor } from '../../lib/card/origin'
-import { PngCache } from '../../lib/card/cache'
+import { PngCache, cardFingerprint } from '../../lib/card/cache'
+import { CARD_TEMPLATE_VERSION } from '../../lib/card/types'
 import { Semaphore, WindowLimiter } from '../../lib/card/limit'
 import { loadTheme } from '../../lib/card/theme'
 import { loadCardFonts } from '../../lib/card/fonts'
@@ -122,6 +124,20 @@ describe('出图路由逻辑', () => {
     current = withId(ID)
     const b = await call(d)
     expect(a.headers.get('etag')).not.toBe(b.headers.get('etag'))
+  })
+
+  it('缓存键由模板版本、契约版本、版式变体和卡片数据共同决定', async () => {
+    const { theme } = await loadTheme('cat')
+    const { renderable } = await loadCardFonts()
+    const model = buildCardModel({ record: exact, shareUrl: shareUrlFor('http://localhost:3000', 'cat', ID), theme, renderable })
+    const sha = (parts: unknown[]) => crypto.createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 32)
+    const base = cardFingerprint(model, 'card', '1.1')
+    expect(base).toBe(sha([CARD_TEMPLATE_VERSION, '1.1', 'card', model]))
+    // 契约版本、变体、模板版本、数据任何一项变了，键都变
+    expect(cardFingerprint(model, 'card', '1.2')).not.toBe(base)
+    expect(cardFingerprint(model, 'og', '1.1')).not.toBe(base)
+    expect(sha([`${CARD_TEMPLATE_VERSION}+`, '1.1', 'card', model])).not.toBe(base)
+    expect(cardFingerprint({ ...model, name: `${model.name}丙` }, 'card', '1.1')).not.toBe(base)
   })
 
   it('不存在的结果、非法编号、未知物种都是 404（中文提示），不是 500', async () => {
