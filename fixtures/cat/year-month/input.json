@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "name": "铁蛋",
+  "sex": "male",
+  "birth": {
+    "mode": "year_month",
+    "year": 2023,
+    "month": 3,
+    "adoption": {
+      "year": 2023,
+      "month": 5,
+      "day": 20
+    }
+  }
+}
