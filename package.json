@@ -22,7 +22,8 @@
     "check:species": "node scripts/check-species-literals.mjs",
     "check:species-isolation": "node scripts/check-species-isolation.mjs",
     "fixtures:build": "tsx scripts/build-fixtures.ts",
-    "smoke:model": "tsx scripts/model-smoke.ts"
+    "smoke:model": "tsx scripts/model-smoke.ts",
+    "acceptance": "tsx scripts/acceptance.ts"
   },
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",

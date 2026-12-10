@@ -98,6 +98,16 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 
 图片开头 128 字节里含 ASCII `MOCK-REJECT:<原因码>`（原因码须在 `PHOTO_REASONS` 里）时，mock 看图返回对应原因的 `rejected`。测试里用 `fakeJpeg("MOCK-REJECT:blurry")`（`tests/helpers/api.ts`）造图。
 
+## 验收与冒烟
+
+```
+npm run acceptance            # 不连真模型：整条链路（猫三种生日模式、狗桩）、故障矩阵、性能（创建 p95 < 300 ms），报告写到 .data/acceptance-report.md
+npm run acceptance -- --live  # 再对真实模型做冒烟（读 .env.local）
+npm run smoke:model           # 只做真模型冒烟：文本、JSON、流式、合成图看图；不打印密钥与回复
+```
+
+任何一项不过退出码为 1。接进真实模块后（T1-5），同一份验收会自动跑真实的排盘与匹配。
+
 ## 测试
 
 - `tests/model-adapter.test.ts`：适配器对本地假服务（`tests/helpers/fake-llm.ts`）的行为：正常、5xx、429、401/404、超时、取消、空内容与推理预算翻倍、非法 JSON、流中断、首字节与空闲超时、日志脱敏。
