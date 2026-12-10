@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DEGRADE_REASONS, PHOTO_REASONS, SECTION_KEYS } from "@/lib/contracts";
 
 /**
  * species/<id>/copy.json 的结构。页面文案只从这里取，页面代码里不写物种字面量。
@@ -7,6 +8,21 @@ import { z } from "zod";
 const text = z.string().min(1);
 
 const mode = z.object({ label: text, hint: text });
+
+/** 按契约里的枚举生成「每个取值都必须有文案」的对象：契约加了新取值而文案没跟上时，校验会报错 */
+function mapOf<K extends string>(keys: readonly K[]) {
+  return z.object(Object.fromEntries(keys.map((k) => [k, text])) as Record<K, typeof text>);
+}
+
+const infoSection = z.object({ heading: text, paragraphs: z.array(text).min(1) });
+const infoPage = z.object({ title: text, lead: text });
+
+/** 免责声明与隐私说明的章节顺序；验收要求至少含「仅供娱乐、照片不保存、数据发往模型」三类声明 */
+export const LEGAL_SECTION_KEYS = ["entertainment", "photo", "model", "retention", "local", "external"] as const;
+
+function mapOfSections<K extends string>(keys: readonly K[]) {
+  return z.object(Object.fromEntries(keys.map((k) => [k, infoSection])) as Record<K, typeof infoSection>);
+}
 
 export const copySchema = z.object({
   schemaVersion: z.literal(1),
@@ -73,6 +89,98 @@ export const copySchema = z.object({
     submitting: text,
     submitFailed: text,
     formErrorsSummary: text,
+  }),
+  info: z.object({
+    back: text,
+    about: infoPage.extend({ sections: z.array(infoSection).min(1) }),
+    legal: infoPage.extend({ sections: mapOfSections(LEGAL_SECTION_KEYS) }),
+  }),
+  result: z.object({
+    title: text,
+    loading: text,
+    notFound: z.object({ title: text, body: text, back: text }),
+    loadFailed: text,
+    retry: text,
+    chart: z.object({
+      title: text,
+      pillarNames: z.object({ year: text, month: text, day: text, hour: text }),
+      hourNone: text,
+      hourWhy: text,
+      rows: z.object({ element: text, tenGod: text, nayin: text }),
+      dayIsSelf: text,
+      source: z.object({ birth: text, adoption: text, substitute: text }),
+      confidence: z.object({ high: text, medium: text, low: text }),
+      dayMaster: z.object({ label: text, season: text, yin: text, yang: text, summary: text }),
+      elements: z.object({ title: text, names: z.object({ 木: text, 火: text, 土: text, 金: text, 水: text }), aria: text }),
+      boundary: text,
+      notes: text,
+      mode: z.object({ exact: text, year_month: text, adoption: text }),
+    }),
+    flow: z.object({
+      title: text,
+      year: text,
+      month: text,
+      range: text,
+      tenGodLabel: text,
+      relationText: text,
+      relationTypes: z.object({ 冲: text, 合: text, 刑: text, 害: text, 破: text }),
+      pillarWith: z.object({ year: text, month: text, day: text }),
+      none: text,
+      note: text,
+    }),
+    features: z.object({
+      title: text,
+      intro: text,
+      recognizing: text,
+      status: z.object({ ok: text, partial: text, manual: text, rejected: text }),
+      noPhoto: text,
+      uploadFailed: text,
+      chip: z.object({ model: text, user: text, lowConfidence: text }),
+      edit: text,
+      editTitle: text,
+      pickOne: text,
+      clear: text,
+      other: text,
+      save: text,
+      saving: text,
+      cancel: text,
+      add: text,
+      addPick: text,
+      saveFailed: text,
+      empty: text,
+      loreCount: text,
+      reasons: mapOf(PHOTO_REASONS),
+      reasonFallback: text,
+      photoReplace: text,
+      photoUpload: text,
+    }),
+    reading: z.object({
+      title: text,
+      generate: text,
+      generating: text,
+      hint: text,
+      waitFeatures: text,
+      sections: mapOf(SECTION_KEYS),
+      basis: z.object({ classic: text, derived: text }),
+      basisHint: z.object({ classic: text, derived: text }),
+      cite: z.object({ show: text, summary: text, quote: text, source: text }),
+      badge: z.object({ rules: text, llm: text }),
+      degraded: z.object({ ...mapOf(DEGRADE_REASONS).shape, default: text }),
+      streaming: text,
+      failed: text,
+      done: text,
+    }),
+    actions: z.object({
+      share: text,
+      again: text,
+      delete: text,
+      deleteConfirm: text,
+      deleteYes: text,
+      deleteNo: text,
+      deleting: text,
+      deleteFailed: text,
+      noToken: text,
+    }),
   }),
 });
 

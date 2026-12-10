@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
+import { getSpeciesPack } from "@/lib/species";
 import { copySchema } from "@/components/copy/schema";
 
 // 验收 5：页面不出现「改运、消灾、化煞、大师」等词，出现「仅供娱乐」声明。
@@ -47,7 +48,7 @@ describe("红线词扫描", () => {
     const ids = listCopySpecies();
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
-      const raw = JSON.parse(readFileSync(path.join(root, "species", id, "copy.json"), "utf8"));
+      const raw = JSON.parse(readFileSync(getSpeciesPack(id).resolve("copy.json"), "utf8"));
       expect(() => copySchema.parse(raw), `${id}/copy.json 不符合 schema`).not.toThrow();
       for (const text of strings(raw)) {
         for (const w of BANNED) expect(text, `${id}/copy.json 含红线词「${w}」`).not.toContain(w);

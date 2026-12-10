@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import InfoPage from "@/components/info/InfoPage";
+import { loadCopy } from "@/components/copy/load";
+
+type Props = { params: Promise<{ species: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { species } = await params;
+  const copy = loadCopy(species);
+  return copy ? { title: copy.info.about.title, description: copy.info.about.lead } : {};
+}
+
+/** 关于本站：纯静态文本，文案在 species/<id>/copy.json 的 info.about */
+export default async function AboutPage({ params }: Props) {
+  const { species } = await params;
+  const copy = loadCopy(species);
+  if (!copy) notFound();
+  const { about } = copy.info;
+  return <InfoPage title={about.title} lead={about.lead} sections={about.sections} backHref={`/${species}`} backLabel={copy.info.back} />;
+}

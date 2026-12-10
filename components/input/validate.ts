@@ -1,11 +1,15 @@
+import type { BirthMode, PetInput, Sex } from "@/lib/contracts";
+import { MIN_BIRTH_YEAR, NAME_MAX_LENGTH } from "@/lib/contracts/pet";
+import { todayInShanghai as contractToday } from "@/lib/contracts/input-rules";
+
 /**
  * 输入表单的纯逻辑：三种生日模式的校验与 PetInput 组装。无 DOM、无时区依赖（今天由调用方给）。
  * 规则（任务书 T2 验收 1）：未来日期拒绝；只知年月时必须填到家日；到家日不得晚于今天。
- * PetInput 形状按任务书附录 A（T1 契约落地后以 lib/contracts 为准，见 petInput 类型）。
+ * 这里按字段给出可展示的错误码；与契约的一致性由 tests/t2/validate-contract.test.ts 保证
+ * （本函数放行的输入，契约的 petInputSchema 与 checkPetInputAgainstClock 必须也放行）。
  */
 
-export type Sex = "male" | "female" | "unknown";
-export type BirthMode = "exact" | "year_month" | "adoption";
+export type { BirthMode, Sex };
 
 /** 下拉里的原始值：空串表示还没选 */
 export interface DateFields {
@@ -34,7 +38,7 @@ export const EMPTY_DRAFT: InputDraft = {
   home: EMPTY_DATE,
 };
 
-export const NAME_MAX = 12;
+export const NAME_MAX = NAME_MAX_LENGTH;
 /** 猫的寿命远不到这个数，早于它的年份基本是选错了 */
 export const MAX_AGE_YEARS = 35;
 
@@ -44,16 +48,7 @@ export interface Ymd {
   day: number;
 }
 
-export type PetInputPayload = {
-  schemaVersion: 1;
-  species: string;
-  name: string;
-  sex: Sex;
-  birth:
-    | { mode: "exact"; year: number; month: number; day: number }
-    | { mode: "year_month"; year: number; month: number; adoption: Ymd }
-    | { mode: "adoption"; year: number; month: number; day: number };
-};
+export type PetInputPayload = PetInput;
 
 export type FieldKey = "name" | "birth" | "home";
 
@@ -79,16 +74,9 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-/** 今天的年月日（东八区，与排盘口径一致）。now 可注入，测试用 */
+/** 今天的年月日（东八区，与排盘、契约口径一致）。now 可注入，测试用 */
 export function todayInShanghai(now: Date = new Date()): Ymd {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return { year: get("year"), month: get("month"), day: get("day") };
+  return contractToday(now);
 }
 
 const cmp = (a: Ymd, b: Ymd): number => a.year - b.year || a.month - b.month || a.day - b.day;
@@ -174,10 +162,10 @@ export function validateDraft(draft: InputDraft, species: string, today: Ymd): V
   };
 }
 
-/** 年份下拉：今年起往前 MAX_AGE_YEARS 年 */
+/** 年份下拉：今年起往前 MAX_AGE_YEARS 年，且不早于契约允许的最小年份 */
 export function yearOptions(today: Ymd): number[] {
   const out: number[] = [];
-  for (let y = today.year; y >= today.year - MAX_AGE_YEARS; y--) out.push(y);
+  for (let y = today.year; y >= Math.max(MIN_BIRTH_YEAR, today.year - MAX_AGE_YEARS); y--) out.push(y);
   return out;
 }
 
