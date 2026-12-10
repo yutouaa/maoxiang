@@ -12,7 +12,7 @@
 | `lib/platform/config.ts` | 环境变量读取与校验（错误只列变量名，不回显值） |
 | `lib/platform/log.ts` | 结构化日志与脱敏 |
 | `lib/platform/model/` | `OpenAICompatibleAdapter`（live）、录制与回放、脚本化假模型、工厂 `createModelAdapters` |
-| `lib/platform/mocks/` | 简化版排盘、古籍匹配、看图、写作器：没有真模块或没有密钥时用。**不写物种字面量**，狗桩物种也能跑通 |
+| `lib/platform/mocks/` | 简化版古籍匹配、看图、写作器：真模块（T4、T5）接进来之前、或没有密钥时用。**不写物种字面量**，狗桩物种也能跑通。排盘已接真实的 `lib/chart`（T3），不再有 mock |
 | `lib/platform/fallback-reading.ts` | 兜底解读：只用盘面与条文拼出，写作器出意外时由编排层使用 |
 | `lib/platform/safety.ts` | 名字的内容安全 |
 | `lib/platform/store.ts`、`guards.ts` | 存储、准入与预算的接口；`store.ts` 里有内存实现（单元测试用） |
@@ -106,7 +106,7 @@ npm run acceptance -- --live  # 再对真实模型做冒烟（读 .env.local）
 npm run smoke:model           # 只做真模型冒烟：文本、JSON、流式、合成图看图；不打印密钥与回复
 ```
 
-任何一项不过退出码为 1。接进真实模块后（T1-5），同一份验收会自动跑真实的排盘与匹配。
+任何一项不过退出码为 1。接进真实模块后（T1-5），同一份验收会自动跑真实的模块；排盘已是真实引擎（创建 p95 约 1 ms）。
 
 ## 测试
 

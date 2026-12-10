@@ -16,7 +16,7 @@
       "tenGod": "正财",
       "nayin": "金箔金",
       "source": "birth",
-      "confidence": "medium"
+      "confidence": "high"
     },
     "month": {
       "ganzhi": "乙卯",
@@ -27,7 +27,8 @@
       "tenGod": "正官",
       "nayin": "大溪水",
       "source": "birth",
-      "confidence": "medium"
+      "confidence": "medium",
+      "note": "只知年月，按当月15日起算；当月惊蛰在6日 04:36交节，交节前月柱甲寅，交节后乙卯。"
     },
     "day": {
       "ganzhi": "戊寅",
@@ -39,7 +40,7 @@
       "nayin": "城头土",
       "source": "substitute",
       "confidence": "low",
-      "note": "日柱用到家日代用"
+      "note": "只知年月，日柱用到家日代用，仅供参考。"
     },
     "hour": null
   },
@@ -58,6 +59,8 @@
   },
   "boundary": {
     "jieDay": false,
+    "term": "惊蛰",
+    "termTime": "2023-03-06T04:36:14+08:00",
     "assumption": "noon"
   },
   "flow": {
@@ -65,9 +68,18 @@
     "year": {
       "ganzhi": "丙午",
       "tenGod": "偏印",
-      "relations": [],
+      "relations": [
+        {
+          "type": "破",
+          "with": "year"
+        },
+        {
+          "type": "破",
+          "with": "month"
+        }
+      ],
       "from": "2026-02-04",
-      "to": "2027-02-03"
+      "to": "2027-02-04"
     },
     "month": {
       "ganzhi": "庚子",
@@ -83,14 +95,19 @@
         }
       ],
       "from": "2026-12-07",
-      "to": "2027-01-04"
+      "to": "2027-01-05"
     }
   },
   "masked": [
-    "hour_pillar",
-    "hour_based_traits"
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
   ],
   "warnings": [
-    "2023 年 3 月 6 日交惊蛰，月初交节前出生者月柱可能不同"
+    "只知出生年月：日柱用到家日代用，月柱按当月15日起算。",
+    "当月惊蛰交节在6日，出生在此之前的话，月柱会不同。"
   ]
 }

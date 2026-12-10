@@ -7,13 +7,13 @@ import {
   type ReadingWriter,
   type VisionAdapter,
 } from "@/lib/contracts";
+import { createChartEngine } from "@/lib/chart";
 import { describeModelConfig, loadModelConfig, loadPlatformConfig, type ModelConfig, type PlatformConfig } from "./config";
 import { createSqliteBudget, withUsageMeter } from "./budget";
 import { openBudget, openGuard, type BudgetBreaker, type RequestGuard } from "./guards";
 import { createRequestGuard } from "./limits";
 import { createLogger, type Logger } from "./log";
 import { createModelAdapters, type ModelAdapters } from "./model";
-import { createMockChartEngine } from "./mocks/chart";
 import { createMockLoreMatcher } from "./mocks/lore";
 import { createMockVisionAdapter } from "./mocks/vision";
 import { createMockReadingWriter } from "./mocks/writer";
@@ -30,7 +30,7 @@ import type { ReadingStore } from "./store";
  * - mock：没有密钥也能跑通整条链路，看图与写作用假实现，模型用脚本化假模型；
  * - replay：回放录制的模型响应，真实的看图与写作模块配假模型，CI 用；
  * - live：真实调用中转站。
- * 排盘与古籍匹配是确定性代码，三种模式都用真实实现（T3、T5 合并前先用简化版，见 modules()）。
+ * 排盘（lib/chart，T3）是确定性代码，三种模式都用真实实现；古籍匹配、看图、写作器在 T4、T5 合并前先用简化版（见 modules()）。
  */
 
 export interface RuntimeOverrides {
@@ -77,12 +77,12 @@ interface Modules {
 }
 
 /**
- * 选择各模块的实现。T1-5 在这里把真实模块（lib/chart、lib/vision、lib/lore、lib/reading）按模式接进来；
- * 目前合并前一律用 lib/platform/mocks 里的简化实现。
+ * 选择各模块的实现。T1-5 在这里把真实模块按模式接进来：排盘已接真实的 lib/chart；
+ * lib/vision、lib/lore、lib/reading 合并前用 lib/platform/mocks 里的简化实现。
  */
 function modules(): Modules {
   return {
-    chart: createMockChartEngine(),
+    chart: createChartEngine(),
     vision: createMockVisionAdapter(),
     lore: createMockLoreMatcher(),
     writer: createMockReadingWriter(),

@@ -16,7 +16,8 @@
       "tenGod": "正财",
       "nayin": "金箔金",
       "source": "adoption",
-      "confidence": "low"
+      "confidence": "low",
+      "note": "当天立春交节（16:27），无出生时刻，按正午起算；交节前年柱癸卯，交节后甲辰。"
     },
     "month": {
       "ganzhi": "乙丑",
@@ -27,7 +28,8 @@
       "tenGod": "正官",
       "nayin": "海中金",
       "source": "adoption",
-      "confidence": "low"
+      "confidence": "low",
+      "note": "当天立春交节（16:27），无出生时刻，按正午起算；交节前月柱乙丑，交节后丙寅。"
     },
     "day": {
       "ganzhi": "戊戌",
@@ -38,7 +40,7 @@
       "tenGod": null,
       "nayin": "平地木",
       "source": "adoption",
-      "confidence": "low"
+      "confidence": "medium"
     },
     "hour": null
   },
@@ -58,7 +60,7 @@
   "boundary": {
     "jieDay": true,
     "term": "立春",
-    "termTime": "2024-02-04T16:27:00+08:00",
+    "termTime": "2024-02-04T16:27:07+08:00",
     "assumption": "noon"
   },
   "flow": {
@@ -68,12 +70,16 @@
       "tenGod": "偏印",
       "relations": [
         {
+          "type": "破",
+          "with": "year"
+        },
+        {
           "type": "害",
           "with": "month"
         }
       ],
       "from": "2026-02-04",
-      "to": "2027-02-03"
+      "to": "2027-02-04"
     },
     "month": {
       "ganzhi": "庚子",
@@ -89,14 +95,19 @@
         }
       ],
       "from": "2026-12-07",
-      "to": "2027-01-04"
+      "to": "2027-01-05"
     }
   },
   "masked": [
-    "hour_pillar",
-    "hour_based_traits"
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
   ],
   "warnings": [
-    "当日恰逢立春（16:27 交节），按当日正午起算，交节前后出生者年柱月柱可能不同"
+    "未知出生日期：三柱均按到家日起盘（到家日盘），不是出生盘。",
+    "到家日是交节日（立春 16:27）：无出生时刻，按正午起算，年柱和月柱可能与实际不同。"
   ]
 }

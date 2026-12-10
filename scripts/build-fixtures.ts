@@ -3,8 +3,7 @@
  * 运行：npx tsx scripts/build-fixtures.ts
  *
  * 说明：
- * - 盘面里的干支、十神、纳音来自 tyme4ts，只用来让样例数据真实可信；排盘算法的正式实现在 lib/chart（T3），
- *   T3 合并后以 computeChart 的输出为准，必要时重新生成本目录。这里的旺相休囚死、冲合刑害是按常见口径写的简化版。
+ * - 盘面由 lib/chart 的 computeChart（T3 的排盘引擎）生成，时钟固定为 2026-12-10T04:00:00Z；排盘规则改了就重新生成本目录。
  * - 古籍引文逐字取自 species/cat/lore，不手写。
  * - 解读文字是样例，不代表最终措辞（T5 的提示词与短语库另行实现）。
  */
@@ -24,8 +23,9 @@ import {
   type ReadingJSON,
   type StreamEvent,
 } from "../lib/contracts";
-import { buildSimpleChart } from "../lib/platform/mocks/chart";
+import { createChartEngine } from "../lib/chart";
 
+const engine = createChartEngine();
 const root = path.resolve(import.meta.dirname, "..");
 const outRoot = path.join(root, "fixtures", "cat");
 const ASOF = "2026-12-10";
@@ -276,7 +276,7 @@ function write(file: string, value: unknown) {
 }
 
 for (const s of samples) {
-  const chart = buildSimpleChart(s.input, fixedClock(`${ASOF}T04:00:00Z`));
+  const chart = await engine.computeChart(s.input, fixedClock(`${ASOF}T04:00:00Z`));
   const reading = buildReading(s, chart, false);
   const readingDegraded = buildReading(s, chart, true);
   const lore = { schemaVersion: 1, species: SPECIES, hits: s.hits };
