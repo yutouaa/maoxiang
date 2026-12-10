@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "$comment": "特征词表（原子取值）。id 沿用古籍词表的写法，aliases 是同义写法（归一时映射到 id），gloss 是 T5 加的白话识别提示，不是古籍原文，不进入引文显示。extract=true 表示可以让视觉模型自动填，false 表示只能由用户手选或由规则推出。每个特征隐含一个「其他」取值：已观察、但不在列出的取值里。",
+  "residual": "其他",
+  "features": [
+    {
+      "id": "毛色", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "纯黄", "aliases": ["金丝", "黄", "橘色", "橘猫", "纯黄（金丝）"], "extract": true, "gloss": "通身黄色或橘色" },
+        { "id": "纯白", "aliases": ["白", "雪猫", "白色"], "extract": true, "gloss": "通身白色" },
+        { "id": "纯黑", "aliases": ["黑", "铁色", "黑色", "纯黑（铁色）"], "extract": true, "gloss": "通身黑色" },
+        { "id": "纯貍", "aliases": ["貍", "狸", "狸色"], "extract": true, "gloss": "灰褐色，常带虎斑（狸花一类）" },
+        { "id": "纯紫", "aliases": ["紫", "紫色"], "extract": true, "gloss": "古称紫色，今多指灰蓝色" },
+        { "id": "黑白", "aliases": ["黑白相间", "奶牛色"], "extract": true, "gloss": "身子主要是黑色，间有白色（背黑腹白、四爪白之类）" },
+        { "id": "黄白", "aliases": ["黄白相间", "橘白"], "extract": true, "gloss": "身子主要是黄色，间有白色" },
+        { "id": "三色", "aliases": ["玳瑁", "玳瑁猫", "三花", "黄白黑三色", "黄黑白驳"], "extract": true, "gloss": "黄、白、黑三种颜色相杂" },
+        { "id": "金丝褐", "aliases": ["褐带金丝", "褐黄相间带金丝"], "extract": true, "gloss": "褐色，毛尖带金黄丝" },
+        { "id": "褐花", "aliases": [], "extract": false, "gloss": "褐色花斑，古籍只一笔带过" }
+      ]
+    },
+    {
+      "id": "背色", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "黑", "aliases": ["黑色"], "extract": true, "gloss": "背部黑色" },
+        { "id": "黄", "aliases": ["黄色", "橘色"], "extract": true, "gloss": "背部黄色" }
+      ]
+    },
+    {
+      "id": "腹色", "photo_observable": "部分", "cardinality": "one",
+      "atoms": [{ "id": "白", "aliases": ["白色", "一片白"], "extract": true, "gloss": "腹部白色" }]
+    },
+    {
+      "id": "肚腿蹄爪色", "photo_observable": "部分", "cardinality": "one",
+      "atoms": [{ "id": "白", "aliases": ["白色"], "extract": true, "gloss": "肚子、腿、蹄爪都是白色" }]
+    },
+    {
+      "id": "四蹄色", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "白", "aliases": ["白色", "四爪白"], "extract": true, "gloss": "四只脚（爪）都是白色" }]
+    },
+    {
+      "id": "尾色", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "黑", "aliases": ["纯黑", "黑色"], "extract": true, "gloss": "尾巴整条黑色" },
+        { "id": "白", "aliases": ["白色"], "extract": true, "gloss": "尾巴整条白色" },
+        { "id": "黄", "aliases": ["黄色"], "extract": true, "gloss": "尾巴整条黄色" }
+      ]
+    },
+    {
+      "id": "尾尖", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "白点", "aliases": ["尾尖白"], "extract": true, "gloss": "尾巴尖端有一点白色" }]
+    },
+    {
+      "id": "喉色", "photo_observable": "部分", "cardinality": "one",
+      "atoms": [{ "id": "一点白", "aliases": [], "extract": false, "gloss": "喉间有一小点白毛" }]
+    },
+    {
+      "id": "斑纹", "photo_observable": "是", "cardinality": "many",
+      "atoms": [
+        { "id": "虎纹", "aliases": ["虎斑", "条纹", "狸花纹"], "extract": true, "gloss": "身上有虎皮一样的条纹" },
+        { "id": "身足尾俱花", "aliases": ["花猫", "身足尾花"], "extract": true, "gloss": "身上、四足和尾巴都有花斑" },
+        { "id": "无", "aliases": ["无纹", "纯色无斑"], "extract": false, "gloss": "没有条纹或花斑" }
+      ]
+    },
+    {
+      "id": "斑点", "photo_observable": "是", "cardinality": "many",
+      "atoms": [
+        { "id": "黄点", "aliases": [], "extract": true, "gloss": "身上有黄色斑点" },
+        { "id": "白点", "aliases": [], "extract": true, "gloss": "身上有白色斑点" }
+      ]
+    },
+    {
+      "id": "额纹", "photo_observable": "是", "cardinality": "many",
+      "atoms": [
+        { "id": "一团黑", "aliases": [], "extract": true, "gloss": "额头上有一团黑色" },
+        { "id": "拦截纹", "aliases": ["顶下横纹", "额头横纹"], "extract": true, "gloss": "头顶下方的横向纹路" },
+        { "id": "寿纹", "aliases": [], "extract": false, "gloss": "额上八字或八卦形的纹路" },
+        { "id": "圆星", "aliases": [], "extract": false, "gloss": "额上正中一点圆形白斑" },
+        { "id": "无", "aliases": ["无额纹"], "extract": true, "gloss": "额头上没有特别的纹" }
+      ]
+    },
+    {
+      "id": "背纹", "photo_observable": "是", "cardinality": "many",
+      "atoms": [
+        { "id": "一团黑", "aliases": [], "extract": false, "gloss": "背上有一团黑色" },
+        { "id": "一点黄毛", "aliases": [], "extract": false, "gloss": "背上有一点黄毛" }
+      ]
+    },
+    {
+      "id": "嘴边", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "衔花纹", "aliases": [], "extract": false, "gloss": "嘴边有花形的纹路" }]
+    },
+    {
+      "id": "眼色", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "金", "aliases": ["黄", "金黄", "金光", "金色"], "extract": true, "gloss": "金黄色的眼睛" },
+        { "id": "银", "aliases": ["银白", "银色"], "extract": true, "gloss": "银白或淡蓝灰色的眼睛" },
+        { "id": "异色", "aliases": ["一金一银", "一黄一白", "金银眼", "阴阳眼", "日月眼"], "extract": true, "gloss": "两只眼睛颜色不同" }
+      ]
+    },
+    {
+      "id": "眼泪", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "乌痕入眼", "aliases": ["黑痕入眼", "乌龙入眼"], "extract": false, "gloss": "眼角有黑色痕迹伸入眼内" }]
+    },
+    {
+      "id": "头面形", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "圆", "aliases": ["圆脸", "头圆"], "extract": true, "gloss": "头脸圆润" },
+        { "id": "长", "aliases": ["长脸", "面长"], "extract": true, "gloss": "头脸偏长" },
+        { "id": "虎面", "aliases": ["虎威"], "extract": false, "gloss": "面相如虎，有威势" }
+      ]
+    },
+    {
+      "id": "耳", "photo_observable": "部分", "cardinality": "one",
+      "atoms": [
+        { "id": "大", "aliases": ["长", "大耳"], "extract": true, "gloss": "耳朵大而长" },
+        { "id": "小", "aliases": ["小耳"], "extract": true, "gloss": "耳朵小" },
+        { "id": "薄", "aliases": [], "extract": false, "gloss": "耳朵薄" },
+        { "id": "缺", "aliases": ["缺如锯"], "extract": false, "gloss": "耳缘有缺口" },
+        { "id": "四耳", "aliases": [], "extract": false, "gloss": "古籍所说的四只耳朵" }
+      ]
+    },
+    {
+      "id": "鼻", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "平直", "aliases": [], "extract": false, "gloss": "鼻梁平直" },
+        { "id": "钩", "aliases": [], "extract": false, "gloss": "鼻梁带钩" },
+        { "id": "高耸", "aliases": [], "extract": false, "gloss": "鼻梁高耸" }
+      ]
+    },
+    {
+      "id": "须", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "硬", "aliases": ["劲"], "extract": false, "gloss": "胡须硬挺" },
+        { "id": "黑白兼色", "aliases": [], "extract": false, "gloss": "胡须黑白相杂" }
+      ]
+    },
+    {
+      "id": "毛", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "长", "aliases": ["长毛"], "extract": true, "gloss": "毛长" },
+        { "id": "繵", "aliases": [], "extract": false, "gloss": "毛厚密" }
+      ]
+    },
+    {
+      "id": "身", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "短", "aliases": ["身短"], "extract": true, "gloss": "身子短而紧凑" },
+        { "id": "瘦小", "aliases": [], "extract": true, "gloss": "体形瘦小" }
+      ]
+    },
+    {
+      "id": "腰", "photo_observable": "部分", "cardinality": "one",
+      "atoms": [
+        { "id": "短", "aliases": ["腰短"], "extract": false, "gloss": "腰短" },
+        { "id": "长", "aliases": ["腰长"], "extract": false, "gloss": "腰长" }
+      ]
+    },
+    {
+      "id": "后脚", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "高", "aliases": [], "extract": false, "gloss": "后腿偏高" }]
+    },
+    {
+      "id": "足", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "三足", "aliases": ["三脚"], "extract": true, "gloss": "只有三条腿" },
+        { "id": "长", "aliases": [], "extract": false, "gloss": "腿长" }
+      ]
+    },
+    {
+      "id": "爪", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "藏", "aliases": [], "extract": false, "gloss": "爪收在肉垫里" },
+        { "id": "露", "aliases": [], "extract": false, "gloss": "爪露在外面" },
+        { "id": "油", "aliases": [], "extract": false, "gloss": "爪润泽有光" }
+      ]
+    },
+    {
+      "id": "尾", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "长", "aliases": ["长尾"], "extract": true, "gloss": "尾巴长" },
+        { "id": "无", "aliases": ["无尾", "断尾"], "extract": true, "gloss": "没有尾巴" },
+        { "id": "卷", "aliases": ["卷如如意头", "卷尾"], "extract": true, "gloss": "尾巴末端卷曲" },
+        { "id": "尖", "aliases": [], "extract": false, "gloss": "尾巴尖细" },
+        { "id": "小", "aliases": ["细小"], "extract": false, "gloss": "尾巴细小" },
+        { "id": "分九梢", "aliases": [], "extract": false, "gloss": "古籍所说尾分九梢" }
+      ]
+    },
+    {
+      "id": "胸前旋毛", "photo_observable": "是", "cardinality": "one",
+      "atoms": [{ "id": "无", "aliases": [], "extract": false, "gloss": "胸口没有旋毛" }]
+    },
+    {
+      "id": "睡态", "photo_observable": "是", "cardinality": "one",
+      "atoms": [
+        { "id": "蟠圆藏头掉尾", "aliases": ["蜷成一团"], "extract": false, "gloss": "睡时蜷成一团，头藏起来" },
+        { "id": "身屈", "aliases": [], "extract": false, "gloss": "睡时身子弯曲" }
+      ]
+    },
+    {
+      "id": "花色雅号", "photo_observable": "是", "cardinality": "many",
+      "atoms": [
+        { "id": "乌云盖雪", "aliases": ["乌云罩雪"], "extract": false, "gloss": "背黑、肚腿蹄爪白，由规则推出" },
+        { "id": "玳瑁斑", "aliases": [], "extract": false, "gloss": "三色相杂，由规则推出" },
+        { "id": "貍而驳", "aliases": [], "extract": false, "gloss": "貍色而杂驳" },
+        { "id": "印星猫", "aliases": ["挂印拖枪"], "extract": false, "gloss": "白身黑尾，额上一团黑，由规则推出" }
+      ]
+    }
+  ]
+}

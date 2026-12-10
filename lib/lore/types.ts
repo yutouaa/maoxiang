@@ -96,3 +96,90 @@ export interface LoreLoadResult {
   index: LoreIndex;
   report: LoreReport;
 }
+
+/** 特征词表里的一个原子取值（species/<id>/features.json）。 */
+export interface AtomSpec {
+  id: string;
+  aliases: string[];
+  /** true：可以让视觉模型自动填；false：只能由用户手选或由规则推出。 */
+  extract: boolean;
+  /** 白话识别提示，不是古籍原文，不进入引文显示。 */
+  gloss?: string;
+}
+
+export interface FeatureDef {
+  id: string;
+  photo_observable: PhotoObservable;
+  /** one：同时只有一个取值；many：可同时有多个。 */
+  cardinality: "one" | "many";
+  atoms: AtomSpec[];
+}
+
+export interface FeatureSpec {
+  schemaVersion: 1;
+  /** 「已观察，但不在列出的取值里」的取值名。 */
+  residual: string;
+  features: FeatureDef[];
+}
+
+/** 古籍写法到原子取值的映射：原子数组 | 部分可验证 | 照片确认不了。 */
+export type ValueMapping = string[] | { atoms: string[]; partial: true } | null;
+
+export interface MatchingConfig {
+  /** 返回条数上限。 */
+  max: number;
+  /** 其中弱命中最多几条。 */
+  maxWeak: number;
+  /** 弱命中至少要满足这个比例的条件。 */
+  minWeakRatio: number;
+  /** 模型给出的特征低于这个置信度就当作没观察到。用户手选的不受限。 */
+  minConfidence: number;
+  /** 来源层级的优先顺序，靠前的排在前面。 */
+  layerRank: string[];
+}
+
+export interface LoreMap {
+  schemaVersion: 1;
+  unverifiable_features: string[];
+  matching: MatchingConfig;
+  values: Record<string, Record<string, ValueMapping>>;
+  exclude: Record<string, string>;
+  overrides: Record<
+    string,
+    {
+      note: string;
+      drop?: { feature: string; value: string }[];
+      replace?: { feature: string; atoms: string[]; partial?: boolean }[];
+    }
+  >;
+  derive: Record<string, { feature: string; value: string }[]>;
+}
+
+/** 一条观察到的特征（对应 FeaturesJSON.features 的一项）。 */
+export interface ObservedFeature {
+  feature: string;
+  value: string;
+  confidence?: number;
+  source?: "model" | "user";
+}
+
+export type LoreStrength = "full" | "partial";
+
+/** 命中的条文，字段与契约草案的 LoreHit 一致。 */
+export interface LoreHit {
+  entryId: string;
+  strength: LoreStrength;
+  matched: { feature: string; value: string }[];
+  quote: string;
+  citation: { book: string; layer: string; marker: string | null };
+  polarity: LorePolarity;
+}
+
+export type UnmatchedReason = "unobserved" | "unverifiable" | "partial";
+
+/** 命中的详情：契约字段之外，给提示词用的名目与未满足的条件。 */
+export interface LoreHitDetail extends LoreHit {
+  entryName: string | null;
+  /** 古籍写法的条件里没能确认的部分。strength 为 partial 时至少有一项。 */
+  unmatched: { feature: string; value: string; reason: UnmatchedReason }[];
+}
