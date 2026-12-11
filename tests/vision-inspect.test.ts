@@ -14,11 +14,10 @@ import {
   type InspectAnswer,
 } from "@/lib/vision";
 import { inspectJsonSchema, subjectChoices } from "@/lib/vision/inspect";
+import { catSpec, extractAnswer, PNG, photo, route } from "./vision-helpers";
 
 const GOOD: InspectAnswer = { 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false };
 const ok = (over: Partial<InspectAnswer> = {}) => JSON.stringify({ ...GOOD, ...over });
-const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
-const photo = { bytes: PNG, mimeType: "image/png" };
 const clock = fixedClock("2026-12-10T00:00:00+08:00");
 
 describe("质检：提示词由物种包生成", () => {
@@ -160,17 +159,19 @@ describe("inspectPhoto：重试与失败即关闭", () => {
   });
 });
 
-describe("createVisionAdapter（质检接入，特征抽取待 T4-4）", () => {
+describe("createVisionAdapter（质检接入）", () => {
   const make = (handler: Parameters<typeof createScriptedModel>[0]["handler"]) => {
     const model = createScriptedModel({ handler, provider: "relay", model: "m1" });
     return { model, adapter: createVisionAdapter({ model, clock }) };
   };
 
-  it("合格照片：通过质检，返回合法的 FeaturesJSON（目前 manual，等抽取接入）", async () => {
-    const { adapter } = make(() => ok());
+  it("合格照片：通过质检并抽取特征，返回合法的 FeaturesJSON", async () => {
+    const { adapter, model } = make(route(ok(), extractAnswer(catSpec())));
     const f = await adapter.analyze("cat", photo);
     expect(featuresSchema.safeParse(f).success).toBe(true);
-    expect(f).toMatchObject({ species: "cat", status: "manual", features: [], model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v2" } });
+    expect(f).toMatchObject({ species: "cat", status: "ok", model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v3" } });
+    expect(f.features.length).toBeGreaterThan(0);
+    expect(model.calls.map((c) => c.purpose).sort()).toEqual(["vision.extract", "vision.inspect"]);
     expect(f.quality).toMatchObject({ isTarget: true, single: true, frontal: true, sharp: true, safe: true, reasons: [] });
   });
 
@@ -196,7 +197,7 @@ describe("createVisionAdapter（质检接入，特征抽取待 T4-4）", () => {
     expect(featuresSchema.safeParse(f).success).toBe(true);
     expect(f.status).toBe("rejected");
     expect(f.quality).toMatchObject({ safe: false, reasons: ["check_unavailable"] });
-    expect(model.calls).toHaveLength(2);
+    expect(model.calls.filter((c) => c.purpose === "vision.inspect")).toHaveLength(2); // 重试一次
   });
 
   it("不是图片类型或空字节：unreadable，且不调用模型", async () => {
@@ -216,7 +217,7 @@ describe("createVisionAdapter（质检接入，特征抽取待 T4-4）", () => {
   });
 
   it("图片字节只出现在发给模型的请求里，不出现在返回值里", async () => {
-    const { adapter } = make(() => ok());
+    const { adapter } = make(route(ok(), extractAnswer(catSpec())));
     const f = await adapter.analyze("cat", photo);
     expect(JSON.stringify(f)).not.toContain(Buffer.from(PNG).toString("base64"));
   });

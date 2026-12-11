@@ -8,6 +8,7 @@ import {
   type PhotoReason,
 } from "@/lib/contracts";
 import { listSpecies, type SpeciesPack } from "@/lib/species";
+import { abortError, safeJson } from "./json";
 import type { VisionFile } from "./pack";
 
 /**
@@ -219,18 +220,4 @@ export async function inspectPhoto(
     }
   }
   return { ok: false, failure, attempts: 2 };
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-function abortError(): Error {
-  const e = new Error("调用方已取消");
-  e.name = "AbortError";
-  return e;
 }
