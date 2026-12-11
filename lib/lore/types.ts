@@ -95,6 +95,11 @@ export interface LoreReport {
 export interface LoreLoadResult {
   index: LoreIndex;
   report: LoreReport;
+  /**
+   * 全部条目，含被过滤的（贬义、隐藏）。只给后置校验用：防止模型复述任何一条原文、编造雅号。
+   * 不得用于展示或匹配。
+   */
+  all: readonly LoreEntry[];
 }
 
 /** 特征词表里的一个原子取值（species/<id>/features.json）。 */
