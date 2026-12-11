@@ -18,6 +18,7 @@
     "pretest": "npm run fonts:ensure",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
+    "pree2e": "npm run fonts:ensure",
     "e2e": "playwright test",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
