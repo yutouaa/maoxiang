@@ -8,5 +8,6 @@
 | [chart-crosscheck.md](chart-crosscheck.md) | 排盘对拍报告（lunar-javascript、astronomy-engine），`npm run chart:crosscheck` 生成 | T3 |
 | [card-fonts.md](card-fonts.md) | 分享卡字体子集管线、字符集、覆盖率检查 | T6 |
 | [card-template.md](card-template.md) | 分享卡模板：尺寸、版式、剪影、溢出检测、版本号 | T6 |
+| [card-route.md](card-route.md) | 出图路由、OG 图、缓存与限流、分享页 meta | T6 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。
