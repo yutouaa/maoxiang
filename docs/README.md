@@ -14,5 +14,6 @@
 | [model-capabilities.md](model-capabilities.md) | 中转站模型能力实测：谁能看图、怎么关推理、JSON 方式 | T4 |
 | [vision-model-selection.md](vision-model-selection.md) | 看图模型与 JSON 方式选型：数据表与结论 | T4 |
 | [vision-eval.md](vision-eval.md) | 照片面相评测台：测试集、运行器、质检与抽取的实测 | T4 |
+| [photo-safety.md](photo-safety.md) | 照片安全处理：解码再编码去元数据、限像素、不落盘、不宜内容自检 | T4 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。

@@ -10,13 +10,16 @@ import {
 import { createChartEngine } from "@/lib/chart";
 import { createScriptedModel } from "@/lib/platform/model/scripted";
 import { getRuntime } from "@/lib/platform/runtime";
-import { api, catInput, createOk, events, fakeJpeg, installRuntime, resetRuntime } from "./helpers/api";
+import { api, catInput, createOk, events, fakeJpeg, installRuntime, realJpeg, resetRuntime } from "./helpers/api";
 import { goodReply, sectionOf } from "./reading/writer-helpers";
 
 afterEach(() => resetRuntime());
 
 /** 看图质检的合格回答：与 lib/vision 的提示约定一致（取值见 lib/vision/inspect.ts）。 */
-const INSPECT_OK = { 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false };
+const INSPECT_OK = { 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: "清楚", 有人脸: false, 不宜内容: false };
+
+/** 看图抽取的回答：只答两个特征，其余不答（视为看不清）。 */
+const EXTRACT_PARTIAL = { 毛色: "纯黑", 眼色: "金", 拿不准: [] };
 
 const LIVE_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_API_KEY: ["sk", "unit-test"].join("-"), LLM_MODEL: "m" };
 
@@ -26,7 +29,12 @@ const LIVE_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_A
  */
 describe("真实模块装配（live，假模型）", () => {
   it("质检通过 → 手选特征 → 真实匹配 → 真实写作器逐节生成，引文逐字取自古籍", async () => {
-    const vision = createScriptedModel({ provider: "scripted", model: "vision-1", mode: "live", handler: () => JSON.stringify(INSPECT_OK) });
+    const vision = createScriptedModel({
+      provider: "scripted",
+      model: "vision-1",
+      mode: "live",
+      handler: (req) => JSON.stringify(req.purpose === "vision.extract" ? EXTRACT_PARTIAL : INSPECT_OK),
+    });
     let ctx: ReadingContext | null = null;
     const text = createScriptedModel({
       provider: "scripted",
@@ -38,15 +46,15 @@ describe("真实模块装配（live，假模型）", () => {
 
     const created = await createOk("cat", catInput());
 
-    const photo = await api.photo("cat", created.id, fakeJpeg());
+    const photo = await api.photo("cat", created.id, realJpeg());
     expect(photo.status).toBe(200);
     const features = featuresSchema.parse(await photo.json());
-    // 真看图只做质检的阶段：过质检、特征留给用户手选；整条链路不依赖特征是否抽出
-    expect(features.status).toBe("manual");
+    // 过质检并抽到两个特征，其余请用户确认
+    expect(features.status).toBe("partial");
     expect(features.quality?.reasons).toEqual([]);
     expect(features.model.provider).toBe("scripted");
-    expect(vision.calls).toHaveLength(1);
-    expect(vision.calls[0].purpose).toBe("vision.inspect");
+    expect(features.features.map((f) => `${f.feature}=${f.value}`).sort()).toEqual(["毛色=纯黑", "眼色=金"]);
+    expect(vision.calls.map((c) => c.purpose).sort()).toEqual(["vision.extract", "vision.inspect"]);
 
     const edit = featuresEditResponseSchema.parse(
       await (await api.features("cat", created.id, { features: [{ feature: "眼色", value: "金" }] })).json(),
@@ -92,7 +100,7 @@ describe("真实模块装配（live，假模型）", () => {
     const text = createScriptedModel({ provider: "scripted", model: "text-1", mode: "live", handler: () => "无" });
     installRuntime({ env: LIVE_ENV, models: { text, vision } });
     const created = await createOk("cat", catInput());
-    const photo = featuresSchema.parse(await (await api.photo("cat", created.id, fakeJpeg())).json());
+    const photo = featuresSchema.parse(await (await api.photo("cat", created.id, realJpeg())).json());
     expect(photo.status).toBe("rejected");
     expect(photo.quality?.reasons).toEqual(["check_unavailable"]);
   });
