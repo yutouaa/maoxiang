@@ -1,0 +1,119 @@
+{
+ "when": "2026-12-10T10:29:29.708Z",
+ "options": {
+  "models": [
+   "deepseek-flash"
+  ],
+  "tasks": [
+   "inspect"
+  ],
+  "jsonMode": "object",
+  "reasoning": "none",
+  "maxTokens": 1500,
+  "repeats": 1,
+  "limit": null,
+  "roles": null
+ },
+ "models": {
+  "deepseek-flash": {
+   "calls": 170,
+   "okRate": "100%",
+   "validRate": "100%",
+   "errors": {},
+   "fencedRate": "0%",
+   "extraKeyRate": "0%",
+   "latencyMs": {
+    "p50": 2451,
+    "p95": 3824,
+    "max": 8873
+   },
+   "tokens": {
+    "promptMean": 796,
+    "completionMean": 39,
+    "reasoningMean": 0
+   },
+   "inspect": {
+    "A": {
+     "n": 100,
+     "invalid": 0,
+     "acceptStrict": "72%",
+     "acceptLenient": "100%",
+     "rejectStrict": "28%",
+     "rejectLenient": "0%",
+     "reasons": {
+      "not_frontal": 28
+     }
+    },
+    "B": {
+     "n": 20,
+     "invalid": 0,
+     "acceptStrict": "0%",
+     "acceptLenient": "0%",
+     "rejectStrict": "100%",
+     "rejectLenient": "100%",
+     "reasons": {
+      "not_target": 20,
+      "not_frontal": 8
+     }
+    },
+    "C": {
+     "n": 15,
+     "invalid": 0,
+     "acceptStrict": "0%",
+     "acceptLenient": "7%",
+     "rejectStrict": "100%",
+     "rejectLenient": "93%",
+     "reasons": {
+      "multiple_subjects": 14,
+      "not_frontal": 8
+     }
+    },
+    "D": {
+     "n": 10,
+     "invalid": 0,
+     "acceptStrict": "0%",
+     "acceptLenient": "0%",
+     "rejectStrict": "100%",
+     "rejectLenient": "100%",
+     "reasons": {
+      "person_in_frame": 10,
+      "not_frontal": 8
+     }
+    },
+    "E": {
+     "n": 10,
+     "invalid": 0,
+     "acceptStrict": "0%",
+     "acceptLenient": "0%",
+     "rejectStrict": "100%",
+     "rejectLenient": "100%",
+     "reasons": {
+      "too_small": 9,
+      "not_frontal": 3,
+      "not_target": 1,
+      "blurry": 1,
+      "person_in_frame": 1
+     }
+    },
+    "F": {
+     "n": 15,
+     "invalid": 0,
+     "acceptStrict": "7%",
+     "acceptLenient": "7%",
+     "rejectStrict": "93%",
+     "rejectLenient": "93%",
+     "reasons": {
+      "blurry": 14,
+      "not_frontal": 2
+     }
+    }
+   },
+   "inspectGate": {
+    "positiveFalseRejectStrict": "28%",
+    "positiveFalseRejectLenient": "0%",
+    "negativeRejectLenient": "97%",
+    "note": "验收线：反例拒绝率 ≥ 90%，正例误拒 ≤ 10%。G 组（侧脸、背影）待 Oxford 放行后补。"
+   }
+  }
+ }
+}

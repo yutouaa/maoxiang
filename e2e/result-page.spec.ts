@@ -1,0 +1,269 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { catFixtures, featuresRejectedFixture } from "./support/fixtures";
+import { readFixtureEventsText } from "@/fixtures/node";
+import type { ReadingRecord } from "@/lib/contracts";
+import { mockApi } from "./support/mock-api";
+import { makeJpeg } from "./support/photos";
+
+const exact = catFixtures.exact;
+const draftRecord = (patch: Partial<ReadingRecord> = {}): ReadingRecord => ({ ...exact.record, status: "draft", features: null, lore: null, reading: null, ...patch });
+const main = (page: import("@playwright/test").Page) => page.locator("main");
+// 词表由 T5 的 species/cat/features.json 提供；它合并之前，芯片只展示、不可改，修改流程的用例随之等待
+const hasVocab = existsSync(path.join(process.cwd(), "species", "cat", "features.json"));
+
+test.describe("结果页：盘面就绪", () => {
+  test("先显示盘面与流年流月，还没有识别结果时说明可上传或手选，解读按钮可用", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord() });
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("雪团的命盘");
+    // 盘面：三柱干支都在
+    const chart = page.locator("#chart");
+    for (const k of ["year", "month", "day"] as const) await expect(chart).toContainText(exact.chart.pillars[k].nayin);
+    await expect(chart).toContainText("无"); // 时柱
+    await expect(page.locator("#flow")).toContainText(exact.chart.flow.year.ganzhi);
+    await expect(page.locator("#flow")).toContainText(exact.chart.flow.month.ganzhi);
+    await expect(page.locator("#features")).toContainText("没有照片");
+    await expect(page.getByRole("button", { name: "生成解读" })).toBeEnabled();
+  });
+
+  test("记录不存在（已删除或过期）：给出说明与重新起盘入口", async ({ page }) => {
+    await mockApi(page, exact, { record: "missing" });
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(main(page).getByRole("heading", { level: 1 })).toHaveText("找不到这份结果");
+    await expect(main(page).getByRole("link", { name: "重新起盘" })).toHaveAttribute("href", "/cat");
+  });
+
+  test("取记录失败（服务不可用）：显示错误与重试", async ({ page }) => {
+    await page.route("**/api/cat/readings/**", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "服务暂时出了点问题。" } }) }));
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(main(page).getByRole("alert")).toContainText("服务暂时出了点问题。");
+    await expect(main(page).getByRole("button", { name: "重试" })).toBeVisible();
+  });
+
+  test("请求外域为 0", async ({ page, baseURL }) => {
+    const origin = new URL(baseURL!).origin;
+    const external: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (url.startsWith("data:") || url.startsWith("blob:")) return;
+      if (new URL(url).origin !== origin) external.push(url);
+    });
+    await mockApi(page, exact);
+    await page.goto(`/cat/r/${exact.id}`, { waitUntil: "networkidle" });
+    await expect(main(page).getByRole("heading", { level: 1 })).toBeVisible();
+    expect(external).toEqual([]);
+  });
+});
+
+test.describe("结果页：识别可改", () => {
+  test("记录里已有识别结果：显示芯片与命中条文数", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }) });
+    await page.goto(`/cat/r/${exact.id}`);
+    const panel = page.locator("#features");
+    await expect(panel.getByTestId("feature-status")).toHaveText("已识别，点一下可修改。");
+    for (const f of exact.features.features) await expect(panel).toContainText(`${f.feature}：${f.value}`);
+    await expect(panel.getByTestId("lore-count")).toHaveText("已命中 3 条古籍条文。");
+  });
+
+  test("照片被拒：写明原因，不挡手选与解读", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord({ features: featuresRejectedFixture }) });
+    await page.goto(`/cat/r/${exact.id}`);
+    const panel = page.locator("#features");
+    await expect(panel.getByTestId("feature-status")).toContainText("这张照片不合适");
+    await expect(panel).toContainText("照片里不止一只");
+    await expect(panel).toContainText("照片不够清晰");
+    await expect(panel.getByRole("button", { name: "选择照片" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "生成解读" })).toBeEnabled();
+  });
+
+  test("从输入页带照片起盘：结果页自动上传识别（multipart、字段 photo），随后显示芯片", async ({ page }) => {
+    const seen = await mockApi(page, exact, { record: draftRecord() });
+    await page.clock.setFixedTime(new Date("2026-12-10T04:00:00Z"));
+    await page.goto("/cat");
+    await page.getByLabel("猫名").fill("雪团");
+    await page.getByLabel("出生日期：年").selectOption("2021");
+    await page.getByLabel("出生日期：月").selectOption("6");
+    await page.getByLabel("出生日期：日").selectOption("15");
+    await page.getByTestId("photo-input").setInputFiles(await makeJpeg(page, { width: 800, height: 600, gps: true }));
+    await expect(page.getByTestId("photo-size")).toBeVisible();
+    await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
+    await page.waitForURL(`**/cat/r/${exact.id}`);
+    await expect(page.locator("#features")).toContainText("毛色：纯白");
+    const upload = seen.find((s) => s.path.endsWith("/photo"));
+    expect(upload?.method).toBe("POST");
+    expect(upload?.contentType).toContain("multipart/form-data");
+    expect(upload?.body ?? "").toContain('name="photo"');
+    // 上传的是前端处理后的副本：不含 EXIF 与 GPS 字样
+    expect(upload?.body ?? "").not.toContain("Exif");
+    expect(upload?.body ?? "").not.toContain("GPS");
+  });
+
+  test("识别上传失败：给出原因，仍可手选与解读，可重新上传", async ({ page }) => {
+    await page.route("**/api/cat/readings/*/photo", (r) => r.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ error: { code: "photo_unreadable", message: "这张照片读不出来，请换一张。" } }) }));
+    await mockApi(page, exact, { record: draftRecord() });
+    await page.route("**/api/cat/readings/*/photo", (r) => r.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ error: { code: "photo_unreadable", message: "这张照片读不出来，请换一张。" } }) }));
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.locator("#features").getByTestId("photo-input").setInputFiles(await makeJpeg(page, { width: 300, height: 200 }));
+    await expect(page.locator("#features").getByRole("alert")).toContainText("这张照片读不出来，请换一张。");
+    await expect(page.getByRole("button", { name: "生成解读" })).toBeEnabled();
+  });
+
+  test.describe("改特征（需要 T5 的特征词表）", () => {
+    test.skip(!hasVocab, "species/cat/features.json 还没有合并进来（T5），芯片暂不可改");
+
+    test("点芯片改毛色：出现选项，保存后按全量清单 PUT，芯片更新为「已手选」", async ({ page }) => {
+      const seen = await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }) });
+      await page.goto(`/cat/r/${exact.id}`);
+      await page.getByRole("button", { name: "修改：毛色，纯白" }).click();
+      const editor = page.getByRole("group", { name: /修改「毛色」/ });
+      await expect(editor.locator("legend")).toBeFocused();
+      await page.getByRole("radio", { name: /^纯黑/ }).check();
+      await page.getByRole("button", { name: "保存" }).click();
+      await expect(page.locator("#features")).toContainText("毛色：纯黑");
+      await expect(page.locator("#features")).toContainText("已手选");
+      const put = seen.find((s) => s.method === "PUT");
+      expect(JSON.parse(put!.body!)).toEqual({
+        features: [
+          { feature: "尾色", value: "黑" },
+          { feature: "眼色", value: "金" },
+          { feature: "毛色", value: "纯黑" },
+        ],
+      });
+    });
+
+    test("保存被拒（特征不在词表）：就地显示后端给的原因，不丢选择", async ({ page }) => {
+      await mockApi(page, exact, { record: draftRecord({ features: exact.features }) });
+      await page.route("**/api/cat/readings/*/features", (r) => r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: { code: "invalid_features", message: "有特征不在词表里。" } }) }));
+      await page.goto(`/cat/r/${exact.id}`);
+      await page.getByRole("button", { name: "修改：眼色，金" }).click();
+      await page.getByRole("radio", { name: /^银/ }).check();
+      await page.getByRole("button", { name: "保存" }).click();
+      await expect(page.locator("#features").getByRole("alert")).toContainText("有特征不在词表里。");
+      await expect(page.getByRole("radio", { name: /^银/ })).toBeChecked();
+    });
+  });
+});
+
+test.describe("结果页：解读", () => {
+  test("生成解读：先看到「推演中」，完成后每块都有依据标签，引文可展开且逐字", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }), readingDelayMs: 600 });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    await expect(page.locator("#reading").getByText("推演中…")).toBeVisible();
+    await expect(page.getByRole("button", { name: "生成解读" })).toHaveCount(0);
+
+    const reading = page.locator("#reading");
+    await expect(reading.getByTestId("generated-by")).toHaveText("AI 措辞，条文由代码引入");
+    const blocks = exact.reading.sections.flatMap((s) => s.blocks);
+    await expect(reading.locator("[data-basis]")).toHaveCount(blocks.length);
+    await expect(reading.locator('[data-basis="classic"]')).toHaveCount(blocks.filter((b) => b.basis === "classic").length);
+    await expect(reading.locator('[data-basis="derived"]')).toHaveCount(blocks.filter((b) => b.basis === "derived").length);
+
+    // 引文：展开前原文不可见，展开后显示书名、来源层级、逐字原文
+    const first = exact.reading.citations[0];
+    const details = reading.locator("details").first();
+    await expect(details.getByTestId("citation-quote")).toBeHidden();
+    await details.locator("summary").click();
+    await expect(details.getByTestId("citation-quote")).toHaveText(first.quote);
+    await expect(details).toContainText(first.book);
+    await expect(details).toContainText(first.layer);
+  });
+
+  test("降级：提示原因，并标明「由规则条文生成」", async ({ page }) => {
+    await mockApi(page, exact, {
+      record: draftRecord({ features: exact.features }),
+      readingBody: readFixtureEventsText(exact, "degraded"),
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    const reading = page.locator("#reading");
+    await expect(reading.getByTestId("generated-by")).toHaveText("由规则条文生成");
+    const reason = exact.readingDegraded.degradedReason!;
+    const text = { model_error: "AI 模型暂时不可用", timeout: "AI 模型响应超时", critic: "没有通过校对", budget: "今日解读额度已用完" }[reason];
+    await expect(reading.getByRole("status").filter({ hasText: text })).toBeVisible();
+    // 降级流里先到的文字被丢弃：页面上没有「半截」的 AI 文本
+    await expect(reading.locator("[data-basis]").first()).toBeVisible();
+  });
+
+  test("已完成的记录：刷新后直接是最终版，没有「生成解读」按钮", async ({ page }) => {
+    await mockApi(page, exact, { record: exact.record });
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(page.locator("#reading [data-basis]").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "生成解读" })).toHaveCount(0);
+  });
+
+  test("流中的 error 事件：显示可读错误，可重试", async ({ page }) => {
+    const body = JSON.stringify({ type: "error", data: { code: "conflict", message: "这份解读正在生成，请稍候。" } }) + "\n";
+    await mockApi(page, exact, { record: draftRecord(), readingBody: body });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    await expect(page.locator("#reading").getByRole("alert")).toContainText("这份解读正在生成，请稍候。");
+    await expect(page.locator("#reading").getByRole("button", { name: "重试" })).toBeVisible();
+  });
+
+  test("流在 done 之前断开：提示中断，可重试", async ({ page }) => {
+    const lines = readFixtureEventsText(exact).split("\n").filter(Boolean);
+    const cut = lines.slice(0, 4).join("\n") + "\n"; // lore + 几个 delta，没有 reading 和 done
+    await mockApi(page, exact, { record: draftRecord(), readingBody: cut });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    await expect(page.locator("#reading").getByRole("alert")).toContainText("解读中断了");
+  });
+
+  test("限流（HTTP 429）：显示后端给的中文提示", async ({ page }) => {
+    await mockApi(page, exact, {
+      record: draftRecord(),
+      readingStatus: 429,
+      readingBody: JSON.stringify({ error: { code: "rate_limited", message: "今天的次数用完了，明天再来。" } }),
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    await expect(page.locator("#reading").getByRole("alert")).toContainText("今天的次数用完了，明天再来。");
+  });
+});
+
+test.describe("结果页：三种生日模式的盘面", () => {
+  for (const s of [catFixtures.yearMonth, catFixtures.adoption]) {
+    test(`${s.dir}：来源徽标与说明`, async ({ page }) => {
+      await mockApi(page, s, { record: s.record });
+      await page.goto(`/cat/r/${s.id}`);
+      const chart = page.locator("#chart");
+      if (s.dir === "adoption") {
+        await expect(chart.getByText("到家日盘", { exact: true })).toBeVisible();
+        await expect(chart).toContainText(`交「${s.chart.boundary.term}」`);
+      } else {
+        await expect(chart.getByText("代用", { exact: true })).toBeVisible();
+        await expect(chart).toContainText("日柱借用到家日");
+      }
+    });
+  }
+});
+
+test.describe("结果页：删除", () => {
+  test("删除：先确认，带凭证 DELETE，成功后回首页并忘掉本机记录", async ({ page }) => {
+    const seen = await mockApi(page, exact, { record: exact.record });
+    await page.addInitScript(
+      ([id]) => localStorage.setItem("maoxiang.readings.v1", JSON.stringify([{ id, species: "cat", name: "雪团", deleteToken: "tok-1234567890abcdef", createdAt: "2026-12-10T00:00:00Z" }])),
+      [exact.id],
+    );
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "删除这份结果" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("删除后无法找回");
+    await page.getByRole("button", { name: "确定删除" }).click();
+    await page.waitForURL((u) => u.pathname === "/");
+    const del = seen.find((s) => s.method === "DELETE");
+    expect(del?.headers["x-delete-token"]).toBe("tok-1234567890abcdef");
+    expect(await page.evaluate(() => localStorage.getItem("maoxiang.readings.v1"))).not.toContain("tok-1234567890abcdef");
+  });
+
+  test("删除凭证不在本机：说明只能在起盘的设备上删，不发请求", async ({ page }) => {
+    const seen = await mockApi(page, exact, { record: exact.record });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "删除这份结果" }).click();
+    await page.getByRole("button", { name: "确定删除" }).click();
+    await expect(main(page).getByRole("alert")).toContainText("删除凭证不在本机");
+    expect(seen.some((s) => s.method === "DELETE")).toBe(false);
+  });
+});

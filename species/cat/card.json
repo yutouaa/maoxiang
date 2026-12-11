@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "brand": {
+    "name": "毛相",
+    "tagline": "猫咪命格 · 古籍相猫"
+  },
+  "labels": {
+    "year": "年柱",
+    "month": "月柱",
+    "day": "日柱",
+    "disclaimer": "仅供娱乐 · 古籍相猫，不作断言",
+    "scan": "扫码看完整解读",
+    "fallbackName": "无名",
+    "fateSuffix": "命"
+  },
+  "fallbackQuote": {
+    "text": "命由天定，相由心生"
+  },
+  "palette": {
+    "ink": "#16110c",
+    "ink2": "#1e1712",
+    "paper": "#ece3d1",
+    "paperDim": "#a89a80",
+    "gold": "#c3a265",
+    "goldDim": "#7d6a43",
+    "cinnabar": "#b4402a",
+    "elements": {
+      "木": "#7fa86b",
+      "火": "#d86a4a",
+      "土": "#c9a24f",
+      "金": "#cfc7b4",
+      "水": "#6f93b8"
+    }
+  },
+  "coatFeature": "毛色",
+  "silhouette": {
+    "asset": "assets/silhouette-sit.svg",
+    "defaultGroup": "neutral",
+    "groups": {
+      "calico": {
+        "match": [
+          "三色",
+          "三花",
+          "玳瑁",
+          "黄白黑",
+          "黄黑白",
+          "驳",
+          "五色",
+          "变色"
+        ],
+        "fill": "#efe8d8",
+        "accent": "#16110c",
+        "pattern": "patches",
+        "patch1": "#d9893a",
+        "patch2": "#25201d"
+      },
+      "blackwhite": {
+        "match": [
+          "黑白",
+          "奶牛"
+        ],
+        "fill": "#efe8d8",
+        "accent": "#16110c",
+        "pattern": "patches",
+        "patch1": "#25201d",
+        "patch2": "#25201d"
+      },
+      "orangewhite": {
+        "match": [
+          "黄白",
+          "橘白"
+        ],
+        "fill": "#efe8d8",
+        "accent": "#16110c",
+        "pattern": "patches",
+        "patch1": "#d9893a",
+        "patch2": "#d9893a"
+      },
+      "tabby": {
+        "match": [
+          "貍",
+          "狸",
+          "褐",
+          "斑",
+          "纹"
+        ],
+        "fill": "#8a7660",
+        "accent": "#16110c",
+        "pattern": "stripes"
+      },
+      "orange": {
+        "match": [
+          "黄",
+          "金丝",
+          "橘",
+          "红"
+        ],
+        "fill": "#d9893a",
+        "accent": "#16110c"
+      },
+      "black": {
+        "match": [
+          "黑",
+          "乌",
+          "铁色"
+        ],
+        "fill": "#38322d",
+        "accent": "#e0b95a"
+      },
+      "white": {
+        "match": [
+          "白",
+          "雪"
+        ],
+        "fill": "#efe8d8",
+        "accent": "#16110c"
+      },
+      "gray": {
+        "match": [
+          "灰",
+          "青",
+          "蓝",
+          "紫"
+        ],
+        "fill": "#8e98a3",
+        "accent": "#16110c"
+      },
+      "neutral": {
+        "match": [],
+        "fill": "#6b5a3a",
+        "accent": "#ece3d1"
+      }
+    }
+  }
+}

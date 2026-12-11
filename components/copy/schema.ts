@@ -1,0 +1,187 @@
+import { z } from "zod";
+import { DEGRADE_REASONS, PHOTO_REASONS, SECTION_KEYS } from "@/lib/contracts";
+
+/**
+ * species/<id>/copy.json 的结构。页面文案只从这里取，页面代码里不写物种字面量。
+ * 带 {name} 形式的占位符由 fill() 替换。随任务推进只增不删字段（T2-3、T2-4 会补 result、info）。
+ */
+const text = z.string().min(1);
+
+const mode = z.object({ label: text, hint: text });
+
+/** 按契约里的枚举生成「每个取值都必须有文案」的对象：契约加了新取值而文案没跟上时，校验会报错 */
+function mapOf<K extends string>(keys: readonly K[]) {
+  return z.object(Object.fromEntries(keys.map((k) => [k, text])) as Record<K, typeof text>);
+}
+
+const infoSection = z.object({ heading: text, paragraphs: z.array(text).min(1) });
+const infoPage = z.object({ title: text, lead: text });
+
+/** 免责声明与隐私说明的章节顺序；验收要求至少含「仅供娱乐、照片不保存、数据发往模型」三类声明 */
+export const LEGAL_SECTION_KEYS = ["entertainment", "photo", "model", "retention", "local", "external"] as const;
+
+function mapOfSections<K extends string>(keys: readonly K[]) {
+  return z.object(Object.fromEntries(keys.map((k) => [k, infoSection])) as Record<K, typeof infoSection>);
+}
+
+export const copySchema = z.object({
+  schemaVersion: z.literal(1),
+  species: text,
+  /** 物种称呼，如页头小字 */
+  name: text,
+  home: z.object({ enter: text, desc: text, sources: z.array(text).min(1) }),
+  input: z.object({
+    title: text,
+    intro: text,
+    steps: z.array(z.object({ n: text, title: text, body: text })).length(3),
+    name: z.object({ label: text, placeholder: text, hint: text }),
+    sex: z.object({
+      label: text,
+      options: z.object({ male: text, female: text, unknown: text }),
+    }),
+    birth: z.object({
+      label: text,
+      modes: z.object({ exact: mode, year_month: mode, adoption: mode }),
+      birthDate: text,
+      birthYearMonth: text,
+      homeDate: text,
+      year: text,
+      month: text,
+      day: text,
+      pickYear: text,
+      pickMonth: text,
+      pickDay: text,
+    }),
+    noHour: z.object({ summary: text, body: text }),
+    photo: z.object({
+      label: text,
+      hint: text,
+      choose: text,
+      capture: text,
+      remove: text,
+      processing: text,
+      ready: text,
+      previewAlt: text,
+      sizeNote: text,
+    }),
+    photoErrors: z.object({
+      not_image: text,
+      unsupported: text,
+      too_large: text,
+      decode_failed: text,
+      encode_failed: text,
+    }),
+    errors: z.object({
+      name_empty: text,
+      name_too_long: text,
+      birth_missing: text,
+      birth_year_month_missing: text,
+      birth_invalid: text,
+      birth_future: text,
+      birth_too_old: text,
+      home_missing: text,
+      home_invalid: text,
+      home_future: text,
+      home_before_birth: text,
+      home_too_old: text,
+    }),
+    submit: text,
+    submitting: text,
+    submitFailed: text,
+    formErrorsSummary: text,
+  }),
+  info: z.object({
+    back: text,
+    about: infoPage.extend({ sections: z.array(infoSection).min(1) }),
+    legal: infoPage.extend({ sections: mapOfSections(LEGAL_SECTION_KEYS) }),
+  }),
+  result: z.object({
+    title: text,
+    loading: text,
+    notFound: z.object({ title: text, body: text, back: text }),
+    loadFailed: text,
+    retry: text,
+    chart: z.object({
+      title: text,
+      pillarNames: z.object({ year: text, month: text, day: text, hour: text }),
+      hourNone: text,
+      hourWhy: text,
+      rows: z.object({ element: text, tenGod: text, nayin: text }),
+      dayIsSelf: text,
+      source: z.object({ birth: text, adoption: text, substitute: text }),
+      confidence: z.object({ high: text, medium: text, low: text }),
+      dayMaster: z.object({ label: text, season: text, yin: text, yang: text, summary: text }),
+      elements: z.object({ title: text, names: z.object({ 木: text, 火: text, 土: text, 金: text, 水: text }), aria: text }),
+      boundary: text,
+      notes: text,
+      mode: z.object({ exact: text, year_month: text, adoption: text }),
+    }),
+    flow: z.object({
+      title: text,
+      year: text,
+      month: text,
+      range: text,
+      tenGodLabel: text,
+      relationText: text,
+      relationTypes: z.object({ 冲: text, 合: text, 刑: text, 害: text, 破: text }),
+      pillarWith: z.object({ year: text, month: text, day: text }),
+      none: text,
+      note: text,
+    }),
+    features: z.object({
+      title: text,
+      intro: text,
+      recognizing: text,
+      status: z.object({ ok: text, partial: text, manual: text, rejected: text }),
+      noPhoto: text,
+      uploadFailed: text,
+      chip: z.object({ model: text, user: text, lowConfidence: text }),
+      edit: text,
+      editTitle: text,
+      pickOne: text,
+      clear: text,
+      other: text,
+      save: text,
+      saving: text,
+      cancel: text,
+      add: text,
+      addPick: text,
+      saveFailed: text,
+      empty: text,
+      loreCount: text,
+      reasons: mapOf(PHOTO_REASONS),
+      reasonFallback: text,
+      photoReplace: text,
+      photoUpload: text,
+    }),
+    reading: z.object({
+      title: text,
+      generate: text,
+      generating: text,
+      hint: text,
+      waitFeatures: text,
+      sections: mapOf(SECTION_KEYS),
+      basis: z.object({ classic: text, derived: text }),
+      basisHint: z.object({ classic: text, derived: text }),
+      cite: z.object({ show: text, summary: text, quote: text, source: text }),
+      badge: z.object({ rules: text, llm: text }),
+      degraded: z.object({ ...mapOf(DEGRADE_REASONS).shape, default: text }),
+      streaming: text,
+      failed: text,
+      done: text,
+    }),
+    actions: z.object({
+      share: text,
+      again: text,
+      delete: text,
+      deleteConfirm: text,
+      deleteYes: text,
+      deleteNo: text,
+      deleting: text,
+      deleteFailed: text,
+      noToken: text,
+    }),
+  }),
+});
+
+export type SpeciesCopy = z.infer<typeof copySchema>;

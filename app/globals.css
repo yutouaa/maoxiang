@@ -2,6 +2,8 @@
  * 主题基线：墨底 / 宣纸 / 朱砂 / 金线。
  * 来源：ZhiMing（MIT，yutouaa/zhiming，固定提交 470558e）的 app/globals.css，见 THIRD_PARTY_NOTICES.md。
  * 归 T2（站点前端）维护；不引入外域字体，字体栈只用系统宋体、楷体。
+ * 对比度（WCAG AA，由 tests/t2/contrast.test.ts 校验）：正文 paper、次要文字 paper-dim、
+ * 金色 gold、朱砂文字 cinnabar-text 在墨底与卡片底上都 ≥ 4.5:1；朱砂 cinnabar 只作底色与装饰线。
  */
 @import "tailwindcss";
 
@@ -14,24 +16,37 @@
   --color-paper-dim: #a89a80;
   --color-cinnabar: #b4402a;
   --color-cinnabar-deep: #8f2f1c;
+  /* 深色底上的朱砂文字（cinnabar 本色在墨底上只有 3.3:1，不能写字） */
+  --color-cinnabar-text: #e2765e;
+  --color-seal-ink: #f4ead7;
   --color-gold: #c3a265;
   --color-line: rgba(195, 162, 101, 0.22);
+  --color-line-strong: rgba(195, 162, 101, 0.5);
 
-  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "STSong", "SimSun", serif;
-  --font-song: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  /* 字体：只用系统字体。标题可由 T6 的子集字体接管（在 --font-title 前面插入即可） */
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", "STSong", "SimSun", serif;
+  --font-song: "Songti SC", "STSong", "SimSun", "宋体", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif;
+
+  --breakpoint-xs: 22rem;
 }
 
 html {
   color-scheme: dark;
+  /* 不写 maximum-scale，允许用户缩放；这里只防止横屏时字号被浏览器自行放大 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   background: var(--color-ink);
   color: var(--color-paper);
   font-family: var(--font-song);
+  line-height: 1.7;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-/* 纸纹颗粒 */
+/* 纸纹颗粒（纯装饰，不拦截点击） */
 body::after {
   content: "";
   position: fixed;
@@ -43,7 +58,30 @@ body::after {
 
 ::selection {
   background: var(--color-cinnabar);
+  color: var(--color-seal-ink);
+}
+
+/* 键盘可达：统一的金色焦点环（不依赖浏览器默认样式） */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* 跳到正文：平时藏在视口外，聚焦时出现 */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 50;
+  padding: 0.6rem 1rem;
+  background: var(--color-ink-3);
   color: var(--color-paper);
+  border: 1px solid var(--color-gold);
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 0.75rem;
 }
 
 /* 竖排汉字 */
@@ -56,7 +94,7 @@ body::after {
 .seal {
   font-family: var(--font-kai);
   background: var(--color-cinnabar);
-  color: #f4ead7;
+  color: var(--color-seal-ink);
   border-radius: 4px;
   box-shadow: inset 0 0 0 1px rgba(244, 234, 215, 0.35);
   user-select: none;
@@ -65,18 +103,20 @@ body::after {
 /* 表单 */
 .field-label {
   display: block;
-  font-size: 0.8rem;
-  letter-spacing: 0.25em;
+  font-size: 0.85rem;
+  letter-spacing: 0.2em;
   color: var(--color-gold);
   margin-bottom: 0.5rem;
 }
 
 .field-input {
   width: 100%;
+  min-height: 2.75rem;
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line-strong);
   padding: 0.55rem 0.1rem;
+  /* 16px 以上：iOS 聚焦输入框时不会自动放大页面 */
   font-size: 1.05rem;
   font-family: var(--font-song);
   color: var(--color-paper);
@@ -87,48 +127,91 @@ body::after {
 .field-input:focus {
   border-bottom-color: var(--color-gold);
 }
+.field-input:focus-visible {
+  outline: none;
+  border-bottom-width: 2px;
+}
 .field-input::placeholder {
-  color: rgba(168, 154, 128, 0.5);
+  color: var(--color-paper-dim);
+  opacity: 0.7;
+}
+.field-input[aria-invalid="true"] {
+  border-bottom-color: var(--color-cinnabar-text);
 }
 select.field-input {
   appearance: none;
   cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-gold) 50%),
+    linear-gradient(135deg, var(--color-gold) 50%, transparent 50%);
+  background-position: calc(100% - 0.85rem) 55%, calc(100% - 0.55rem) 55%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  padding-right: 1.6rem;
 }
 select.field-input option {
   background: var(--color-ink-2);
   color: var(--color-paper);
 }
 
-/* 主按钮：朱砂印泥 */
-.btn-primary {
+/* 按钮：朱砂印泥为主，金线描边为次 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
   font-family: var(--font-kai);
-  font-size: 1.15rem;
-  letter-spacing: 0.35em;
-  text-indent: 0.35em;
-  background: var(--color-cinnabar);
-  color: #f4ead7;
-  padding: 0.9rem 2.2rem;
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  padding: 0.7rem 1.8rem;
   border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(244, 234, 215, 0.25);
-  transition: background 0.25s ease, transform 0.15s ease;
   cursor: pointer;
+  transition: background 0.25s ease, transform 0.15s ease, border-color 0.25s ease;
 }
-.btn-primary:hover:not(:disabled) {
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--color-cinnabar);
+  color: var(--color-seal-ink);
+  box-shadow: inset 0 0 0 1px rgba(244, 234, 215, 0.25);
+}
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--color-cinnabar-deep);
 }
 .btn-primary:active:not(:disabled) {
   transform: translateY(1px);
 }
-.btn-primary:disabled {
-  opacity: 0.55;
-  cursor: wait;
+.btn-secondary {
+  background: transparent;
+  color: var(--color-gold);
+  border: 1px solid var(--color-line-strong);
+}
+.btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--color-gold);
+  background: rgba(195, 162, 101, 0.08);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--color-paper-dim);
+  letter-spacing: 0.15em;
+  text-indent: 0;
+  font-size: 0.95rem;
+  padding: 0.5rem 0.8rem;
+}
+.btn-ghost:hover:not(:disabled) {
+  color: var(--color-paper);
 }
 
-/* 切换选项 */
+/* 切换选项（公母、生日模式） */
 .choice {
-  border: 1px solid var(--color-line);
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line-strong);
   padding: 0.5rem 1.1rem;
-  font-size: 0.95rem;
+  font-size: 1rem;
   color: var(--color-paper-dim);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -136,9 +219,9 @@ select.field-input option {
   background: transparent;
 }
 .choice[data-active="true"] {
-  border-color: var(--color-cinnabar);
+  border-color: var(--color-cinnabar-text);
   color: var(--color-paper);
-  background: rgba(180, 64, 42, 0.12);
+  background: rgba(180, 64, 42, 0.18);
 }
 
 /* 金线分隔 */
@@ -147,55 +230,48 @@ select.field-input option {
   border-top: 1px solid var(--color-line);
 }
 
-/* 解读排版 */
+/* 解读正文排版：段落之间留白，行距宽松 */
 .reading {
   font-family: var(--font-song);
   font-size: 1.06rem;
-  line-height: 1.95;
+  line-height: 2;
   color: var(--color-paper);
 }
-.reading h1,
-.reading h2,
-.reading h3,
-.reading h4 {
-  font-family: var(--font-kai);
-  color: var(--color-gold);
-  font-weight: 600;
-  margin: 1.8em 0 0.7em;
-  line-height: 1.4;
+.reading p {
+  margin: 0.85em 0;
 }
-.reading h1 { font-size: 1.5rem; }
-.reading h2 { font-size: 1.32rem; }
-.reading h3 { font-size: 1.16rem; }
-.reading p { margin: 0.85em 0; }
-.reading strong { color: var(--color-gold); font-weight: 600; }
-.reading ul, .reading ol { margin: 0.85em 0; padding-left: 1.4em; }
-.reading li { margin: 0.35em 0; }
-.reading ul li::marker { color: var(--color-cinnabar); }
-.reading ol li::marker { color: var(--color-gold); }
-.reading hr { border: none; border-top: 1px solid var(--color-line); margin: 2em 0; }
-.reading blockquote {
-  border-left: 2px solid var(--color-cinnabar);
-  padding-left: 1em;
-  margin: 1em 0;
-  color: var(--color-paper-dim);
-}
-.reading table { border-collapse: collapse; margin: 1em 0; }
-.reading th, .reading td {
-  border: 1px solid var(--color-line);
-  padding: 0.4em 0.9em;
-}
-.reading th { color: var(--color-gold); font-weight: 600; }
 
 /* 打字光标 */
 .caret::after {
   content: "▍";
-  color: var(--color-cinnabar);
+  color: var(--color-cinnabar-text);
   animation: caret-blink 0.9s steps(2) infinite;
   margin-left: 1px;
 }
 @keyframes caret-blink {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* 加载态：墨滴晕开 */
+.ink-drop {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-gold) 0%, rgba(195, 162, 101, 0.1) 70%, transparent 72%);
+  animation: ink-spread 1.4s ease-in-out infinite;
+}
+@keyframes ink-spread {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
 }
 
 /* 入场 */
@@ -203,12 +279,25 @@ select.field-input option {
   animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes rise {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal, .caret::after {
+  .reveal,
+  .caret::after,
+  .ink-drop {
     animation: none;
+  }
+  .btn,
+  .choice,
+  .field-input {
+    transition: none;
   }
 }
