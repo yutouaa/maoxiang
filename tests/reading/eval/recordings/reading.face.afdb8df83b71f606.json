@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "元宝通身褐底，毛尖浮着金丝，光下看时褐黄相间，丝丝透亮。两目颜色不同，一金一银，一黄一白，望人时格外分明。此猫相貌，毛色与眼色皆有其特别处。\n\n《猫苑》云：〔引:maoyuan-maose-054〕此条正合元宝毛色金丝褐之相，褐中带金，丝丝可见。\n\n《猫苑》云：〔引:maoyuan-zhonglei-008〕元宝双目异色，一金一银，与此条所记眼色相合，故有金银眼、阴阳眼之雅号。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条亦就异色之眼而言，与元宝一黄一白之目可作参照。相处时宜顺其性情，多看顾它的眼色与毛色，不必强求一律。",
+  "usage": {
+    "promptTokens": 864,
+    "completionTokens": 211,
+    "reasoningTokens": 0,
+    "totalTokens": 1075
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

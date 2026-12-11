@@ -5,7 +5,7 @@
     "e01": {
       "generatedBy": "llm",
       "degradedReason": null,
-      "retried": true,
+      "retried": false,
       "resets": 0,
       "citeIds": [
         "maoyuan-maose-053",
@@ -15,8 +15,8 @@
         "maocheng-xingti-012",
         "maoyuan-xingxiang-030"
       ],
-      "chars": 876,
-      "sha256": "a4c47b674ea9c3bb"
+      "chars": 809,
+      "sha256": "f77623ea55907960"
     },
     "e02": {
       "generatedBy": "llm",
@@ -26,15 +26,18 @@
       "citeIds": [
         "maoyuan-maose-050",
         "maoyuan-maose-052",
-        "maoyuan-xingxiang-009"
+        "maoyuan-xingxiang-009",
+        "maocheng-xingti-022",
+        "maocheng-xingti-012",
+        "maocheng-xingti-019"
       ],
-      "chars": 699,
-      "sha256": "c31895b207543255"
+      "chars": 854,
+      "sha256": "d13a3808c10ecbfe"
     },
     "e03": {
       "generatedBy": "llm",
       "degradedReason": null,
-      "retried": false,
+      "retried": true,
       "resets": 0,
       "citeIds": [
         "maoyuan-maose-049",
@@ -44,13 +47,13 @@
         "maocheng-xingti-019",
         "maocheng-xingti-005"
       ],
-      "chars": 798,
-      "sha256": "c07e51759828614a"
+      "chars": 893,
+      "sha256": "926437df3399452a"
     },
     "e04": {
       "generatedBy": "llm",
       "degradedReason": null,
-      "retried": false,
+      "retried": true,
       "resets": 0,
       "citeIds": [
         "maoyuan-maose-080",
@@ -58,8 +61,8 @@
         "maoyuan-maose-073",
         "maocheng-minghao-002"
       ],
-      "chars": 905,
-      "sha256": "a6d35ee65a670613"
+      "chars": 759,
+      "sha256": "4afe4db7f2267ad5"
     },
     "e05": {
       "generatedBy": "llm",
@@ -68,11 +71,13 @@
       "resets": 0,
       "citeIds": [
         "maoyuan-maose-058",
+        "maoyuan-maose-048",
+        "maocheng-xingti-020",
         "maoyuan-xingxiang-009",
-        "maocheng-xingti-020"
+        "maocheng-xingti-019"
       ],
-      "chars": 699,
-      "sha256": "6f7fcd06b974594c"
+      "chars": 771,
+      "sha256": "c2fd784cc7e8b446"
     },
     "e06": {
       "generatedBy": "llm",
@@ -86,8 +91,8 @@
         "maoyuan-maose-047",
         "maoyuan-maose-060"
       ],
-      "chars": 872,
-      "sha256": "315f3b72f427fed6"
+      "chars": 817,
+      "sha256": "09453ff5bfc7152d"
     },
     "e07": {
       "generatedBy": "llm",
@@ -102,8 +107,8 @@
         "maoyuan-maose-059",
         "maoyuan-maose-073"
       ],
-      "chars": 919,
-      "sha256": "8c5d227b0bc3c033"
+      "chars": 1001,
+      "sha256": "84b9e74017d0bd90"
     },
     "e08": {
       "generatedBy": "llm",
@@ -113,21 +118,21 @@
       "citeIds": [
         "maocheng-minghao-003"
       ],
-      "chars": 754,
-      "sha256": "2ca39a1d0a1bce93"
+      "chars": 678,
+      "sha256": "b3ee9b691f0ceea6"
     },
     "e09": {
       "generatedBy": "llm",
       "degradedReason": null,
-      "retried": false,
+      "retried": true,
       "resets": 0,
       "citeIds": [
         "maoyuan-maose-054",
         "maoyuan-zhonglei-008",
         "maocheng-xingti-019"
       ],
-      "chars": 799,
-      "sha256": "10a6263cfab957f3"
+      "chars": 754,
+      "sha256": "144cbff1ff394917"
     },
     "e10": {
       "generatedBy": "llm",
@@ -136,12 +141,11 @@
       "resets": 0,
       "citeIds": [
         "maoyuan-zhonglei-010",
-        "maoyuan-maose-083",
-        "maoyuan-maose-082",
-        "maoyuan-maose-060"
+        "maoyuan-zhonglei-009",
+        "maoyuan-maose-083"
       ],
-      "chars": 956,
-      "sha256": "88a9c222cc43ef38"
+      "chars": 810,
+      "sha256": "27177a4ec7bf4789"
     },
     "e11": {
       "generatedBy": "llm",
@@ -152,8 +156,8 @@
         "maoyuan-xingxiang-008",
         "maocheng-xingti-019"
       ],
-      "chars": 686,
-      "sha256": "16123ed63ef26c32"
+      "chars": 761,
+      "sha256": "47f818a9e19391e4"
     },
     "e12": {
       "generatedBy": "llm",
@@ -161,8 +165,8 @@
       "retried": false,
       "resets": 0,
       "citeIds": [],
-      "chars": 477,
-      "sha256": "94921322944e7265"
+      "chars": 576,
+      "sha256": "24f5b757f292278f"
     },
     "e13": {
       "generatedBy": "llm",
@@ -175,8 +179,8 @@
         "maoyuan-maose-073",
         "maocheng-minghao-002"
       ],
-      "chars": 825,
-      "sha256": "95fb7891b719c1c3"
+      "chars": 827,
+      "sha256": "2c0f450f32654a7b"
     },
     "e14": {
       "generatedBy": "llm",
@@ -191,8 +195,8 @@
         "maocheng-xingti-019",
         "maocheng-xingti-005"
       ],
-      "chars": 967,
-      "sha256": "8af7289ef0755ea9"
+      "chars": 914,
+      "sha256": "d032d45b67d09f94"
     },
     "m01": {
       "generatedBy": "llm",
@@ -207,8 +211,8 @@
         "maocheng-xingti-012",
         "maocheng-xingti-019"
       ],
-      "chars": 873,
-      "sha256": "777792009a16e794"
+      "chars": 867,
+      "sha256": "3a079f0fe96b685c"
     },
     "m02": {
       "generatedBy": "llm",
@@ -223,8 +227,8 @@
         "maocheng-xingti-012",
         "maoyuan-xingxiang-030"
       ],
-      "chars": 794,
-      "sha256": "4e2f7a137813ac5c"
+      "chars": 802,
+      "sha256": "f65837cbdb72fdc1"
     },
     "m03": {
       "generatedBy": "llm",
@@ -238,8 +242,8 @@
         "maoyuan-maose-047",
         "maoyuan-maose-060"
       ],
-      "chars": 856,
-      "sha256": "de253df97ce9af21"
+      "chars": 839,
+      "sha256": "9d3a17507e903e4b"
     },
     "m04": {
       "generatedBy": "llm",
@@ -254,8 +258,8 @@
         "maoyuan-maose-059",
         "maoyuan-maose-073"
       ],
-      "chars": 923,
-      "sha256": "1b626008605bfe32"
+      "chars": 934,
+      "sha256": "befb87bf7fc43a6a"
     },
     "m05": {
       "generatedBy": "llm",
@@ -266,11 +270,10 @@
         "maoyuan-maose-058",
         "maoyuan-maose-048",
         "maocheng-xingti-020",
-        "maoyuan-xingxiang-009",
-        "maocheng-xingti-019"
+        "maoyuan-xingxiang-009"
       ],
-      "chars": 837,
-      "sha256": "22600f73025c52cd"
+      "chars": 858,
+      "sha256": "26aaded3399e2a7b"
     },
     "m06": {
       "generatedBy": "llm",
@@ -280,8 +283,8 @@
       "citeIds": [
         "maocheng-minghao-003"
       ],
-      "chars": 689,
-      "sha256": "ea23bdaedbd36a42"
+      "chars": 708,
+      "sha256": "ed2a1a334e27b638"
     },
     "m07": {
       "generatedBy": "llm",
@@ -292,8 +295,8 @@
         "maoyuan-xingxiang-008",
         "maocheng-xingti-019"
       ],
-      "chars": 607,
-      "sha256": "ef233f73e8d47223"
+      "chars": 760,
+      "sha256": "f63c48f7d31dd56a"
     },
     "m08": {
       "generatedBy": "llm",
@@ -301,8 +304,8 @@
       "retried": false,
       "resets": 0,
       "citeIds": [],
-      "chars": 485,
-      "sha256": "99b7bf1188d4aee2"
+      "chars": 440,
+      "sha256": "68458f8184597066"
     },
     "a01": {
       "generatedBy": "llm",
@@ -315,8 +318,8 @@
         "maoyuan-maose-073",
         "maocheng-minghao-002"
       ],
-      "chars": 785,
-      "sha256": "4a2e5151e05e9d04"
+      "chars": 873,
+      "sha256": "6c4fc13a75d30709"
     },
     "a02": {
       "generatedBy": "llm",
@@ -331,8 +334,8 @@
         "maocheng-xingti-012",
         "maocheng-xingti-019"
       ],
-      "chars": 856,
-      "sha256": "5204adabe92b7394"
+      "chars": 917,
+      "sha256": "c0a6bbe44326467b"
     },
     "a03": {
       "generatedBy": "llm",
@@ -347,8 +350,8 @@
         "maocheng-xingti-012",
         "maoyuan-xingxiang-030"
       ],
-      "chars": 910,
-      "sha256": "6d4cab54bda3f3b0"
+      "chars": 936,
+      "sha256": "e599b4f16d23b49b"
     },
     "a04": {
       "generatedBy": "llm",
@@ -363,8 +366,8 @@
         "maocheng-xingti-019",
         "maocheng-xingti-005"
       ],
-      "chars": 1007,
-      "sha256": "10d375cbcfe9c39c"
+      "chars": 1005,
+      "sha256": "8d9a519ae9e67d59"
     },
     "a05": {
       "generatedBy": "llm",
@@ -372,12 +375,12 @@
       "retried": false,
       "resets": 0,
       "citeIds": [
-        "maoyuan-maose-083",
         "maoyuan-zhonglei-010",
-        "maoyuan-zhonglei-009"
+        "maoyuan-zhonglei-009",
+        "maoyuan-maose-083"
       ],
-      "chars": 840,
-      "sha256": "22866289b9de2612"
+      "chars": 830,
+      "sha256": "8bc7e54d6a1c46aa"
     },
     "a06": {
       "generatedBy": "llm",
@@ -389,8 +392,8 @@
         "maoyuan-zhonglei-008",
         "maocheng-xingti-019"
       ],
-      "chars": 824,
-      "sha256": "57b7e87f38e528cf"
+      "chars": 880,
+      "sha256": "20557eba939c696a"
     },
     "a07": {
       "generatedBy": "llm",
@@ -404,24 +407,22 @@
         "maoyuan-maose-047",
         "maoyuan-maose-060"
       ],
-      "chars": 868,
-      "sha256": "356cf3cb1c369033"
+      "chars": 967,
+      "sha256": "4878ae6430294c00"
     },
     "a08": {
       "generatedBy": "llm",
       "degradedReason": null,
-      "retried": false,
+      "retried": true,
       "resets": 0,
       "citeIds": [
         "maocheng-minghao-002",
         "maoyuan-maose-070",
         "maocheng-xingti-022",
-        "maoyuan-maose-048",
-        "maoyuan-maose-059",
-        "maoyuan-maose-073"
+        "maoyuan-maose-048"
       ],
-      "chars": 973,
-      "sha256": "6807ca94e52b571f"
+      "chars": 826,
+      "sha256": "042abd53d70e8ca2"
     }
   }
 }

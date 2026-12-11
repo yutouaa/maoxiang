@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，正印生身，芝麻得人庇护，情绪大体安定，宜多陪伴抚慰，亲近如旧，不必刻意改变相处的分寸。\n\n流支与日支相害，心思偶有敏感，遇动静或生人时或显迟疑，宜温言软语，予其安稳，让它有可退可守的一隅。此为据五行生克推演。",
+  "text": "今年干支丙午，正印生身，芝麻得人庇护，情绪大体安定，宜多陪伴抚慰，亲近如旧。只是流支与日支相害，心思偶有敏感之时，宜温言软语，予其安稳，不必急切。\n\n相处之间，顺其性情，缓其节奏，多留余地，自能彼此相安。此据五行生克推演。",
   "usage": {
     "promptTokens": 662,
-    "completionTokens": 84,
+    "completionTokens": 87,
     "reasoningTokens": 0,
-    "totalTokens": 746
+    "totalTokens": 749
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

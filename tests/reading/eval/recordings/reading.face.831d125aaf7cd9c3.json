@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "白白通身纯白，毛色匀净，不见杂色。一双眼睛呈银白之色，清亮如秋水。尾长而舒展，垂坐之间自有一段从容气度。\n\n《猫苑》云：〔引:maoyuan-maose-053〕此条与白白通身纯白的毛色相合，正可当雪猫之目。\n\n《猫乘》云：〔引:maocheng-minghao-001〕此条亦就纯白毛色而言，与白白相合，可作一块玉之雅称。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条称许纯白之相，与白白毛色相合，四时好之名亦可参照。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕此条与白白银白眼色相合，其目色清润，正堪细赏。\n\n《猫乘》云：〔引:maocheng-xingti-012〕此条就纯白之相称许，与白白相合，可见白猫自有其可观处。\n\n《猫苑》云：〔引:maoyuan-xingxiang-030〕此条言尾长，与白白长尾部分相合，可作参照，其余尚待细察。\n\n相处之间，宜顺其洁净之性，常为梳理白毛，使它安适。银目喜静，逗弄宜缓，不可急切。长尾舒展，坐卧处宜留宽绰余地，任其自在。",
+  "usage": {
+    "promptTokens": 995,
+    "completionTokens": 334,
+    "reasoningTokens": 0,
+    "totalTokens": 1329
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

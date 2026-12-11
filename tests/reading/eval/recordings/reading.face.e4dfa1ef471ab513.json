@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "蛋挞通体纯紫，毛长而蓬松，尾末卷曲，卷如如意头。紫是古称，今人多看作灰蓝；一身长毛，衬得身形柔和。尾巴收梢处自然回卷，不直不散，是它相貌上最显眼的一处。\n\n《猫苑》云：〔引:maoyuan-zhonglei-010〕蛋挞尾端卷曲，正与此条所说相合，可称麒麟尾。\n\n《猫苑》云：〔引:maoyuan-zhonglei-009〕此条以麒麟尾、如意尾并举，蛋挞卷尾之态，亦在可取之列。\n\n《猫苑》云：〔引:maoyuan-maose-083〕蛋挞毛色纯紫，与这条称许之意相合。\n\n至于毛色纯紫而兼及斑纹、四蹄的条文，与蛋挞只有部分相合，可作参照，不必尽以相套。相处上，长毛宜常梳理，卷尾处顺其自然，多给些安静陪伴便好。",
+  "usage": {
+    "promptTokens": 950,
+    "completionTokens": 241,
+    "reasoningTokens": 0,
+    "totalTokens": 1191
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

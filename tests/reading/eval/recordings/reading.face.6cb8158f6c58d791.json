@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "灰灰一身纯貍毛色，灰褐里透着温润，身上带虎斑条纹，像披了一层浅浅的狸花纹。头脸圆润，两颊饱满，望去敦厚可亲，是一副安坐家中的模样。\n\n《猫苑》云：〔引:maoyuan-maose-052〕灰灰毛色纯貍，正与此条相合，可称四时好。\n\n《猫苑》云：〔引:maoyuan-maose-081〕灰灰既有虎纹斑纹，毛色又是纯貍，与此条所记相合。\n\n《猫苑》云：〔引:maoyuan-xingxiang-002〕灰灰头面形圆，两颊饱满，正合此条称许之意。\n\n《猫苑》云：〔引:maoyuan-maose-047〕灰灰毛色纯貍，与此条相合，是可取之相。\n\n《猫苑》云：〔引:maoyuan-maose-060〕此条言毛色纯貍而兼及四蹄色白，灰灰毛色部分相合，四蹄之色尚未细看，只可作参照。\n\n相处上，圆脸厚颊的猫多喜安稳，宜给它一处清静暖和的角落，陪伴时轻声慢语，不必过多惊扰；梳理毛色、抚过虎纹时，顺其性情，日久自见亲厚。",
+  "usage": {
+    "promptTokens": 964,
+    "completionTokens": 308,
+    "reasoningTokens": 0,
+    "totalTokens": 1272
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

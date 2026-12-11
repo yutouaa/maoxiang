@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "小满身披黑白，背黑而腹白，四爪亦白，毛色黑白相间，如墨中点雪。额上有一道横向纹路，是拦截纹。四蹄俱白，行止之间，黑白分明，自有清朗之相。\n\n《猫苑》云：〔引:maoyuan-maose-080〕这条与小满额上的拦截纹相合，可见其相貌有可称许处。\n\n《猫乘》云：〔引:maocheng-xingti-022〕这条与小满黑白相间的毛色相合，是古人笔下记述的一类。\n\n《猫苑》云：〔引:maoyuan-maose-073〕此条只可作参照，与小满黑白毛色部分相合，至于斑点白点，尚不能确认。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条亦只可作参照，与小满黑白毛色部分相合，腹色之白是否尽合，还须细看。\n\n相其貌，宜以温和之心相伴，观其毛色额纹，顺其性情，不必拘泥。",
+  "usage": {
+    "promptTokens": 902,
+    "completionTokens": 245,
+    "reasoningTokens": 0,
+    "totalTokens": 1147
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月干支为庚子，正财当值，日子平顺，宜照常饮食作息，细水长流为佳。流支与月支相合，家门和睦，墨墨与家人相处融洽；又与日支相合，心气相投，易与人亲近，性情舒畅。此时多陪它坐坐，顺着它的性子来，不必刻意添减。以上是据五行生克推演。",
+  "text": "本月流月庚子，正财当值，日子平顺，墨墨宜照常饮食作息，细水长流为好。流支与月支相合，家中和睦，它与家人相处融洽；又与日支相合，心气相投，易与人亲近，性情舒畅。陪伴上顺着它的节奏即可，不必多扰。此据五行生克推演。",
   "usage": {
     "promptTokens": 674,
-    "completionTokens": 91,
+    "completionTokens": 81,
     "reasoningTokens": 0,
-    "totalTokens": 765
+    "totalTokens": 755
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

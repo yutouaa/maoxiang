@@ -33,6 +33,7 @@ const featureSpecSchema = {
                 aliases: stringArray,
                 extract: { type: "boolean" },
                 gloss: { type: "string" },
+                brief: { type: "string" },
               },
             },
           },

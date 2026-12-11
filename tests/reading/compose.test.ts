@@ -22,6 +22,20 @@ const userText = (key: "overview" | "face" | "year" | "month", inputs = makeInpu
   return composeSection(key, inputs, plan, d).messages[1].content;
 };
 
+describe("给写作模型看的特征描述", () => {
+  it("用 brief（一句话描述），不把看图用的判断要点（含「不算」的情形）抄给它", () => {
+    const text = userText("face", makeInputs(obs(["额纹", "拦截纹"], ["眼色", "银"], ["毛色", "纯紫"])));
+    expect(text).toContain("拦截纹（额头上有横向的纹路）");
+    expect(text).toContain("银（银白或浅蓝灰色的眼睛）");
+    for (const leak of ["M 形纹", "不算", "绿色", "横杠"]) expect(text, leak).not.toContain(leak);
+  });
+
+  it("没有 brief 的取值，退回用 gloss", () => {
+    const text = userText("face", makeInputs(obs(["毛色", "纯白"])));
+    expect(text).toContain("纯白（通身白色）");
+  });
+});
+
 describe("提示词组装", () => {
   it("有识别到的特征时写四节，顺序固定；没有特征时不写「面相」", () => {
     expect(planReading(makeInputs(WHITE_CAT), d).sections).toEqual(["overview", "face", "year", "month"]);
