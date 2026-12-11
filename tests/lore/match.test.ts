@@ -15,7 +15,7 @@ import {
   parseLoreMap,
   type LoreHitDetail,
   type LoreMap,
-  type LoreMatcher,
+  type LoadedLoreMatcher,
   type ObservedFeature,
 } from "../../lib/lore";
 import { ROOT, SPECIES, readAllRawEntries } from "./helpers";
@@ -24,7 +24,7 @@ const OFF = { showUndecided: false };
 const catDir = path.join(ROOT, "species", SPECIES);
 const readJson = (f: string) => JSON.parse(readFileSync(path.join(catDir, f), "utf8"));
 
-let matcher: LoreMatcher;
+let matcher: LoadedLoreMatcher;
 beforeAll(() => {
   clearLoreCache();
   clearMatcherCache();

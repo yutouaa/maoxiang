@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { assertSpeciesId, loadLore, loadLoreMatcher } from "../lore";
+import { loadLore, loadLoreMatcher, resolveSpeciesDir } from "../lore";
 import { createCritic, type Critic } from "./critic";
 import { parseCriticConfig, type CriticConfig } from "./critic-config";
 import { parsePhrases, type PhraseLibrary } from "./phrases";
@@ -8,9 +8,8 @@ import { parsePrompts, type PromptSet } from "./prompts";
 import { parseRedline, type Redline } from "./redline";
 
 /** species/<id> 的绝对路径。 */
-export function speciesDir(species: string, root: string = process.cwd()): string {
-  assertSpeciesId(species);
-  return path.join(root, "species", species);
+export function speciesDir(species: string, root?: string): string {
+  return resolveSpeciesDir(species, root);
 }
 
 function readJson(file: string): unknown {

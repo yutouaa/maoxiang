@@ -87,5 +87,12 @@
     "叫",
     "曰"
   ],
-  "featureClaimIgnore": []
+  "featureClaimIgnore": [],
+  "featureIdioms": [
+    "黑白分明",
+    "黑白相映",
+    "黑白相衬",
+    "黑白交错",
+    "黑白对比"
+  ]
 }

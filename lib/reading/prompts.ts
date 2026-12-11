@@ -12,6 +12,22 @@ const SectionPrompt = z
   })
   .strict();
 
+/** 规则版（不调模型）用的固定文字。 */
+const RulesCopy = z
+  .object({
+    promptVersion: z.string().min(1),
+    /** 每一节推演文字的结尾。 */
+    derivedNote: z.string().min(1),
+    /** 描述识别到的特征时的开头，如「所见：」。 */
+    seen: z.string().min(1),
+    /** 没有相合条文时说的话。 */
+    noLore: z.string().min(1),
+    /** 引条文的引导词：「《书名》」后面接它，再接「：」。 */
+    quoteLead: z.string().min(1),
+    weakLead: z.string().min(1),
+  })
+  .strict();
+
 const PromptsSchema = z.object({
   schemaVersion: z.literal(1),
   $comment: z.string().optional(),
@@ -23,6 +39,7 @@ const PromptsSchema = z.object({
   tones: z.object({ classical: z.string().min(1), plain: z.string().min(1) }).strict(),
   system: lines,
   sections: z.object({ overview: SectionPrompt, face: SectionPrompt, year: SectionPrompt, month: SectionPrompt }).strict(),
+  rules: RulesCopy,
 });
 
 export type PromptSet = z.infer<typeof PromptsSchema>;
