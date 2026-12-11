@@ -76,12 +76,14 @@ describe("提示词组装", () => {
     }
   });
 
-  it("面相：列出特征与可引条文；强命中给雅号，弱命中不给；条文原文只作「大意」供理解", () => {
+  it("面相：列出特征与可引条文；强命中给雅号，弱命中不给；不给条文原文", () => {
     const inputs = makeInputs(obs(["毛色", "纯白"], ["尾色", "黑"]));
     const text = userText("face", inputs);
     const strong = text.split("\n").find((l) => l.includes("maoyuan-maose-061"))!;
     expect(strong).toContain("｜强｜雅号：雪里拖枪；出处：《猫苑》相猫经原文");
-    expect(strong).toContain("条文大意（仅供你理解，不得复述）");
+    expect(strong).toContain("条文口吻：称许");
+    // 条文原文不给模型：它看不到，就无从复述
+    expect(text).not.toContain(inputs.hits.find((h) => h.entryId === "maoyuan-maose-061")!.quote);
     const weakInputs = makeInputs(obs(["毛色", "纯白"]));
     const weak = userText("face", weakInputs).split("\n").find((l) => l.includes("maoyuan-maose-061"))!;
     expect(weak).toContain("｜弱｜出处：");

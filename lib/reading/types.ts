@@ -34,6 +34,11 @@ export interface FlowFacts {
   to: string;
 }
 
+/** 契约的盘面带 hour: null（没有时柱），所以遍历三柱时按名字取，不要对 pillars 用 Object.values。 */
+export function pillarsOf(chart: { pillars: { year: PillarFacts; month: PillarFacts; day: PillarFacts } }): PillarFacts[] {
+  return [chart.pillars.year, chart.pillars.month, chart.pillars.day];
+}
+
 export interface ChartFacts {
   mode: "exact" | "year_month" | "adoption";
   pillars: { year: PillarFacts; month: PillarFacts; day: PillarFacts };
