@@ -20,3 +20,16 @@ export class ChartInputError extends Error {
     this.code = code;
   }
 }
+
+/**
+ * 判断一个异常是不是 ChartInputError。
+ * 生产构建可能把同一个模块打进多个 chunk，类不再是同一个，`instanceof` 会失灵；
+ * 跨模块判断请用这个函数（按 name 与 code 判断）。
+ */
+export function isChartInputError(e: unknown): e is ChartInputError {
+  return (
+    e instanceof Error &&
+    e.name === "ChartInputError" &&
+    typeof (e as { code?: unknown }).code === "string"
+  );
+}

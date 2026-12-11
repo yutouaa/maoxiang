@@ -15,7 +15,7 @@ createChartEngine(): ChartEngine                                // 契约里的 
 
 - 类型全部来自 `lib/contracts`（契约 v1）。`Clock` 是 `{ now(): Date }`，由调用方注入，引擎内部从不读系统时间；测试与回放用契约里的 `fixedClock("2026-12-10T09:58:10Z")`。
 - `computeChart` 只读 `species` 与 `birth`。名字、性别与排盘无关，不进引擎，也不会出现在输出里。
-- 输入不合法抛 `ChartInputError`，`message` 是可直接展示的中文，`code` 是 `invalid_input`、`invalid_date`、`out_of_range`、`future_date`、`adoption_in_future`、`adoption_before_birth` 之一。
+- 输入不合法抛 `ChartInputError`（跨模块判断请用 `isChartInputError(e)`，生产构建里同一个类可能被打进多个 chunk，`instanceof` 会失灵），`message` 是可直接展示的中文，`code` 是 `invalid_input`、`invalid_date`、`out_of_range`、`future_date`、`adoption_in_future`、`adoption_before_birth` 之一。
   结构校验（`petInputSchema`）与时钟规则（`checkPetInputAgainstClock`）在编排层已经做过；引擎再防御一次，时钟规则直接调用契约里的同一个函数，不另写一份。
 - 同样的输入与时钟，输出逐字节一致（测试重复 100 次）。输出逐个通过 `chartSchema`（strict）。
 
