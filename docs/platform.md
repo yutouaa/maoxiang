@@ -12,7 +12,7 @@
 | `lib/platform/config.ts` | 环境变量读取与校验（错误只列变量名，不回显值） |
 | `lib/platform/log.ts` | 结构化日志与脱敏 |
 | `lib/platform/model/` | `OpenAICompatibleAdapter`（live）、录制与回放、脚本化假模型、工厂 `createModelAdapters` |
-| `lib/platform/mocks/` | 简化版古籍匹配、看图、写作器：真模块（T4、T5）接进来之前、或没有密钥时用。**不写物种字面量**，狗桩物种也能跑通。排盘已接真实的 `lib/chart`（T3），不再有 mock |
+| `lib/platform/mocks/` | 假的看图与写作器：只在 `mock` 模式（没有密钥、E2E、本地开发）用。**不写物种字面量**，狗桩物种也能跑通。排盘（`lib/chart`）与古籍匹配（`lib/lore`）是确定性代码，所有模式都用真实实现，没有 mock |
 | `lib/platform/fallback-reading.ts` | 兜底解读：只用盘面与条文拼出，写作器出意外时由编排层使用 |
 | `lib/platform/safety.ts` | 名字的内容安全 |
 | `lib/platform/store.ts`、`guards.ts` | 存储、准入与预算的接口；`store.ts` 里有内存实现（单元测试用） |
@@ -25,9 +25,18 @@
 
 | 模式 | 用途 | 需要 |
 |---|---|---|
-| `mock` | 本地开发、E2E、没有密钥时。看图与写作用假实现，不联网 | 无 |
-| `replay` | CI：回放录制的模型响应，不联网 | `MODEL_REPLAY_DIR` |
-| `live` | 真实调用中转站 | `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` |
+| `mock` | 本地开发、E2E、没有密钥时。看图与写作用假实现（不调用模型），排盘与古籍匹配仍是真实的 | 无 |
+| `replay` | CI：真实的看图、写作模块，配回放录制响应的假模型，不联网 | `MODEL_REPLAY_DIR` |
+| `live` | 真实的看图、写作模块，调用中转站 | `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` |
+
+各模块在 `lib/platform/runtime.ts` 的 `modules()` 里按模式选：
+
+| 模块 | mock | replay、live |
+|---|---|---|
+| 排盘 `createChartEngine`（T3） | 真实 | 真实 |
+| 古籍匹配 `createLoreMatcher`（T5） | 真实 | 真实 |
+| 看图 `createVisionAdapter`（T4） | `mocks/vision.ts`：按图片哈希从 `features.json` 的原子取值里挑 | `lib/vision`，模型为 `models.vision`，JSON 约束方式取 `VISION_JSON_MODE` |
+| 写作器 `createReadingWriter`（T5） | `mocks/writer.ts` | `lib/reading`，模型为 `models.text` |
 
 没设 `MODEL_MODE` 时：三个 live 变量齐了就是 `live`，否则是 `mock`。live 缺变量时启动失败，提示只列变量名。
 
@@ -101,17 +110,18 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 ## 验收与冒烟
 
 ```
-npm run acceptance            # 不连真模型：整条链路（猫三种生日模式、狗桩）、故障矩阵、性能（创建 p95 < 300 ms），报告写到 .data/acceptance-report.md
-npm run acceptance -- --live  # 再对真实模型做冒烟（读 .env.local）
+npm run acceptance            # 不连真模型：整条链路（猫三种生日模式、狗桩）、故障矩阵、真实模块配假模型的故障矩阵、性能（创建 p95 < 300 ms），报告写到 .data/acceptance-report.md
+npm run acceptance -- --live  # 再对真实模型做冒烟，并用真实看图、古籍匹配、写作器把整条链路走一遍（读 .env.local）
 npm run smoke:model           # 只做真模型冒烟：文本、JSON、流式、合成图看图；不打印密钥与回复
 ```
 
-任何一项不过退出码为 1。接进真实模块后（T1-5），同一份验收会自动跑真实的模块；排盘已是真实引擎（创建 p95 约 1 ms）。
+任何一项不过退出码为 1。「真实模块」一组用 `lib/vision`、`lib/lore`、`lib/reading` 的真实实现，只把模型换成脚本化假模型，覆盖写作模型 500、超时、限流、空回复、乱写自编引文，以及看图模型异常、看图判成别的动物。`--live` 的整条链路用代码合成的纯色小图当照片（不是真猫），真实看图应当以 `not_target` 拒收，随后手选特征、真实解读。
 
 ## 测试
 
 - `tests/model-adapter.test.ts`：适配器对本地假服务（`tests/helpers/fake-llm.ts`）的行为：正常、5xx、429、401/404、超时、取消、空内容与推理预算翻倍、非法 JSON、流中断、首字节与空闲超时、日志脱敏。
 - `tests/pipeline.test.ts`：狗桩与猫的整条链路、输入校验、错误码、隐私。
+- `tests/platform-real-modules.test.ts`：live 模式装配真实的看图、古籍匹配、写作模块，配假模型把链路跑通；写作模型乱写时降级；看图模型不可用；mock 模式的模块选择。
 - `tests/pipeline-faults.test.ts`：上表的故障矩阵、限流、并发、取消、陈旧锁。
 - `tests/store.test.ts`：内存与 SQLite 两种存储的同一份行为约定；迁移可重复、失败回滚；表结构不含照片与生日。
 - `tests/platform-limits.test.ts`、`tests/platform-runtime.test.ts`：限额、并发、预算、分日、落库后重启仍在、留存清理、启动钩子。

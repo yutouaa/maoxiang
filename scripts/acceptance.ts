@@ -8,7 +8,10 @@
  * 检查项：
  * 1. 整条链路（猫的三种生日模式 + 狗桩）：创建、照片、手改特征、解读流、取记录、重放、删除；事件流合文法、引文不变式成立；
  * 2. 故障矩阵：模型 500、超时、JSON 非法、审核（critic）失败、限流、预算超、看图故障、客户端取消，都得到可展示的结果，没有 5xx；
- * 3. 性能：排盘加编排（创建接口）p95 < 300 ms。
+ * 3. 真实模块（假模型）：看图、古籍匹配、写作器用 lib 里的真实实现，只有模型是脚本化的假模型，
+ *    验证真实模块之间接口对得上，且模型出错、乱写、看图故障时仍得到合法的降级结果；
+ * 4. 性能：排盘加编排（创建接口）p95 < 300 ms。
+ * 加 --live 时，再用 .env.local 里的真实模型把整条链路（真实看图、古籍匹配、写作器）走一遍。
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -27,6 +30,10 @@ type StreamEvent = import("../lib/contracts").StreamEvent;
 const { buildFallbackReading } = await import("../lib/platform/fallback-reading");
 const { createMockReadingWriter } = await import("../lib/platform/mocks/writer");
 const { api, catInput, createOk, dogInput, events, fakeJpeg, installRuntime, resetRuntime } = await import("../tests/helpers/api");
+const { createScriptedModel } = await import("../lib/platform/model/scripted");
+const { goodReply, sectionOf } = await import("../tests/reading/writer-helpers");
+const { getRuntime } = await import("../lib/platform/runtime");
+const { solidPng } = await import("./png");
 
 interface Row {
   group: string;
@@ -177,7 +184,74 @@ await check("故障矩阵", "客户端取消：锁释放，可重新生成", asy
   assert(checkEventSequence(await events(again)).length === 0, "重新生成的事件流不合文法");
 });
 
-// ------------------------------------------------------------------ 3. 性能
+// ------------------------------------------------------------------ 3. 真实模块（假模型）
+const INSPECT_OK = JSON.stringify({ 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false });
+const INSPECT_DOG = JSON.stringify({ 主体: "犬", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false });
+const REAL_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_API_KEY: ["sk", "acceptance"].join("-"), LLM_MODEL: "scripted" };
+type Handler = import("../lib/platform/model/scripted").ScriptedHandler;
+
+/** 真实看图、古籍匹配、写作器 + 脚本化假模型：取记录里的盘面与手选特征，造出写作器看到的上下文，让「好模型」按它回复。 */
+async function realFlow(textHandler: (ctx: import("../lib/contracts").ReadingContext) => Handler, visionAnswer: string | Handler = INSPECT_OK) {
+  let ctx: import("../lib/contracts").ReadingContext | null = null;
+  const vision = createScriptedModel({ provider: "scripted", model: "v", mode: "live", handler: typeof visionAnswer === "string" ? () => visionAnswer : visionAnswer });
+  const text = createScriptedModel({ provider: "scripted", model: "t", mode: "live", handler: (req, i) => textHandler(ctx as never)(req, i) });
+  installRuntime({ env: REAL_ENV, models: { text, vision } });
+  const c = await createOk("cat", catInput());
+  const photoRes = await api.photo("cat", c.id, fakeJpeg());
+  assert(photoRes.status === 200, `照片接口 ${photoRes.status}`);
+  const photo = (await photoRes.json()) as { status: string; quality: { reasons: string[] } };
+  const edit = await api.features("cat", c.id, { features: [{ feature: "眼色", value: "金" }] });
+  assert(edit.status === 200, `手改特征 ${edit.status}`);
+  const body = (await edit.json()) as { features: import("../lib/contracts").FeaturesJSON; lore: import("../lib/contracts").LoreResult };
+  ctx = { species: "cat", input: catInput() as never, chart: c.chart, features: body.features, lore: body.lore, clock: getRuntime().clock };
+  const res = await api.reading("cat", c.id);
+  assert(res.status === 200, `解读接口 ${res.status}`);
+  const evs = await events(res);
+  assert(checkEventSequence(evs).length === 0, `事件流不合文法：${checkEventSequence(evs)[0]}`);
+  const reading = readingOf(evs);
+  assert(reading, "没有 reading 事件");
+  assert(checkReadingInvariants(reading).length === 0, `引文不变式：${checkReadingInvariants(reading)[0]}`);
+  return { photo, reading, evs, hits: body.lore.hits.length };
+}
+const good = (ctx: import("../lib/contracts").ReadingContext): Handler => (req) => goodReply(sectionOf(req), ctx);
+
+await check("真实模块", "整条链路：好模型 → llm 版，引文逐字取自古籍", async () => {
+  const r = await realFlow(good);
+  assert(r.photo.status === "manual", `看图结果应为 manual，实际 ${r.photo.status}`);
+  assert(r.reading.generatedBy === "llm", `应为 llm，实际 ${r.reading.generatedBy}（${r.reading.degradedReason}）`);
+  assert(r.reading.citations.length > 0 && r.hits > 0, "没有引文或没有命中");
+  return `llm，${r.reading.citations.length} 条引文，命中 ${r.hits} 条`;
+});
+
+const realFaults: [string, string, (ctx: import("../lib/contracts").ReadingContext) => Handler][] = [
+  ["写作模型 500", "model_error", () => () => { throw new ModelError("http_error", "500", 500); }],
+  ["写作模型超时", "timeout", () => () => { throw new ModelError("timeout", "超时"); }],
+  ["写作模型限流（429）", "model_error", () => () => { throw new ModelError("rate_limited", "429", 429); }],
+  ["写作模型空回复", "model_error", () => () => "   "],
+  ["写作模型乱写：自编引文", "critic", () => () => "「随便编的引文」说它必有大福，一定。"],
+];
+for (const [name, reason, handler] of realFaults) {
+  await check("真实模块", name, async () => {
+    const r = await realFlow(handler);
+    assert(r.reading.generatedBy === "rules" && r.reading.degradedReason === reason, `降级原因应为 ${reason}，实际 ${r.reading.generatedBy}/${r.reading.degradedReason}`);
+    assert(r.evs.some((e) => e.type === "degraded"), "缺少 degraded 事件");
+    assert(r.reading.citations.length > 0, "降级版没有古籍条文");
+    return `degraded=${reason}`;
+  });
+}
+
+await check("真实模块", "看图模型异常：rejected + check_unavailable，不挡后面的手选与解读", async () => {
+  const r = await realFlow(good, () => { throw new ModelError("http_error", "500", 500); });
+  assert(r.photo.status === "rejected" && r.photo.quality.reasons.includes("check_unavailable"), "应为 rejected 加 check_unavailable");
+  assert(r.reading.generatedBy === "llm", "之后的解读应不受影响");
+});
+
+await check("真实模块", "看图判成别的动物：rejected + not_target", async () => {
+  const r = await realFlow(good, INSPECT_DOG);
+  assert(r.photo.status === "rejected" && r.photo.quality.reasons.includes("not_target"), "应为 rejected 加 not_target");
+});
+
+// ------------------------------------------------------------------ 4. 性能
 await check("性能", "创建（排盘 + 编排）p95 < 300 ms", async () => {
   installRuntime();
   const times: number[] = [];
@@ -196,11 +270,41 @@ await check("性能", "创建（排盘 + 编排）p95 < 300 ms", async () => {
   return detail;
 });
 
-// ------------------------------------------------------------------ 4. 真模型（可选）
+// ------------------------------------------------------------------ 5. 真模型（可选）
 if (live) {
   const r = spawnSync(process.execPath, ["--import", "tsx", path.join(root, "scripts", "model-smoke.ts")], { encoding: "utf8", cwd: root });
   const last = r.stdout.trim().split("\n").at(-1) ?? "";
   record("真模型", "文本、JSON、流式、看图冒烟", r.status === 0, last);
+
+  // 整条链路用真实模块 + 真实模型：照片是代码合成的纯色小图（不是真猫），所以真看图应当拒绝；之后手选特征再解读
+  await check("真模型", "整条链路：真实看图、古籍匹配、写作器（照片为合成纯色图）", async () => {
+    const pass = (names: string[]) => Object.fromEntries(names.filter((k) => process.env[k]).map((k) => [k, process.env[k]]));
+    installRuntime({
+      env: { MODEL_MODE: "live", ...pass(["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_REASONING", "LLM_TIMEOUT_MS", "VISION_BASE_URL", "VISION_API_KEY", "VISION_MODEL", "VISION_REASONING", "VISION_JSON_MODE"]) },
+    });
+    const c = await createOk("cat", catInput());
+    const t0 = Date.now();
+    const png = solidPng(200, 40, 40, 128);
+    const photoRes = await api.photo("cat", c.id, new Uint8Array(png), "image/png");
+    assert(photoRes.status === 200, `照片接口 ${photoRes.status}`);
+    const photo = (await photoRes.json()) as { status: string; quality: { reasons: string[] } | null };
+    const visionMs = Date.now() - t0;
+    assert(photo.status === "rejected" && photo.quality?.reasons.includes("not_target"), `纯色图应被拒（not_target），实际 ${photo.status} ${photo.quality?.reasons.join("、") ?? ""}`);
+    const edit = await api.features("cat", c.id, { features: [{ feature: "眼色", value: "金" }] });
+    assert(edit.status === 200, `手改特征 ${edit.status}`);
+    const t1 = Date.now();
+    const res = await api.reading("cat", c.id);
+    assert(res.status === 200, `解读接口 ${res.status}`);
+    const evs = await events(res);
+    const problems = checkEventSequence(evs);
+    assert(problems.length === 0, `事件流不合文法：${problems[0]}`);
+    const reading = readingOf(evs);
+    assert(reading, "没有 reading 事件");
+    const inv = checkReadingInvariants(reading);
+    assert(inv.length === 0, `引文不变式：${inv[0]}`);
+    const totalMs = Date.now() - t1;
+    return `看图 ${visionMs} ms；解读 ${totalMs} ms，${reading.generatedBy}${reading.degradedReason ? `（降级：${reading.degradedReason}）` : ""}，${reading.citations.length} 条引文，delta ${evs.filter((e) => e.type === "delta").length} 块`;
+  });
 }
 
 // ------------------------------------------------------------------ 报告

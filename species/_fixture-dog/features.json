@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "$comment": "狗桩的特征词表（原子取值）：只用来证明加物种只补数据和配置，取值与古籍条目一一对应。",
+  "residual": "其他",
+  "features": [
+    {
+      "id": "毛色",
+      "photo_observable": "是",
+      "cardinality": "one",
+      "atoms": [
+        { "id": "黑", "aliases": ["黑色"], "extract": true, "gloss": "通身黑色" },
+        { "id": "白", "aliases": ["白色"], "extract": true, "gloss": "通身白色" }
+      ]
+    },
+    {
+      "id": "耳",
+      "photo_observable": "是",
+      "cardinality": "one",
+      "atoms": [
+        { "id": "立", "aliases": ["立耳"], "extract": true, "gloss": "耳朵直立" },
+        { "id": "垂", "aliases": ["垂耳"], "extract": true, "gloss": "耳朵下垂" }
+      ]
+    }
+  ]
+}
