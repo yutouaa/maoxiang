@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { assertSpeciesId } from "../lore";
 import { parsePhrases, type PhraseLibrary } from "./phrases";
+import { parsePrompts, type PromptSet } from "./prompts";
 import { parseRedline, type Redline } from "./redline";
 
 /** species/<id> 的绝对路径。 */
@@ -20,6 +21,7 @@ function readJson(file: string): unknown {
 
 const phraseCache = new Map<string, PhraseLibrary>();
 const redlineCache = new Map<string, Redline>();
+const promptCache = new Map<string, PromptSet>();
 
 export function loadPhrases(species: string, root?: string): PhraseLibrary {
   const file = path.join(speciesDir(species, root), "rules", "phrases.json");
@@ -41,7 +43,18 @@ export function loadRedline(species: string, root?: string): Redline {
   return rl;
 }
 
+export function loadPrompts(species: string, root?: string): PromptSet {
+  const file = path.join(speciesDir(species, root), "prompts", "prompts.json");
+  const hit = promptCache.get(file);
+  if (hit) return hit;
+  if (!existsSync(file)) throw new Error(`${species} 缺少解读提示词 prompts/prompts.json`);
+  const p = parsePrompts(readJson(file), `${species}/prompts/prompts.json`);
+  promptCache.set(file, p);
+  return p;
+}
+
 export function clearReadingCache(): void {
   phraseCache.clear();
   redlineCache.clear();
+  promptCache.clear();
 }
