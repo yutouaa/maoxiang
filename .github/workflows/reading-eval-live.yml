@@ -1,0 +1,35 @@
+name: 解读评测（真实模型，手动）
+
+# 只能手动触发。CI 里的评测走录制回放（npm test 已包含），不联网、不要密钥；
+# 这个工作流用真实模型把 30 组输入各跑一遍，做同样的断言并打印降级、重试与耗时统计，不写任何文件。
+# 需要在仓库的 Actions secrets 里配置 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL。
+on:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 每组输入跑几遍
+        default: "1"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      RUNS: ${{ inputs.runs }}
+      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 用真实模型跑评测
+        run: npx tsx scripts/reading-eval.ts live --runs "$RUNS"

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午流年，正财守位，于蛋挞而言是作息安稳、衣食无忧之象。宜守着旧有的习惯，喂食、游戏、安歇都照常，不必骤然改动，它自会心安。\n\n流支与年支相破，旧局微有松动，家中些许变动或添置，宜顺势而为，慢慢换新，不必急于一时。相处之道，在于一个稳字，陪着它把日子过得平缓，便好。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 664,
+    "completionTokens": 111,
+    "reasoningTokens": 0,
+    "totalTokens": 775
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

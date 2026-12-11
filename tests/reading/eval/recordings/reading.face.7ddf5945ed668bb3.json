@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "布丁通身以黑为主，背色黑，腹色白，四爪亦白，是黑白相间之相。尾色白，尾尖有一点白，额上又有一团黑，黑白分明，望之温润。\n\n《猫乘》云：〔引:maocheng-minghao-002〕布丁背黑腹白，正与此条所记的毛色相合，可作乌云罩雪之姿来看。\n\n《猫苑》云：〔引:maoyuan-maose-070〕布丁毛色黑白、尾色白，与这条所记相合，银枪插铁板、昆仑妲己之号，亦可参照。\n\n《猫乘》云：〔引:maocheng-xingti-022〕布丁黑白相间，与这条所记的毛色相合，性情趋势可由此体会。\n\n《猫苑》云：〔引:maoyuan-maose-048〕布丁花色近乌云盖雪，此条称许，宜以温和之心相伴。\n\n《猫苑》云：〔引:maoyuan-maose-059〕布丁背色黑与此条部分相合，肚腿蹄爪之白尚可细细端详，只作参照。\n\n《猫苑》云：〔引:maoyuan-maose-073〕布丁毛色黑白与此条部分相合，斑点白点尚未确认，可留待日后再看。",
+  "usage": {
+    "promptTokens": 1117,
+    "completionTokens": 309,
+    "reasoningTokens": 0,
+    "totalTokens": 1426
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

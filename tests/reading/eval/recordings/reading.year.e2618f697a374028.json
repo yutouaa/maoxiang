@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年干支为丙午，流年之气落在劫财。绒绒此间争先之心稍盛，寻常饮食起居里，或添几分急切。宜多备几处食盆玩具，分置各处，使它不必争抢，心气自能舒缓。陪伴时不妨多留余地，不与之夺，顺着它的节奏来。\n\n流支与原盘无冲合刑害破，整体气息尚算平顺。日常照料以安稳为要，添些可自得其乐的小物，让它有处安放这份争先的劲头，相处便见从容。\n\n此为据五行生克推演。",
+  "usage": {
+    "promptTokens": 648,
+    "completionTokens": 131,
+    "reasoningTokens": 0,
+    "totalTokens": 779
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -132,6 +132,25 @@ function canonNayin(s: string): string {
   return s.replace("砂中金", "沙中金");
 }
 
+/** 一句话到此为止的标点。词不会跨过它，所以在这里截断不会把一个词劈成两半。 */
+const CLAUSE_END = /[，。；：、！？,.;:!?\n]/;
+/** 标点之后还没有标点的字数超过这个数，就不再等标点（避免一直等不到）。 */
+const MAX_WAIT_FOR_CLAUSE = 30;
+
+/**
+ * 流式半截文字里「已经查过、可以送出」的字数（按字，不按 UTF-16 单元）。
+ * 末尾 tail 个字先不算（可能是没写完的词），再往前退到最近的标点之后，
+ * 否则「伤官」被截成「伤」、「细小物件」被截成「细小」，会被误判成违规词或没识别的特征。
+ */
+export function partialBoundary(text: string, tail: number): number {
+  const chars = [...text];
+  const limit = Math.max(0, chars.length - tail);
+  for (let i = limit - 1; i >= 0 && limit - i <= MAX_WAIT_FOR_CLAUSE; i--) {
+    if (CLAUSE_END.test(chars[i])) return i + 1;
+  }
+  return limit > MAX_WAIT_FOR_CLAUSE ? limit : 0;
+}
+
 export function buildUniverse(data: CriticData): Universe {
   const n = data.config.limits.quoteGram;
   const grams = new Map<string, string>();
@@ -240,7 +259,9 @@ export function createCritic(data: CriticData): Critic {
     const petName = inputs.pet.name;
 
     let raw = input.text;
-    if (partial) raw = raw.slice(0, Math.max(0, raw.length - config.limits.partialTail));
+    // 流式时只有不可引古籍的节会边写边送：这种节里出现占位符的括号，哪怕只写了半个，也不能让它流到界面上。
+    if (partial && allowed.size === 0 && /[〔〕]/.test(raw)) add("placeholder", "本节不可引古籍，却写了占位符");
+    if (partial) raw = [...raw].slice(0, partialBoundary(raw, config.limits.partialTail)).join("");
     // 宠物名是用户输入，里面有什么词都不算模型的错。
     const named = petName ? raw.split(petName).join(MASK) : raw;
 
@@ -342,15 +363,23 @@ export function createCritic(data: CriticData): Critic {
     // —— 毛色与相貌、雅号 ——
     {
       const mentionable = new Set<string>([...white.featureTerms, ...white.titles]);
+      // 已识别特征的释义（如「尾巴尖端有一点白色」）：模型换个说法描述它，不算新的断言
+      const glossParts: string[] = [];
       const addAtom = (feature: string, value: string) => {
         mentionable.add(feature);
         mentionable.add(value);
         const atom = data.vocab.normalize(feature, value);
         if (atom) {
           mentionable.add(atom);
-          for (const a of data.vocab.atom(feature, atom)?.aliases ?? []) mentionable.add(a);
+          const spec = data.vocab.atom(feature, atom);
+          for (const a of spec?.aliases ?? []) mentionable.add(a);
+          if (spec?.gloss) glossParts.push(spec.gloss);
         }
       };
+      for (const f of inputs.features) {
+        const atom = data.vocab.normalize(f.feature, f.value);
+        if (atom && white.featureTerms.has(atom)) addAtom(f.feature, f.value);
+      }
       for (const h of inputs.hits) {
         // 条文已相合的特征（含代码推出来的花色雅号）是提示词里给过模型的，可以提
         for (const m of h.matched) addAtom(m.feature, m.value);
@@ -375,9 +404,19 @@ export function createCritic(data: CriticData): Critic {
           }
         }
       }
+      // 三种情形不算「新的特征」：是已识别词的一部分（金丝褐里的「金丝」）；
+      // 是已识别特征释义里的原话（尾尖白点的释义里有「一点白」）；
+      // 全由颜色字组成，且每个颜色字都出现在已识别的词或释义里（三色的猫写「黄白黑」）。
+      const known = [...mentionable];
+      const gloss = glossParts.join("，");
+      const tolerated = (t: string): boolean => {
+        if (known.some((m) => m !== t && SPLIT_COUNT(m) >= 3 && m.includes(t))) return true;
+        if (gloss.includes(t)) return true;
+        return [...t].every((ch) => colorChars.includes(ch) && (gloss.includes(ch) || known.some((m) => m.includes(ch))));
+      };
       for (const t of universe.featureTerms) {
         if (flagged.has(t)) continue;
-        if (rest.includes(t)) add("feature", `没有识别到这个特征：${t}`);
+        if (rest.includes(t) && !tolerated(t)) add("feature", `没有识别到这个特征：${t}`);
       }
     }
 

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.month",
+  "text": "本月流月为庚子，对黑豆而言正印得助，性子较往日更显贴心黏人，愿意挨近主人身侧。宜多替它梳毛，多陪它玩耍，一梳一逗之间，彼此更相知。相处不必急切，顺着它的亲近之意，温温然相待便是。此据五行生克推演。",
+  "usage": {
+    "promptTokens": 641,
+    "completionTokens": 80,
+    "reasoningTokens": 0,
+    "totalTokens": 721
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "球球通身纯白，毛色一色不杂，眼作银色，淡而清亮，尾长而舒展。观其相貌，白毛银眼，长尾随身，自有一段清雅气。\n\n《猫苑》云：〔引:maoyuan-maose-053〕球球通身纯白，正与这条所说相合，可称雪猫。\n\n《猫乘》云：〔引:maocheng-minghao-001〕球球毛色纯白无杂，与一块玉之名相合。\n\n《猫苑》云：〔引:maoyuan-maose-052〕球球通体一色，正合四时好之称。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕球球眼色银白清亮，与这条所称相合。\n\n《猫乘》云：〔引:maocheng-xingti-012〕球球毛色纯白，体态清爽，与这条所记相合。\n\n《猫苑》云：〔引:maoyuan-xingxiang-030〕球球尾长，与这条部分相合，可作参照，不必尽以相绳。\n\n相处之道，宜顺其清静之性，常以柔和相待，梳洗其白毛，护其银眼不受强光，长尾任其舒展，不必拘束。",
+  "usage": {
+    "promptTokens": 996,
+    "completionTokens": 298,
+    "reasoningTokens": 0,
+    "totalTokens": 1294
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午，正财守位。煤球的日子宜安稳，旧有习惯不必骤改：饭点如常，睡处如旧，玩耍的时辰也照旧。衣食无忧之象，照料上守住平常心即可，不必添太多新花样。\n\n流支与原盘无冲合刑害破，气息平顺，相处宜温和少扰，多陪它静处。偶有兴致，便随它去。此据五行生克推演。",
+  "usage": {
+    "promptTokens": 643,
+    "completionTokens": 101,
+    "reasoningTokens": 0,
+    "totalTokens": 744
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

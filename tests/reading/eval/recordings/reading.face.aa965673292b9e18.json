@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "乌云这只猫，眼色是银的，或银白，或淡蓝灰，静静望过来时，像一汪清浅的秋水。这一双银眼，落在它脸上，便显出几分清冷的气韵来。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕这说的正是银眼之相，与乌云那一双银白淡灰的眼睛正相合。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条所记，也与乌云银色的眼色相合，可作参照。\n\n相貌上既见银眼，相处时便宜顺着它的性子来。它静，你便陪它静坐；它来亲近，你便温言相待。不必强求，也不必急切，日子久了，自然亲近。",
+  "usage": {
+    "promptTokens": 698,
+    "completionTokens": 174,
+    "reasoningTokens": 0,
+    "totalTokens": 872
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

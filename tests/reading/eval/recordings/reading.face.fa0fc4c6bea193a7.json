@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "墨墨通身纯黑，毛色匀净，不见杂色，是相书里所称的铁色。一双眼睛金黄明亮，色如真金，望人时沉静有神。黑毛映金眼，整只猫看上去凝而不散，颇有几分端肃的气象。\n\n《猫苑》云：〔引:maoyuan-maose-050〕墨墨毛色纯黑，正与这条所言相合，故可以铁色相称。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条说的是通身一色、四时不变之相，墨墨纯黑无杂，正合其意，可借四时好之名相许。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕墨墨眼色金黄，与此条所记相合，是其相貌中很可称道的一处。相处时宜顺着它的性子，多给些安静独处的余地，不必频频逗弄。",
+  "usage": {
+    "promptTokens": 966,
+    "completionTokens": 214,
+    "reasoningTokens": 0,
+    "totalTokens": 1180
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

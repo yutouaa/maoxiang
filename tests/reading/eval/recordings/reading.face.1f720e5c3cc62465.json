@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "黑豆通身纯黑，毛色匀净，不见杂色；一双眼睛是金黄的，光色沉静。黑毛配金眼，望过去分明而温和，是相貌里极醒目的搭配。\n\n《猫苑》云：〔引:maoyuan-maose-050〕此条与黑豆通身纯黑相合，古人以铁色相称，可见此毛色自有其可赏之处。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条亦就纯黑毛色而言，黑豆毛色纯一，正可与此相参照。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕此条说眼色金黄，黑豆双目金光内敛，恰与之相合。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条记纯黑之猫，黑豆通身黑色，可作参照。\n\n《猫乘》云：〔引:maocheng-xingti-012〕此条于纯黑毛色有称许之意，黑豆毛色纯黑，正合此说。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条述及金黄眼色，黑豆金眼澄净，可与此相参。\n\n相处之道，宜顺其沉静之性，多看顾它的眼色与毛色，日常梳理照料，不必过于惊扰。",
+  "usage": {
+    "promptTokens": 966,
+    "completionTokens": 313,
+    "reasoningTokens": 0,
+    "totalTokens": 1279
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

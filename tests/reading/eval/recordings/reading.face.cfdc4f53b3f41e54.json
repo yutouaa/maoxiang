@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "元宝这只猫，毛色是金丝褐，褐色为底，毛尖浮着一层金黄丝光，日光下看，像旧缎子上落了细金屑。两只眼睛颜色不同，一深一浅，一金一银，静静望人时，自有几分异样的神气。通身毛色与这双眼配在一处，是少见的相貌。\n\n《猫苑》云：〔引:maoyuan-maose-054〕这一条与元宝的毛色金丝褐正相合，可见此等毛色，古来便入相猫之眼。\n\n《猫苑》云：〔引:maoyuan-zhonglei-008〕元宝眼色异色，一金一银，与这条所记正对得上。\n\n《猫乘》云：〔引:maocheng-xingti-019〕元宝两眼深浅不同，也可参照此条来看。\n\n相貌既已如此，相处上不必强求它与寻常猫儿一般。它望人时眼神深浅不一，主人宜多顺着它的性子，轻声相待，日子久了，自会亲近。",
+  "usage": {
+    "promptTokens": 832,
+    "completionTokens": 239,
+    "reasoningTokens": 0,
+    "totalTokens": 1071
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

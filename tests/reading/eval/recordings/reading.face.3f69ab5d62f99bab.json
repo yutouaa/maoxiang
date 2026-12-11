@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "年糕毛色纯貍，灰褐里透着虎斑，身上一道道虎纹，像狸花纹铺开。头面圆润，脸盘团团的，望去便觉温和。这样的相貌，在猫里自有一段清气。\n\n《猫苑》云：〔引:maoyuan-maose-052〕年糕毛色纯貍，正与这条相合，是可称许的相貌。\n\n《猫苑》云：〔引:maoyuan-maose-081〕年糕身上虎纹分明，毛色又是纯貍，与这条所记相合，可见斑纹与毛色本是一路。\n\n《猫苑》云：〔引:maoyuan-xingxiang-002〕年糕头面形圆，圆脸团团，正合这条所称许之意。\n\n《猫苑》云：〔引:maoyuan-maose-047〕年糕毛色纯貍，与这条相合，是可取之处。\n\n《猫苑》云：〔引:maoyuan-maose-060〕年糕毛色纯貍，与这条部分相合，可作参照；四蹄色白一节，尚未细看，不必据此断语。\n\n相处上，纯貍虎纹之猫，性情多有其自持处，宜以温言缓手相待，莫要急急去扰它。圆脸之猫，看去敦厚，陪伴时不妨多留些安静时候，让它自己亲近过来。",
+  "usage": {
+    "promptTokens": 959,
+    "completionTokens": 315,
+    "reasoningTokens": 0,
+    "totalTokens": 1274
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

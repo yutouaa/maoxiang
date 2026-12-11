@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "阿福毛色纯貍，灰褐之间带出狸花一类，身上有虎皮似的条纹，一道一道，疏密自成。头脸圆润，轮廓柔和，望之便觉敦厚可亲。\n\n《猫苑》云：〔引:maoyuan-maose-052〕这一条与阿福毛色纯貍相合，是相猫者所称许的一路。\n\n《猫苑》云：〔引:maoyuan-maose-081〕阿福既有纯貍之色，又具虎纹之姿，与这条记述正相对照。\n\n《猫苑》云：〔引:maoyuan-xingxiang-002〕阿福头面形圆，此条称许圆脸之相，可作参照。\n\n《猫苑》云：〔引:maoyuan-maose-047〕阿福毛色纯貍，与这条称许之意相合。\n\n《猫苑》云：〔引:maoyuan-maose-060〕此条只部分相合，阿福毛色纯貍一项可作参照，四蹄色白尚未确认，不宜就此立断。",
+  "usage": {
+    "promptTokens": 959,
+    "completionTokens": 246,
+    "reasoningTokens": 0,
+    "totalTokens": 1205
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

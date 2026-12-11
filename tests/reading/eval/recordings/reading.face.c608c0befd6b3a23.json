@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "绒绒的毛色是金丝褐，褐色为底，毛尖带金黄丝，光下看时，褐黄相间，像有细金线缀着。两只眼睛颜色不同，一金一银，一黄一白，是异色之相。\n\n《猫苑》云：〔引:maoyuan-maose-054〕这说的正是金丝褐一路的毛色，绒绒褐色带金丝，与这条相合，可称金丝褐。\n\n《猫苑》云：〔引:maoyuan-zhonglei-008〕绒绒两眼异色，与这条所记相合，可参照金银眼、阴阳眼之称。\n\n《猫乘》云：〔引:maocheng-xingti-019〕这条也记异色之眼，与绒绒一金一银的眼色相合，可作参照。\n\n相处上，金丝褐的毛宜常梳理，顺其纹理，不必多扰；异色之眼只是相貌之别，平日温言相近，让它自在来去，便好。",
+  "usage": {
+    "promptTokens": 833,
+    "completionTokens": 229,
+    "reasoningTokens": 0,
+    "totalTokens": 1062
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

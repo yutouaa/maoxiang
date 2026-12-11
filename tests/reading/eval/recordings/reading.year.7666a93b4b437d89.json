@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年流年干支为丙午，于黑豆为正财守位。正财之气主安稳，作息易有常度，衣食之间少见匮乏。宜顺着旧日习惯来，喂食、玩耍都照常例，不必骤然更换。\n\n流支与原盘年、月、日三支均无冲合刑害破，气机平顺。相处上多留几分从容，陪它按原有的节律起居便是。此为据五行生克推演。",
+  "usage": {
+    "promptTokens": 649,
+    "completionTokens": 102,
+    "reasoningTokens": 0,
+    "totalTokens": 751
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

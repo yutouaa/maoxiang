@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "小满通身黑白相间，背黑而腹白，四爪俱白，是寻常说的奶牛色。额下有一道横向纹路，端正分明，相猫者称作拦截纹。四蹄踏雪，黑白映衬，望去清爽利落。\n\n《猫苑》云：〔引:maoyuan-maose-080〕此条称许拦截纹，正合小满额下那道横纹，是可留意的一处相貌。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条记述黑白之毛，与小满背黑腹白的毛色相合。\n\n《猫苑》云：〔引:maoyuan-maose-073〕此条于黑白毛色只可作参照，小满身上白点尚不明显，不必尽以相合论。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条亦涉黑白，腹色白一项可作参照，未可全以相合论。\n\n相处之道，宜顺其毛色性情，多留意额纹与四蹄的清洁，抚弄时轻缓些，使它安适自在。",
+  "usage": {
+    "promptTokens": 901,
+    "completionTokens": 248,
+    "reasoningTokens": 0,
+    "totalTokens": 1149
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}
