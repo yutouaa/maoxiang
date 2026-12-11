@@ -6,6 +6,12 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 // CI 与本机直接用 `npx playwright install chromium` 装的那份。
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
+// WebKit（含 iPhone 机型）要另装浏览器：`npx playwright install webkit`，之后用 E2E_WEBKIT=1 打开。
+// CI 目前只装 Chromium，所以默认不含 WebKit 项目，避免没装就报错。
+const withWebkit = process.env.E2E_WEBKIT === "1";
+const chromiumLaunch = { executablePath, args: ["--no-sandbox"] };
+const mobileSpecs = /(mobile|a11y)\.spec\.ts/;
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -19,8 +25,29 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"], launchOptions: { executablePath, args: ["--no-sandbox"] } },
+      testIgnore: /(mobile|wechat|network)\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], launchOptions: chromiumLaunch },
     },
+    // 手机走查（T2-5）：小屏与大屏 Android 机型，Chromium 引擎
+    { name: "phone-small", testMatch: mobileSpecs, use: { ...devices["Galaxy S5"], launchOptions: chromiumLaunch } },
+    { name: "phone-large", testMatch: [mobileSpecs, /network\.spec\.ts/], use: { ...devices["Pixel 7"], launchOptions: chromiumLaunch } },
+    // 微信内置浏览器：同一台机型，UA 里带 MicroMessenger
+    {
+      name: "phone-wechat",
+      testMatch: /wechat\.spec\.ts/,
+      use: {
+        ...devices["Pixel 7"],
+        userAgent: `${devices["Pixel 7"].userAgent} MicroMessenger/8.0.49.2600(0x28003133) NetType/WIFI Language/zh_CN`,
+        launchOptions: chromiumLaunch,
+      },
+    },
+    ...(withWebkit
+      ? [
+          // iPhone SE（320 宽，最小的屏）与 iPhone 14 Pro Max，WebKit 引擎
+          { name: "webkit-phone-small", testMatch: mobileSpecs, use: { ...devices["iPhone SE"] } },
+          { name: "webkit-phone-large", testMatch: mobileSpecs, use: { ...devices["iPhone 14 Pro Max"] } },
+        ]
+      : []),
   ],
   webServer: {
     // 先 `npm run build`；e2e 跑的是生产构建，模型固定走 mock，不需要任何密钥

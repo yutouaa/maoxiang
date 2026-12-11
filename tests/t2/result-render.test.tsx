@@ -38,7 +38,8 @@ describe("盘面（三种生日模式各一）", () => {
       const plain = text(out);
       for (const k of ["year", "month", "day"] as const) {
         expect(plain).toContain(s.chart.pillars[k].nayin);
-        expect(out).toContain(`aria-label="${s.chart.pillars[k].ganzhi}"`);
+        // 竖排的干支给读屏念完整的一个词（sr-only），视觉上的竖排版本对读屏隐藏
+        expect(out).toContain(`<span class="sr-only">${s.chart.pillars[k].ganzhi}</span>`);
       }
       expect(plain).toContain("时柱");
       expect(plain).toContain("出生时刻无从查考，不排时柱");
@@ -104,8 +105,8 @@ describe("解读", () => {
     expect(out.match(/data-basis="/g)).toHaveLength(blocks.length);
     const classic = blocks.filter((b) => b.basis === "classic").length;
     const derived = blocks.length - classic;
-    expect(out.match(/古籍：这一段引用了古籍条文/g)).toHaveLength(classic);
-    expect(out.match(/推演：这一段据盘面五行生克推演/g)).toHaveLength(derived);
+    expect(out.match(/>：这一段引用了古籍条文/g)).toHaveLength(classic);
+    expect(out.match(/>：这一段据盘面五行生克推演/g)).toHaveLength(derived);
     expect(out).toContain("AI 措辞，条文由代码引入");
     expect(out).toMatchSnapshot();
   });

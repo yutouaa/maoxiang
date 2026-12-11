@@ -225,7 +225,7 @@ test.describe("结果页：解读", () => {
 });
 
 test.describe("结果页：分享位与分享预览", () => {
-  test("解读完成前没有分享位，完成后出现分享面板，卡片取自服务端接口（没有照片时是剪影版）", async ({ page, baseURL }) => {
+  test("解读完成前没有分享位，完成后出现分享面板，卡片取自服务端接口（没有照片时是剪影版）", async ({ page }) => {
     await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }) });
     const cardRequests: string[] = [];
     page.on("request", (r) => {

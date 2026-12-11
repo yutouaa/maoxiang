@@ -61,10 +61,12 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
             <td />
             {COLUMNS.map((k) => (
               <td key={k} className="border-t border-(--color-line) py-3">
-                <span className="font-kai block text-4xl leading-[1.15] text-paper" aria-label={pillars[k].ganzhi}>
-                  <span aria-hidden="true">{pillars[k].stem}</span>
+                {/* 竖排的天干地支，读屏念完整的干支；aria-label 不能挂在无角色的 span 上，所以用 sr-only 文字 */}
+                <span className="sr-only">{pillars[k].ganzhi}</span>
+                <span className="font-kai block text-4xl leading-[1.15] text-paper" aria-hidden="true">
+                  {pillars[k].stem}
                   <br />
-                  <span aria-hidden="true">{pillars[k].branch}</span>
+                  {pillars[k].branch}
                 </span>
               </td>
             ))}

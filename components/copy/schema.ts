@@ -106,6 +106,7 @@ export const copySchema = z.object({
     share: shareLabels,
     loading: text,
     notFound: z.object({ title: text, body: text, back: text }),
+    loadFailedTitle: text,
     loadFailed: text,
     retry: text,
     chart: z.object({

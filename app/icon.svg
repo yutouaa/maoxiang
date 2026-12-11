@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="毛相">
+  <!-- 朱砂印：红底、浅色内框、「相」字（木 + 目）用笔画画出来，不依赖任何字体 -->
+  <rect width="64" height="64" rx="6" fill="#b3372b"/>
+  <rect x="4.5" y="4.5" width="55" height="55" rx="3" fill="none" stroke="#f4ead7" stroke-width="1.6" opacity="0.75"/>
+  <g fill="none" stroke="#f4ead7" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 木 -->
+    <path d="M13 27h19"/>
+    <path d="M22.5 16v32"/>
+    <path d="M22.5 29c-1.5 6-5 11-9.5 15"/>
+    <path d="M22.5 29c2 5 5.5 10 10 14"/>
+    <!-- 目 -->
+    <rect x="38" y="17" width="13" height="29" rx="1"/>
+    <path d="M38 25.5h13M38 34.5h13"/>
+  </g>
+</svg>

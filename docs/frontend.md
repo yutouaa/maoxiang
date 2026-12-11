@@ -60,6 +60,63 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 结果页的 `generateMetadata` 用 `buildShareMetadata`：OG 图指向 `/api/{species}/card/{id}.og.png`（剪影卡），带 noindex，标题与描述用 `copy.json` 的 `result.meta`。服务端这里不读记录，所以标题里没有猫名，也不带任何输入。
 
+## 手机走查与可访问性（T2-5）
+
+用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、结果页的 7 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
+
+| Playwright 项目 | 设备 | 引擎 | 跑什么 | 默认 |
+|---|---|---|---|---|
+| `chromium` | 桌面 Chrome | Chromium | 其余全部用例，外加 `a11y` | 是 |
+| `phone-small` | Galaxy S5（360×640） | Chromium | `mobile`、`a11y` | 是 |
+| `phone-large` | Pixel 7（412×839） | Chromium | `mobile`、`a11y`、`network` | 是 |
+| `phone-wechat` | Pixel 7，UA 末尾带 `MicroMessenger/8.0.49` | Chromium | `wechat` | 是 |
+| `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y` | 否，`E2E_WEBKIT=1` |
+| `webkit-phone-large` | iPhone 14 Pro Max（430×740） | WebKit | `mobile`、`a11y` | 否，`E2E_WEBKIT=1` |
+
+WebKit 要另装：`npx playwright install webkit`（Linux 上再 `npx playwright install-deps webkit`）。CI 目前只装 Chromium，所以 WebKit 项目默认不进配置，免得没装就报错；本机或容器里这样跑：
+
+```
+npm run build
+E2E_WEBKIT=1 PLAYWRIGHT_CHROMIUM_EXECUTABLE=… npx playwright test --project=webkit-phone-small --project=webkit-phone-large
+```
+
+**走查清单（每页每状态都要过，对应 `mobile.spec.ts`）**
+
+1. 不横向溢出：没有任何元素的右缘超出屏宽，页面也不出现横向滚动条（自己能滚动的容器除外）。
+2. 允许缩放：`viewport` 里没有 `maximum-scale` 与 `user-scalable=no`。
+3. 触控目标：按钮、下拉框、单选与复选的标签、`summary`、独立成块的链接高度 ≥ 44 px；夹在整段文字里的行内链接按 WCAG 豁免。
+4. `<html lang="zh-CN">`，每页有且只有一个 `<h1>`。
+5. 主线走得通：输入页起盘、结果页、生成解读、分享面板；分享卡不撑出屏宽；选照片后预览不超屏宽。
+6. 空态与错误态都是中文：未知路径与未登记的物种是 `app/not-found.tsx`（带回首页），记录不存在、取记录失败、渲染出错（`app/error.tsx`）都有说明和出路。
+7. 首页与输入页有标题、描述、`og:*`；主题色 meta 存在；外域请求为 0。
+
+**axe（`a11y.spec.ts`）**：`@axe-core/playwright`，规则集 `wcag2a / wcag2aa / wcag21a / wcag21aa / best-practice`（含颜色对比度 AA），对每页每状态以及「展开引文后」「确认删除后」「输入页错误摘要出现后」扫描，**严重项与其余项都要求为零**。另有键盘用例（只在 Chromium 跑，WebKit 默认不把链接与按钮放进 Tab 序列）：跳转链接是第一站，每一站焦点可见，回车触发「跳到正文」「生成解读」「展开引文」。
+
+**微信（`wechat.spec.ts`）**：UA 带 `MicroMessenger` 时分享面板显示「在微信里请长按图片保存。」，卡片是真 `<img>`；普通 UA 没有这句话。真机里微信 WebView 的行为不在本期范围。
+
+**弱网（`network.spec.ts`，仅 Chromium）**：CDP 限速到 Chrome 的 Fast 3G（1.6 Mbps / 750 Kbps / 562.5 ms）。输入页 15 秒内可用；结果页加载态（`aria-busy`）→ 盘面；解读慢慢到时一直显示「推演中」。另外用 `route.abort("internetdisconnected")` 模拟断网：起盘、取记录、解读三处都给「网络不通」与重试，网络回来后能继续，已填内容不丢。
+
+**Lighthouse（容器里的趋势参考，不进 CI）**：`lighthouse@12` 装在仓库外的临时目录，对 `next start`（`MODEL_MODE=mock`）的生产构建跑移动端预设（Moto G Power，模拟 Slow 4G）。
+
+```
+CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
+  --chrome-flags="--headless=new --no-sandbox" --only-categories=performance,accessibility,best-practices,seo
+```
+
+2026-12-11 的一次结果（验收线：性能 ≥ 80）：
+
+| 页面 | 性能 | 无障碍 | 最佳实践 | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| `/` | 96 | 100 | 100 | 100 | 2.2 s | 190 ms | 0 |
+| `/cat` | 95 | 100 | 96 | 100 | 2.5 s | 170 ms | 0 |
+| `/cat/about` | 98 | 100 | 100 | 100 | 2.2 s | 100 ms | 0 |
+| `/cat/legal` | 99 | 100 | 100 | 100 | 2.0 s | 70 ms | 0 |
+| `/cat/r/<id>` | 93 | 100 | 96 | 60 | 2.7 s | 210 ms | 0 |
+
+结果页 SEO 60 是有意的：分享链接带 `noindex`，不让搜索引擎收录某户人家的猫。
+
+**这一轮走查修掉的问题**：① 所有页面没有站点图标，浏览器请求 `/favicon.ico` 得 404，控制台报错，补了 `app/icon.svg`（朱砂印「相」，笔画画成，不依赖字体）；② 结果页加载态很矮，记录到了之后页脚被推下去，算一次 0.166 的布局偏移，加载态改为撑满一屏，CLS 回到 0；③ 页头链接的 `aria-label`（「毛相，回到首页」）与可见文字不一致，违反 WCAG 2.5.3，去掉，名字就取可见文字「毛相」；④ 盘面里竖排干支用 `aria-label` 挂在无角色的 `span` 上，是被禁止的写法，改为 `sr-only` 文字加视觉竖排（`aria-hidden`）；⑤ 「古籍」「推演」依据标签同样用了 `aria-label`，改为 `sr-only` 补充说明；⑥ 没有中文的 404 与错误页（用的是 Next 默认英文页），补了 `app/not-found.tsx`、`app/error.tsx`；⑦ 取记录失败的状态没有 `<h1>`，补了标题（`result.loadFailedTitle`）。
+
 ## 测试
 
 ```
