@@ -10,5 +10,6 @@
 | [card-template.md](card-template.md) | 分享卡模板：尺寸、版式、剪影、溢出检测、版本号 | T6 |
 | [card-route.md](card-route.md) | 出图路由、OG 图、缓存与限流、分享页 meta | T6 |
 | [card-compose.md](card-compose.md) | 浏览器端照片合成、分享面板的挂载方式、e2e 测法 | T6 |
+| [run-local.md](run-local.md) | 在 Windows 或 Linux 上本地运行：dev:mock、接真模型、常用命令、常见问题 | T6 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。

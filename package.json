@@ -10,6 +10,7 @@
   "scripts": {
     "predev": "npm run fonts:ensure",
     "dev": "next dev",
+    "dev:mock": "node scripts/dev-mock.mjs",
     "prebuild": "npm run fonts:ensure",
     "build": "next build",
     "start": "next start",
@@ -23,6 +24,9 @@
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
     "check:external": "node scripts/check-external-urls.mjs",
+    "check:env": "node scripts/check-env-example.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "docs:screenshots": "node scripts/screenshots.mjs",
     "check:species": "node scripts/check-species-literals.mjs",
     "check:species-isolation": "node scripts/check-species-isolation.mjs",
     "fixtures:build": "tsx scripts/build-fixtures.ts",
