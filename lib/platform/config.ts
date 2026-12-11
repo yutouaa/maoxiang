@@ -190,7 +190,7 @@ export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
   const problems: string[] = [];
   const config: PlatformConfig = {
     databasePath: str(env.DATABASE_PATH) ?? ".data/maoxiang.db",
-    retentionDays: intVar(env, "RETENTION_DAYS", 30, problems, 1, 365),
+    retentionDays: intVar(env, "RETENTION_DAYS", 180, problems, 1, 365),
     dailyLimits: {
       create: intVar(env, "RATE_DAILY_CREATE", 30, problems, 0, 100_000),
       photo: intVar(env, "RATE_DAILY_PHOTO", 30, problems, 0, 100_000),

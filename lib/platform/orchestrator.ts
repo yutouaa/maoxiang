@@ -67,7 +67,7 @@ export interface OrchestratorDeps {
   log?: Logger;
   guard?: RequestGuard;
   budget?: BudgetBreaker;
-  /** 结果保留天数，默认 30。 */
+  /** 结果保留天数，默认 180。 */
   retentionDays?: number;
   /** 同一条记录的解读锁多久后视为陈旧（进程崩溃或连接悬挂），默认 3 分钟。 */
   generationLockMs?: number;
@@ -103,7 +103,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   const log = deps.log ?? nullLogger;
   const guard = deps.guard ?? openGuard;
   const budget = deps.budget ?? openBudget;
-  const retentionMs = (deps.retentionDays ?? 30) * 24 * 3600 * 1000;
+  const retentionMs = (deps.retentionDays ?? 180) * 24 * 3600 * 1000;
   const lockMs = deps.generationLockMs ?? 3 * 60 * 1000;
   const newId = deps.newId ?? (() => nanoid(21));
   const newToken = deps.newToken ?? (() => nanoid(32));

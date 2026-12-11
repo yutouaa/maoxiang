@@ -7,7 +7,7 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
 // WebKit（含 iPhone 机型）要另装浏览器：`npx playwright install webkit`，之后用 E2E_WEBKIT=1 打开。
-// CI 目前只装 Chromium，所以默认不含 WebKit 项目，避免没装就报错。
+// 默认不含 WebKit 项目，避免没装就报错；CI 里由单独的 e2e-webkit 作业（Linux）安装并打开。
 const withWebkit = process.env.E2E_WEBKIT === "1";
 const chromiumLaunch = { executablePath, args: ["--no-sandbox"] };
 const mobileSpecs = /(mobile|a11y)\.spec\.ts/;
