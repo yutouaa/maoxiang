@@ -1,0 +1,102 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { todayInShanghai } from "@/lib/contracts";
+
+/**
+ * 落库用 Node 内置的 node:sqlite（无原生依赖，Windows 上不需要编译工具；Node 22.13 起无需开关）。
+ *
+ * 表里只有：结果记录（盘面、特征、古籍命中、解读、删除令牌哈希）、每日请求计数、每日模型用量。
+ * 没有生日、没有照片、没有 IP 原文——表结构由测试扫描，出现 photo、image、birth 之类的列名会失败。
+ */
+
+export interface Migration {
+  version: number;
+  description: string;
+  sql: string;
+}
+
+export const MIGRATIONS: Migration[] = [
+  {
+    version: 1,
+    description: "结果记录",
+    sql: `
+      CREATE TABLE readings (
+        id TEXT PRIMARY KEY,
+        species TEXT NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('draft', 'ready')),
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        input_json TEXT NOT NULL,
+        chart_json TEXT NOT NULL,
+        features_json TEXT,
+        lore_json TEXT,
+        reading_json TEXT,
+        delete_token_hash TEXT NOT NULL
+      );
+      CREATE INDEX readings_expires_at ON readings (expires_at);
+    `,
+  },
+  {
+    version: 2,
+    description: "每日请求计数与模型用量",
+    sql: `
+      CREATE TABLE rate_counters (
+        day TEXT NOT NULL,
+        client TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY (day, client, kind)
+      );
+      CREATE TABLE usage_daily (
+        day TEXT PRIMARY KEY,
+        tokens INTEGER NOT NULL,
+        calls INTEGER NOT NULL
+      );
+    `,
+  },
+];
+
+/** 打开数据库并应用迁移。迁移可重复执行：已应用的版本跳过。 */
+export function openDatabase(file: string, migrations: Migration[] = MIGRATIONS): DatabaseSync {
+  if (file !== ":memory:") mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
+  const db = new DatabaseSync(file);
+  // 删除时把页内容抹零：用户删除结果后不在文件里留残片
+  db.exec("PRAGMA secure_delete = ON; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
+  if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
+  migrate(db, migrations);
+  return db;
+}
+
+export function migrate(db: DatabaseSync, migrations: Migration[] = MIGRATIONS): number[] {
+  db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)");
+  const done = new Set((db.prepare("SELECT version FROM schema_migrations").all() as { version: number }[]).map((r) => r.version));
+  const applied: number[] = [];
+  for (const m of [...migrations].sort((a, b) => a.version - b.version)) {
+    if (done.has(m.version)) continue;
+    db.exec("BEGIN");
+    try {
+      db.exec(m.sql);
+      db.prepare("INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)").run(m.version, new Date().toISOString());
+      db.exec("COMMIT");
+      applied.push(m.version);
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw new Error(`数据库迁移 ${m.version}（${m.description}）失败：${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return applied;
+}
+
+/** Asia/Shanghai 的日历日，格式 YYYY-MM-DD；限流与预算都按它分日。 */
+export function dayKey(now: Date): string {
+  const d = todayInShanghai(now);
+  return `${d.year}-${String(d.month).padStart(2, "0")}-${String(d.day).padStart(2, "0")}`;
+}
+
+/** 距离下一个上海零点还有多少秒（限流的 Retry-After 用）。 */
+export function secondsUntilNextDay(now: Date): number {
+  const shifted = now.getTime() + 8 * 3600 * 1000;
+  const dayMs = 24 * 3600 * 1000;
+  return Math.max(1, Math.ceil((dayMs - (shifted % dayMs)) / 1000));
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "engine": {
+    "name": "tyme4ts",
+    "version": "1.5.6"
+  },
+  "mode": "adoption",
+  "pillars": {
+    "year": {
+      "ganzhi": "癸卯",
+      "stem": "癸",
+      "branch": "卯",
+      "stemElement": "水",
+      "branchElement": "木",
+      "tenGod": "正财",
+      "nayin": "金箔金",
+      "source": "adoption",
+      "confidence": "low",
+      "note": "当天立春交节（16:27），无出生时刻，按正午起算；交节前年柱癸卯，交节后甲辰。"
+    },
+    "month": {
+      "ganzhi": "乙丑",
+      "stem": "乙",
+      "branch": "丑",
+      "stemElement": "木",
+      "branchElement": "土",
+      "tenGod": "正官",
+      "nayin": "海中金",
+      "source": "adoption",
+      "confidence": "low",
+      "note": "当天立春交节（16:27），无出生时刻，按正午起算；交节前月柱乙丑，交节后丙寅。"
+    },
+    "day": {
+      "ganzhi": "戊戌",
+      "stem": "戊",
+      "branch": "戌",
+      "stemElement": "土",
+      "branchElement": "土",
+      "tenGod": null,
+      "nayin": "平地木",
+      "source": "adoption",
+      "confidence": "medium"
+    },
+    "hour": null
+  },
+  "dayMaster": {
+    "stem": "戊",
+    "element": "土",
+    "yinYang": "yang",
+    "seasonState": "旺"
+  },
+  "elements": {
+    "木": 2,
+    "火": 0,
+    "土": 3,
+    "金": 0,
+    "水": 1
+  },
+  "boundary": {
+    "jieDay": true,
+    "term": "立春",
+    "termTime": "2024-02-04T16:27:07+08:00",
+    "assumption": "noon"
+  },
+  "flow": {
+    "asOf": "2026-12-10",
+    "year": {
+      "ganzhi": "丙午",
+      "tenGod": "偏印",
+      "relations": [
+        {
+          "type": "破",
+          "with": "year"
+        },
+        {
+          "type": "害",
+          "with": "month"
+        }
+      ],
+      "from": "2026-02-04",
+      "to": "2027-02-04"
+    },
+    "month": {
+      "ganzhi": "庚子",
+      "tenGod": "食神",
+      "relations": [
+        {
+          "type": "刑",
+          "with": "year"
+        },
+        {
+          "type": "合",
+          "with": "month"
+        }
+      ],
+      "from": "2026-12-07",
+      "to": "2027-01-05"
+    }
+  },
+  "masked": [
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
+  ],
+  "warnings": [
+    "未知出生日期：三柱均按到家日起盘（到家日盘），不是出生盘。",
+    "到家日是交节日（立春 16:27）：无出生时刻，按正午起算，年柱和月柱可能与实际不同。"
+  ]
+}

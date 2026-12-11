@@ -1,0 +1,203 @@
+{
+ "when": "2026-12-10T10:34:13.828Z",
+ "options": {
+  "models": [
+   "deepseek-flash",
+   "deepseek-flash-economy"
+  ],
+  "tasks": [
+   "extract"
+  ],
+  "jsonMode": "object",
+  "reasoning": "none",
+  "maxTokens": 1500,
+  "repeats": 5,
+  "limit": 40,
+  "roles": [
+   "A"
+  ]
+ },
+ "models": {
+  "deepseek-flash": {
+   "calls": 200,
+   "okRate": "100%",
+   "validRate": "100%",
+   "errors": {},
+   "fencedRate": "0%",
+   "extraKeyRate": "0%",
+   "latencyMs": {
+    "p50": 2489,
+    "p95": 3726,
+    "max": 5213
+   },
+   "tokens": {
+    "promptMean": 1133,
+    "completionMean": 36,
+    "reasoningMean": 0
+   },
+   "extract": {
+    "毛色": {
+     "selfConsistency": 0.98,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "虎斑": 60,
+      "纯黄": 23,
+      "黄白": 15,
+      "重点色": 25,
+      "其他": 24,
+      "黑白": 34,
+      "黄黑白三色": 4,
+      "纯黑": 10,
+      "纯白": 5
+     }
+    },
+    "眼色": {
+     "selfConsistency": 0.975,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "绿": 74,
+      "金黄": 52,
+      "蓝": 30,
+      "不可判断": 40,
+      "一黄一白": 4
+     }
+    },
+    "头面形": {
+     "selfConsistency": 0.975,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "圆": 170,
+      "长": 12,
+      "不可判断": 18
+     }
+    },
+    "尾": {
+     "selfConsistency": 0.99,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "不可见": 163,
+      "长": 32,
+      "短": 5
+     }
+    },
+    "额纹": {
+     "selfConsistency": 0.97,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "有纹": 107,
+      "无": 70,
+      "不可判断": 23
+     }
+    },
+    "四蹄色": {
+     "selfConsistency": 0.95,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "不可见": 111,
+      "白": 30,
+      "非白": 59
+     }
+    }
+   },
+   "extractAgreementWithLabels": "清单里还没有参照标签，只能报自一致率与分布"
+  },
+  "deepseek-flash-economy": {
+   "calls": 200,
+   "okRate": "100%",
+   "validRate": "100%",
+   "errors": {},
+   "fencedRate": "0%",
+   "extraKeyRate": "0%",
+   "latencyMs": {
+    "p50": 2469,
+    "p95": 5175,
+    "max": 10456
+   },
+   "tokens": {
+    "promptMean": 1135,
+    "completionMean": 35,
+    "reasoningMean": 0
+   },
+   "extract": {
+    "毛色": {
+     "selfConsistency": 1,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "虎斑": 60,
+      "纯黄": 20,
+      "黄白": 15,
+      "重点色": 25,
+      "其他": 25,
+      "黑白": 35,
+      "黄黑白三色": 5,
+      "纯黑": 10,
+      "纯白": 5
+     }
+    },
+    "眼色": {
+     "selfConsistency": 0.995,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "绿": 70,
+      "金黄": 54,
+      "蓝": 30,
+      "不可判断": 40,
+      "一黄一白": 5,
+      "其他": 1
+     }
+    },
+    "头面形": {
+     "selfConsistency": 0.955,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "圆": 154,
+      "长": 23,
+      "不可判断": 23
+     }
+    },
+    "尾": {
+     "selfConsistency": 0.99,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "不可见": 162,
+      "长": 33,
+      "短": 5
+     }
+    },
+    "额纹": {
+     "selfConsistency": 0.96,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "有纹": 114,
+      "无": 62,
+      "不可判断": 24
+     }
+    },
+    "四蹄色": {
+     "selfConsistency": 0.935,
+     "nImagesWithRepeats": 40,
+     "distribution": {
+      "不可见": 100,
+      "白": 32,
+      "非白": 68
+     }
+    }
+   },
+   "extractAgreementWithLabels": "清单里还没有参照标签，只能报自一致率与分布"
+  }
+ },
+ "crossModelAgreement": {
+  "models": [
+   "deepseek-flash",
+   "deepseek-flash-economy"
+  ],
+  "perFeature": {
+   "毛色": "100%（n=40）",
+   "眼色": "98%（n=40）",
+   "头面形": "88%（n=40）",
+   "尾": "98%（n=40）",
+   "额纹": "93%（n=40）",
+   "四蹄色": "88%（n=40）"
+  }
+ }
+}

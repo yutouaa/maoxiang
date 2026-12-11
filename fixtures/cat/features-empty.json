@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "status": "manual",
+  "quality": null,
+  "features": [],
+  "model": {
+    "provider": "none",
+    "name": "none",
+    "promptVersion": "-"
+  }
+}

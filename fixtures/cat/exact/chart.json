@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "engine": {
+    "name": "tyme4ts",
+    "version": "1.5.6"
+  },
+  "mode": "exact",
+  "pillars": {
+    "year": {
+      "ganzhi": "辛丑",
+      "stem": "辛",
+      "branch": "丑",
+      "stemElement": "金",
+      "branchElement": "土",
+      "tenGod": "正官",
+      "nayin": "壁上土",
+      "source": "birth",
+      "confidence": "high"
+    },
+    "month": {
+      "ganzhi": "甲午",
+      "stem": "甲",
+      "branch": "午",
+      "stemElement": "木",
+      "branchElement": "火",
+      "tenGod": "比肩",
+      "nayin": "沙中金",
+      "source": "birth",
+      "confidence": "high"
+    },
+    "day": {
+      "ganzhi": "甲午",
+      "stem": "甲",
+      "branch": "午",
+      "stemElement": "木",
+      "branchElement": "火",
+      "tenGod": null,
+      "nayin": "沙中金",
+      "source": "birth",
+      "confidence": "high"
+    },
+    "hour": null
+  },
+  "dayMaster": {
+    "stem": "甲",
+    "element": "木",
+    "yinYang": "yang",
+    "seasonState": "休"
+  },
+  "elements": {
+    "木": 2,
+    "火": 2,
+    "土": 1,
+    "金": 1,
+    "水": 0
+  },
+  "boundary": {
+    "jieDay": false,
+    "assumption": "noon"
+  },
+  "flow": {
+    "asOf": "2026-12-10",
+    "year": {
+      "ganzhi": "丙午",
+      "tenGod": "食神",
+      "relations": [
+        {
+          "type": "害",
+          "with": "year"
+        },
+        {
+          "type": "刑",
+          "with": "month"
+        },
+        {
+          "type": "刑",
+          "with": "day"
+        }
+      ],
+      "from": "2026-02-04",
+      "to": "2027-02-04"
+    },
+    "month": {
+      "ganzhi": "庚子",
+      "tenGod": "七杀",
+      "relations": [
+        {
+          "type": "合",
+          "with": "year"
+        },
+        {
+          "type": "冲",
+          "with": "month"
+        },
+        {
+          "type": "冲",
+          "with": "day"
+        }
+      ],
+      "from": "2026-12-07",
+      "to": "2027-01-05"
+    }
+  },
+  "masked": [
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
+  ],
+  "warnings": []
+}

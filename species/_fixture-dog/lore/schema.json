@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "狗桩条目（宽松版，只为让流水线跑通）",
+  "type": "object",
+  "required": ["id", "book", "juan", "men", "scope", "para_id", "char_start", "char_end", "quote", "source_layer", "conditions", "polarity", "flags"],
+  "properties": {
+    "id": { "type": "string" },
+    "book": { "type": "string" },
+    "juan": { "type": "string" },
+    "men": { "type": "string" },
+    "scope": { "type": "string" },
+    "para_id": { "type": "integer" },
+    "char_start": { "type": "integer" },
+    "char_end": { "type": "integer" },
+    "entry_name": { "type": ["string", "null"] },
+    "quote": { "type": "string" },
+    "judgment_quote": { "type": ["string", "null"] },
+    "source_layer": { "type": "string" },
+    "source_marker": { "type": ["string", "null"] },
+    "attributed_to": { "type": ["string", "null"] },
+    "cited_book": { "type": ["string", "null"] },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["feature", "value"],
+        "properties": {
+          "feature": { "type": "string" },
+          "value": { "type": "string" },
+          "photo_observable": { "enum": ["是", "部分", "否"] }
+        }
+      }
+    },
+    "polarity": { "enum": ["褒", "贬", "中性", "无法判定"] },
+    "related_ids": { "type": "array", "items": { "type": "string" } },
+    "kanxiang_paraphrase": { "type": ["object", "null"] },
+    "flags": { "type": "array", "items": { "type": "string" } },
+    "site_hidden": { "enum": [true, false] }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "generatedBy": "llm",
+  "degradedReason": null,
+  "sections": [
+    {
+      "key": "overview",
+      "title": "命格总评",
+      "blocks": [
+        {
+          "text": "小满日主戊土，生于丑月，日主当令而旺；五行以木、土为多。此为据五行生克的推演，聊供一哂。",
+          "basis": "derived",
+          "citeIds": []
+        }
+      ]
+    },
+    {
+      "key": "face",
+      "title": "面相与毛色",
+      "blocks": [
+        {
+          "text": "观其毛色，猫乘云：「身黑而腹白者，名“乌云罩雪”」。",
+          "basis": "classic",
+          "citeIds": [
+            "maocheng-minghao-002"
+          ]
+        },
+        {
+          "text": "又有说法：「黑者，暗中逆循其毛，即若火星」。",
+          "basis": "classic",
+          "citeIds": [
+            "maocheng-xingti-022"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "year",
+      "title": "今年",
+      "blocks": [
+        {
+          "text": "今岁丙午年，对日主为偏印，宜守常、勤梳洗、少迁移。以上据五行生克推演，不作定论。",
+          "basis": "derived",
+          "citeIds": []
+        }
+      ]
+    },
+    {
+      "key": "month",
+      "title": "本月",
+      "blocks": [
+        {
+          "text": "本月庚子月（2026-12-07 至 2027-01-05），对日主为食神，起居宜规律，天寒添暖窝。据五行生克推演。",
+          "basis": "derived",
+          "citeIds": []
+        }
+      ]
+    }
+  ],
+  "citations": [
+    {
+      "id": "maocheng-minghao-002",
+      "quote": "身黑而腹白者，名“乌云罩雪”",
+      "book": "猫乘",
+      "layer": "引书",
+      "marker": "《在园杂志》："
+    },
+    {
+      "id": "maocheng-xingti-022",
+      "quote": "黑者，暗中逆循其毛，即若火星",
+      "book": "猫乘",
+      "layer": "引书",
+      "marker": "《酉阳杂俎》："
+    }
+  ],
+  "critic": {
+    "passed": true,
+    "retried": false,
+    "violations": []
+  },
+  "model": {
+    "provider": "fixture",
+    "name": "fixture-text",
+    "promptVersion": "fixture-v1"
+  }
+}

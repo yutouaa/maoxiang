@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "engine": {
+    "name": "tyme4ts",
+    "version": "1.5.6"
+  },
+  "mode": "year_month",
+  "pillars": {
+    "year": {
+      "ganzhi": "癸卯",
+      "stem": "癸",
+      "branch": "卯",
+      "stemElement": "水",
+      "branchElement": "木",
+      "tenGod": "正财",
+      "nayin": "金箔金",
+      "source": "birth",
+      "confidence": "high"
+    },
+    "month": {
+      "ganzhi": "乙卯",
+      "stem": "乙",
+      "branch": "卯",
+      "stemElement": "木",
+      "branchElement": "木",
+      "tenGod": "正官",
+      "nayin": "大溪水",
+      "source": "birth",
+      "confidence": "medium",
+      "note": "只知年月，按当月15日起算；当月惊蛰在6日 04:36交节，交节前月柱甲寅，交节后乙卯。"
+    },
+    "day": {
+      "ganzhi": "戊寅",
+      "stem": "戊",
+      "branch": "寅",
+      "stemElement": "土",
+      "branchElement": "木",
+      "tenGod": null,
+      "nayin": "城头土",
+      "source": "substitute",
+      "confidence": "low",
+      "note": "只知年月，日柱用到家日代用，仅供参考。"
+    },
+    "hour": null
+  },
+  "dayMaster": {
+    "stem": "戊",
+    "element": "土",
+    "yinYang": "yang",
+    "seasonState": "死"
+  },
+  "elements": {
+    "木": 4,
+    "火": 0,
+    "土": 1,
+    "金": 0,
+    "水": 1
+  },
+  "boundary": {
+    "jieDay": false,
+    "term": "惊蛰",
+    "termTime": "2023-03-06T04:36:14+08:00",
+    "assumption": "noon"
+  },
+  "flow": {
+    "asOf": "2026-12-10",
+    "year": {
+      "ganzhi": "丙午",
+      "tenGod": "偏印",
+      "relations": [
+        {
+          "type": "破",
+          "with": "year"
+        },
+        {
+          "type": "破",
+          "with": "month"
+        }
+      ],
+      "from": "2026-02-04",
+      "to": "2027-02-04"
+    },
+    "month": {
+      "ganzhi": "庚子",
+      "tenGod": "食神",
+      "relations": [
+        {
+          "type": "刑",
+          "with": "year"
+        },
+        {
+          "type": "刑",
+          "with": "month"
+        }
+      ],
+      "from": "2026-12-07",
+      "to": "2027-01-05"
+    }
+  },
+  "masked": [
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
+  ],
+  "warnings": [
+    "只知出生年月：日柱用到家日代用，月柱按当月15日起算。",
+    "当月惊蛰交节在6日，出生在此之前的话，月柱会不同。"
+  ]
+}

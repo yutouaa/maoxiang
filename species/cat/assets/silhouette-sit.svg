@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440">
+  <defs>
+    <clipPath id="shape">
+      <path d="M122 40 L160 92 Q200 80 240 92 L278 40 Q294 100 286 150 Q278 208 200 212 Q122 208 114 150 Q106 100 122 40 Z"/>
+      <path d="M152 196 C104 250 82 326 90 392 L90 410 Q200 432 310 410 L310 392 C318 326 296 250 248 196 Z"/>
+      <path d="M300 406 C376 404 394 330 362 282 C352 264 336 270 344 286 C360 316 352 372 296 384 Z"/>
+    </clipPath>
+  </defs>
+  <g fill="{{fill}}">
+    <path d="M122 40 L160 92 Q200 80 240 92 L278 40 Q294 100 286 150 Q278 208 200 212 Q122 208 114 150 Q106 100 122 40 Z"/>
+    <path d="M152 196 C104 250 82 326 90 392 L90 410 Q200 432 310 410 L310 392 C318 326 296 250 248 196 Z"/>
+  </g>
+  <path d="M298 400 C374 402 396 330 364 284 C354 266 338 272 346 288" fill="none" stroke="{{fill}}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <g clip-path="url(#shape)">
+    <g opacity="{{stripes}}" stroke="#00000055" stroke-width="9" stroke-linecap="round" fill="none">
+      <path d="M200 84 V112"/><path d="M178 90 L184 112"/><path d="M222 90 L216 112"/>
+      <path d="M96 270 H130"/><path d="M92 305 H128"/><path d="M96 340 H130"/>
+      <path d="M304 270 H270"/><path d="M308 305 H272"/><path d="M304 340 H270"/>
+    </g>
+    <g opacity="{{patches}}">
+      <circle cx="150" cy="70" r="46" fill="{{patch1}}"/>
+      <circle cx="270" cy="110" r="34" fill="{{patch2}}"/>
+      <ellipse cx="130" cy="330" rx="60" ry="46" fill="{{patch2}}"/>
+      <ellipse cx="280" cy="300" rx="50" ry="40" fill="{{patch1}}"/>
+    </g>
+  </g>
+  <g fill="{{accent}}">
+    <path d="M150 132 Q166 118 180 134 Q166 146 150 132Z"/>
+    <path d="M250 132 Q234 118 220 134 Q234 146 250 132Z"/>
+    <path d="M194 160 L206 160 L200 168Z"/>
+  </g>
+</svg>

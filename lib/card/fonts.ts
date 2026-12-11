@@ -1,0 +1,62 @@
+// 服务端出图用的字体。字体文件由 scripts/fonts 在构建期生成（npm run fonts:ensure，predev/prebuild/pretest 会自动跑）。
+import { promises as fs } from 'node:fs'
+import path from 'node:path'
+
+/** satori 的字体族名。Kai 是标题字体，Song 是正文字体；标题里缺的字（如「繵」）回退到 Song。 */
+export const FONT_FAMILY_TITLE = 'Kai, Song'
+export const FONT_FAMILY_BODY = 'Song'
+
+export interface SatoriFont {
+  name: string
+  data: Buffer
+  weight: 400
+  style: 'normal'
+}
+
+export interface CardFonts {
+  satoriFonts: SatoriFont[]
+  /** 标题字体能渲染的字符（含回退到正文字体的字符），用来过滤宠物名 */
+  renderable: Set<string>
+}
+
+const FILES = {
+  body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song' },
+  title: { ttf: 'LXGWWenKaiTC-Regular.ttf', glyphs: 'LXGWWenKaiTC-Regular.glyphs.txt', name: 'Kai' },
+} as const
+
+let cache: Promise<CardFonts> | null = null
+
+export function fontDir(): string {
+  return process.env.CARD_FONT_DIR ?? path.join(process.cwd(), 'lib', 'card', 'fonts')
+}
+
+async function readFont(dir: string, spec: (typeof FILES)[keyof typeof FILES]): Promise<{ font: SatoriFont; glyphs: string }> {
+  try {
+    const [data, glyphs] = await Promise.all([fs.readFile(path.join(dir, spec.ttf)), fs.readFile(path.join(dir, spec.glyphs), 'utf8')])
+    return { font: { name: spec.name, data, weight: 400, style: 'normal' }, glyphs }
+  } catch (e) {
+    throw new Error(`找不到分享卡字体（${spec.ttf}）。请先运行 npm run fonts:build。原因：${(e as Error).message}`)
+  }
+}
+
+/** 读一次后缓存在进程里，不会每次出图都读盘。 */
+export function loadCardFonts(): Promise<CardFonts> {
+  if (!cache) {
+    const dir = fontDir()
+    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title)])
+      .then(([body, title]) => ({
+        // 标题字体放前面：satori 同一字符优先取靠前的字体
+        satoriFonts: [title.font, body.font],
+        renderable: new Set([...body.glyphs, ...title.glyphs]),
+      }))
+      .catch((e) => {
+        cache = null // 失败不缓存，补好字体后下次请求就能恢复
+        throw e
+      })
+  }
+  return cache
+}
+
+export function resetFontCacheForTest() {
+  cache = null
+}

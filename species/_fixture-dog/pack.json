@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "fixture-dog",
+  "enabled": true,
+  "name": "犬",
+  "petTerm": "狗狗",
+  "lifespan": { "minYears": 10, "maxYears": 15 },
+  "lifeStages": [
+    { "key": "puppy", "label": "幼犬", "fromMonths": 0 },
+    { "key": "adult", "label": "成年犬", "fromMonths": 18 },
+    { "key": "senior", "label": "老年犬", "fromMonths": 96 }
+  ]
+}

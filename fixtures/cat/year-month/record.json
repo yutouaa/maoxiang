@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "species": "cat",
+  "id": "fixtureYearMonth001",
+  "status": "ready",
+  "createdAt": "2026-12-10T10:00:00+08:00",
+  "expiresAt": "2027-06-08T10:00:00+08:00",
+  "input": {
+    "name": "铁蛋",
+    "sex": "male",
+    "mode": "year_month"
+  },
+  "chart": {
+    "schemaVersion": 1,
+    "species": "cat",
+    "engine": {
+      "name": "tyme4ts",
+      "version": "1.5.6"
+    },
+    "mode": "year_month",
+    "pillars": {
+      "year": {
+        "ganzhi": "癸卯",
+        "stem": "癸",
+        "branch": "卯",
+        "stemElement": "水",
+        "branchElement": "木",
+        "tenGod": "正财",
+        "nayin": "金箔金",
+        "source": "birth",
+        "confidence": "high"
+      },
+      "month": {
+        "ganzhi": "乙卯",
+        "stem": "乙",
+        "branch": "卯",
+        "stemElement": "木",
+        "branchElement": "木",
+        "tenGod": "正官",
+        "nayin": "大溪水",
+        "source": "birth",
+        "confidence": "medium",
+        "note": "只知年月，按当月15日起算；当月惊蛰在6日 04:36交节，交节前月柱甲寅，交节后乙卯。"
+      },
+      "day": {
+        "ganzhi": "戊寅",
+        "stem": "戊",
+        "branch": "寅",
+        "stemElement": "土",
+        "branchElement": "木",
+        "tenGod": null,
+        "nayin": "城头土",
+        "source": "substitute",
+        "confidence": "low",
+        "note": "只知年月，日柱用到家日代用，仅供参考。"
+      },
+      "hour": null
+    },
+    "dayMaster": {
+      "stem": "戊",
+      "element": "土",
+      "yinYang": "yang",
+      "seasonState": "死"
+    },
+    "elements": {
+      "木": 4,
+      "火": 0,
+      "土": 1,
+      "金": 0,
+      "水": 1
+    },
+    "boundary": {
+      "jieDay": false,
+      "term": "惊蛰",
+      "termTime": "2023-03-06T04:36:14+08:00",
+      "assumption": "noon"
+    },
+    "flow": {
+      "asOf": "2026-12-10",
+      "year": {
+        "ganzhi": "丙午",
+        "tenGod": "偏印",
+        "relations": [
+          {
+            "type": "破",
+            "with": "year"
+          },
+          {
+            "type": "破",
+            "with": "month"
+          }
+        ],
+        "from": "2026-02-04",
+        "to": "2027-02-04"
+      },
+      "month": {
+        "ganzhi": "庚子",
+        "tenGod": "食神",
+        "relations": [
+          {
+            "type": "刑",
+            "with": "year"
+          },
+          {
+            "type": "刑",
+            "with": "month"
+          }
+        ],
+        "from": "2026-12-07",
+        "to": "2027-01-05"
+      }
+    },
+    "masked": [
+      "hour.pillar",
+      "hour.tenGod",
+      "hour.nayin",
+      "hour.relations",
+      "stage.lateLife",
+      "palace.offspring"
+    ],
+    "warnings": [
+      "只知出生年月：日柱用到家日代用，月柱按当月15日起算。",
+      "当月惊蛰交节在6日，出生在此之前的话，月柱会不同。"
+    ]
+  },
+  "features": {
+    "schemaVersion": 1,
+    "species": "cat",
+    "status": "partial",
+    "quality": {
+      "isTarget": true,
+      "single": true,
+      "frontal": true,
+      "sharp": true,
+      "safe": true,
+      "reasons": []
+    },
+    "features": [
+      {
+        "feature": "毛色",
+        "value": "纯黑",
+        "confidence": 0.9,
+        "source": "model"
+      },
+      {
+        "feature": "眼色",
+        "value": "金银色",
+        "confidence": 0.62,
+        "source": "model"
+      }
+    ],
+    "model": {
+      "provider": "fixture",
+      "name": "fixture-vision",
+      "promptVersion": "fixture-v1"
+    }
+  },
+  "lore": {
+    "schemaVersion": 1,
+    "species": "cat",
+    "hits": [
+      {
+        "entryId": "maoyuan-maose-050",
+        "strength": "full",
+        "matched": [
+          {
+            "feature": "毛色",
+            "value": "纯黑"
+          }
+        ],
+        "quote": "纯黑为铁色，宜公猫",
+        "citation": {
+          "book": "猫苑",
+          "layer": "黄汉按语",
+          "marker": "汉按"
+        },
+        "polarity": "褒"
+      },
+      {
+        "entryId": "maocheng-xingti-012",
+        "strength": "full",
+        "matched": [
+          {
+            "feature": "毛色",
+            "value": "纯黑"
+          }
+        ],
+        "quote": "毛色纯白、纯黑、纯黄者，不须拣",
+        "citation": {
+          "book": "猫乘",
+          "layer": "引书",
+          "marker": "又相猫法："
+        },
+        "polarity": "褒"
+      },
+      {
+        "entryId": "maoyuan-xingxiang-008",
+        "strength": "partial",
+        "matched": [
+          {
+            "feature": "眼色",
+            "value": "金银色"
+          }
+        ],
+        "quote": "眼贵金银色，忌黑痕入眼，忌泪湿",
+        "citation": {
+          "book": "猫苑",
+          "layer": "黄汉按语",
+          "marker": null
+        },
+        "polarity": "褒"
+      }
+    ]
+  },
+  "reading": {
+    "schemaVersion": 1,
+    "species": "cat",
+    "generatedBy": "llm",
+    "degradedReason": null,
+    "sections": [
+      {
+        "key": "overview",
+        "title": "命格总评",
+        "blocks": [
+          {
+            "text": "铁蛋日主戊土，生于卯月，日主处退藏之位；五行以木为多。此为据五行生克的推演，聊供一哂。",
+            "basis": "derived",
+            "citeIds": []
+          }
+        ]
+      },
+      {
+        "key": "face",
+        "title": "面相与毛色",
+        "blocks": [
+          {
+            "text": "观其毛色，猫苑云：「纯黑为铁色，宜公猫」。",
+            "basis": "classic",
+            "citeIds": [
+              "maoyuan-maose-050"
+            ]
+          },
+          {
+            "text": "又有说法：「毛色纯白、纯黑、纯黄者，不须拣」。",
+            "basis": "classic",
+            "citeIds": [
+              "maocheng-xingti-012"
+            ]
+          },
+          {
+            "text": "论其神态：「眼贵金银色，忌黑痕入眼，忌泪湿」。",
+            "basis": "classic",
+            "citeIds": [
+              "maoyuan-xingxiang-008"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "year",
+        "title": "今年",
+        "blocks": [
+          {
+            "text": "今岁丙午年，对日主为偏印，宜守常、勤梳洗、少迁移。以上据五行生克推演，不作定论。",
+            "basis": "derived",
+            "citeIds": []
+          }
+        ]
+      },
+      {
+        "key": "month",
+        "title": "本月",
+        "blocks": [
+          {
+            "text": "本月庚子月（2026-12-07 至 2027-01-05），对日主为食神，起居宜规律，天寒添暖窝。据五行生克推演。",
+            "basis": "derived",
+            "citeIds": []
+          }
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "id": "maoyuan-maose-050",
+        "quote": "纯黑为铁色，宜公猫",
+        "book": "猫苑",
+        "layer": "黄汉按语",
+        "marker": "汉按"
+      },
+      {
+        "id": "maocheng-xingti-012",
+        "quote": "毛色纯白、纯黑、纯黄者，不须拣",
+        "book": "猫乘",
+        "layer": "引书",
+        "marker": "又相猫法："
+      },
+      {
+        "id": "maoyuan-xingxiang-008",
+        "quote": "眼贵金银色，忌黑痕入眼，忌泪湿",
+        "book": "猫苑",
+        "layer": "黄汉按语",
+        "marker": null
+      }
+    ],
+    "critic": {
+      "passed": true,
+      "retried": false,
+      "violations": []
+    },
+    "model": {
+      "provider": "fixture",
+      "name": "fixture-text",
+      "promptVersion": "fixture-v1"
+    }
+  }
+}
