@@ -1,9 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { SITE_DISCLAIMER_SHORT, SITE_NAME, SITE_SLOGAN } from "@/components/site";
 import "./globals.css";
 
+const DESCRIPTION = `${SITE_SLOGAN}。为你的宠物排三柱、观面相，每一句都标明依据。${SITE_DISCLAIMER_SHORT}。`;
+
 export const metadata: Metadata = {
-  title: "毛相",
-  description: "以古籍为据，为你的宠物排三柱、观面相。仅供娱乐。",
+  title: { default: `${SITE_NAME} · ${SITE_SLOGAN}`, template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    locale: "zh_CN",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} · ${SITE_SLOGAN}`,
+    description: DESCRIPTION,
+  },
+};
+
+// 不设 maximum-scale 与 user-scalable，允许用户缩放（可访问性验收 6）
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#16110c",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
