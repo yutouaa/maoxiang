@@ -45,6 +45,8 @@ export const apiErrorSchema = z.strictObject({ error: errorBodySchema });
 export type ApiError = z.infer<typeof apiErrorSchema>;
 
 export class ContractError extends Error {
+  /** 品牌标记：打包后同一个模块可能在不同 chunk 里各有一份，类不再是同一个，instanceof 会失灵，用 isContractError 判断。 */
+  readonly isContractError = true as const;
   constructor(
     public readonly code: ErrorCode,
     message: string,
@@ -52,4 +54,17 @@ export class ContractError extends Error {
     super(message);
     this.name = "ContractError";
   }
+}
+
+/**
+ * 判断是不是 ContractError（含子类）。不要对 ContractError 用 instanceof：
+ * Next 生产构建会把本模块打进多个 chunk，编排器抛出的类与路由里认的类可能不是同一个（实测会让所有契约错误变成 500）。
+ */
+export function isContractError(e: unknown): e is ContractError {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { isContractError?: unknown }).isContractError === true &&
+    typeof (e as { code?: unknown }).code === "string"
+  );
 }

@@ -27,7 +27,8 @@ export default defineConfig({
     command: `npx next start -p ${PORT} -H 127.0.0.1`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
-    env: { MODEL_MODE: "mock" },
+    // 内存库、关闭限流：每次启动都是干净的，E2E 不会被每日限额挡住
+    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0" },
     timeout: 120_000,
   },
 });

@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { nanoid } from "nanoid";
 import {
   ContractError,
-  ModelError,
+  isModelError,
   MAX_PHOTO_BYTES,
   PHOTO_ACCEPTED_TYPES,
   SCHEMA_VERSION,
@@ -409,7 +409,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         } catch (e) {
           if (ctx.signal?.aborted) return;
           log.error("writer.failed", { species, id, message: e instanceof Error ? e.message : String(e) });
-          failure = e instanceof ModelError && e.code === "timeout" ? "timeout" : "model_error";
+          failure = isModelError(e) && e.code === "timeout" ? "timeout" : "model_error";
         }
         if (ctx.signal?.aborted) return;
 

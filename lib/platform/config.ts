@@ -168,3 +168,41 @@ export function describeModelConfig(c: ModelConfig): Record<string, unknown> {
     recording: c.recordDir !== null,
   };
 }
+
+
+// ---------------------------------------------------------------- 平台配置（落库、限流、预算、留存）
+
+export interface PlatformConfig {
+  /** SQLite 文件路径；":memory:" 为内存库（测试用）。 */
+  databasePath: string;
+  retentionDays: number;
+  /** 同一请求方每天（Asia/Shanghai 日历日）各类请求的上限，0 为不限。 */
+  dailyLimits: { create: number; photo: number; reading: number };
+  /** 全局并发上限，0 为不限。 */
+  concurrency: { photo: number; reading: number };
+  /** 每日模型 token 预算，0 为不限。用尽后解读走规则版、照片质检失败即关闭。 */
+  dailyTokenBudget: number;
+  /** 过期记录清理的间隔（毫秒）。 */
+  housekeepingIntervalMs: number;
+}
+
+export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
+  const problems: string[] = [];
+  const config: PlatformConfig = {
+    databasePath: str(env.DATABASE_PATH) ?? ".data/maoxiang.db",
+    retentionDays: intVar(env, "RETENTION_DAYS", 30, problems, 1, 365),
+    dailyLimits: {
+      create: intVar(env, "RATE_DAILY_CREATE", 30, problems, 0, 100_000),
+      photo: intVar(env, "RATE_DAILY_PHOTO", 30, problems, 0, 100_000),
+      reading: intVar(env, "RATE_DAILY_READING", 20, problems, 0, 100_000),
+    },
+    concurrency: {
+      photo: intVar(env, "MAX_CONCURRENT_PHOTOS", 4, problems, 0, 1000),
+      reading: intVar(env, "MAX_CONCURRENT_READINGS", 8, problems, 0, 1000),
+    },
+    dailyTokenBudget: intVar(env, "DAILY_TOKEN_BUDGET", 2_000_000, problems, 0, 2_000_000_000),
+    housekeepingIntervalMs: intVar(env, "HOUSEKEEPING_INTERVAL_MS", 3_600_000, problems, 1000, 86_400_000),
+  };
+  if (problems.length > 0) throw new ConfigError(problems);
+  return config;
+}

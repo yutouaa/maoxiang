@@ -79,7 +79,7 @@
         }
       ],
       "from": "2026-02-04",
-      "to": "2027-02-03"
+      "to": "2027-02-04"
     },
     "month": {
       "ganzhi": "庚子",
@@ -99,12 +99,16 @@
         }
       ],
       "from": "2026-12-07",
-      "to": "2027-01-04"
+      "to": "2027-01-05"
     }
   },
   "masked": [
-    "hour_pillar",
-    "hour_based_traits"
+    "hour.pillar",
+    "hour.tenGod",
+    "hour.nayin",
+    "hour.relations",
+    "stage.lateLife",
+    "palace.offspring"
   ],
   "warnings": []
 }

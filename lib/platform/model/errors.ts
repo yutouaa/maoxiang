@@ -1,4 +1,4 @@
-import { ModelError, type ModelErrorCode } from "@/lib/contracts";
+import { ModelError, isModelError, type ModelErrorCode } from "@/lib/contracts";
 
 /** 适配器内部用的错误：带是否可重试、结束原因。对外仍是 ModelError。 */
 export class ModelCallError extends ModelError {
@@ -28,11 +28,11 @@ export function httpStatusError(status: number, serverMessage: string | undefine
 }
 
 export function isRetriable(err: unknown): boolean {
-  return err instanceof ModelCallError && err.retriable;
+  return (err as { retriable?: unknown } | null)?.retriable === true;
 }
 
 export function toModelError(err: unknown): ModelError {
-  if (err instanceof ModelError) return err;
+  if (isModelError(err)) return err as ModelError;
   const message = err instanceof Error ? err.message : String(err);
   return new ModelCallError("http_error", `请求模型时出现网络错误：${message}`, true);
 }

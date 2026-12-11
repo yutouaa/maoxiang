@@ -192,7 +192,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
           message: err.message,
         });
         if (!isRetriable(err) || attempt > this.retries) throw err;
-        if (err instanceof ModelCallError && err.code === "empty_content" && err.finishReason === "length") multiplier = 2;
+        if (err.code === "empty_content" && (err as { finishReason?: unknown }).finishReason === "length") multiplier = 2;
         await sleep(this.retryDelayMs, req.signal);
       }
     }
@@ -297,7 +297,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
         });
         // 已经向调用方发出内容就不能悄悄重来了：让调用方决定（通常是 reset 加降级）
         if (emitted || !isRetriable(err) || attempt > this.retries) throw err;
-        if (err instanceof ModelCallError && err.code === "empty_content" && err.finishReason === "length") multiplier = 2;
+        if (err.code === "empty_content" && (err as { finishReason?: unknown }).finishReason === "length") multiplier = 2;
         await sleep(this.retryDelayMs, req.signal);
       }
     }
