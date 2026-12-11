@@ -14,11 +14,23 @@ export const inspectConfigSchema = z.strictObject({
   subjectHint: z.string(),
 });
 
+export const extractConfigSchema = z.strictObject({
+  /**
+   * 每个可抽取特征一句「看哪里、怎么答」的提示，键是特征名（species/<id>/features.json 的 id）。
+   * 取值的白话描述不在这里，取自 features.json 的 gloss。
+   */
+  featureHints: z.record(z.string(), z.string().min(1)),
+  /** 脸部特征：照片不是正脸时降低这些特征的置信度。 */
+  faceFeatures: z.array(z.string().min(1)),
+});
+
 export const visionFileSchema = z.strictObject({
   schemaVersion: schemaVersionSchema,
   /** 提示词版本：改提示词必须改它，写进 FeaturesJSON.model.promptVersion，评测与回放按它对账。 */
   promptVersion: z.string().min(1),
   inspect: inspectConfigSchema,
+  /** 缺省表示该物种只做质检，通过后交给用户手选特征。 */
+  extract: extractConfigSchema.optional(),
 });
 export type VisionFile = z.infer<typeof visionFileSchema>;
 
