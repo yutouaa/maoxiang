@@ -46,7 +46,7 @@
 |---|---|---|
 | `LLM_BASE_URL`、`LLM_API_KEY`、`LLM_MODEL` | - | 文本模型。基础地址带不带 `/v1` 都行 |
 | `VISION_BASE_URL`、`VISION_API_KEY`、`VISION_MODEL` | 取 `LLM_*` | 看图模型（`deepseek-v4-pro` 不能看图，别配） |
-| `VISION_JSON_MODE` | `object` | 图像输入时约束 JSON 的方式：`schema`、`object`、`prompt` |
+| `VISION_JSON_MODE` | `schema` | 图像输入时约束 JSON 的方式：`schema`、`object`、`prompt` |
 | `LLM_REASONING`、`VISION_REASONING` | `default`、`none` | 推理开关；`none` 请求带 `reasoning_effort: "none"` |
 | `LLM_REASONING_BUDGET`、`VISION_REASONING_BUDGET` | 2048 | 推理 token 预算，加在可见输出上限之外 |
 | `LLM_TIMEOUT_MS` | 60000 | 非流式整体超时（流式整体超时是它的两倍） |

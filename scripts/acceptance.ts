@@ -32,6 +32,7 @@ const { createMockReadingWriter } = await import("../lib/platform/mocks/writer")
 const { api, catInput, createOk, dogInput, events, fakeJpeg, installRuntime, realJpeg, resetRuntime } = await import("../tests/helpers/api");
 const { createScriptedModel } = await import("../lib/platform/model/scripted");
 const { goodReply, sectionOf } = await import("../tests/reading/writer-helpers");
+const { INSPECT_OK, visionHandler } = await import("../tests/helpers/vision-script");
 const { getRuntime } = await import("../lib/platform/runtime");
 const { solidPng } = await import("./png");
 
@@ -185,25 +186,22 @@ await check("故障矩阵", "客户端取消：锁释放，可重新生成", asy
 });
 
 // ------------------------------------------------------------------ 3. 真实模块（假模型）
-const INSPECT_OK = JSON.stringify({ 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: "清楚", 有人脸: false, 不宜内容: false });
-const INSPECT_DOG = JSON.stringify({ 主体: "犬", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: "清楚", 有人脸: false, 不宜内容: false });
 const REAL_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_API_KEY: ["sk", "acceptance"].join("-"), LLM_MODEL: "scripted" };
 type Handler = import("../lib/platform/model/scripted").ScriptedHandler;
 
 /** 真实看图、古籍匹配、写作器 + 脚本化假模型：取记录里的盘面与手选特征，造出写作器看到的上下文，让「好模型」按它回复。 */
-/** 真实看图的默认回答：质检合格；抽取只答毛色与眼色。 */
-const VISION_DEFAULT: Handler = (req) => (req.purpose === "vision.extract" ? JSON.stringify({ 毛色: "纯黑", 眼色: "金", 拿不准: [] }) : INSPECT_OK);
-async function realFlow(textHandler: (ctx: import("../lib/contracts").ReadingContext) => Handler, visionAnswer: string | Handler = VISION_DEFAULT) {
+async function realFlow(textHandler: (ctx: import("../lib/contracts").ReadingContext) => Handler, visionModel: Handler = visionHandler()) {
   let ctx: import("../lib/contracts").ReadingContext | null = null;
-  const vision = createScriptedModel({ provider: "scripted", model: "v", mode: "live", handler: typeof visionAnswer === "string" ? () => visionAnswer : visionAnswer });
+  const vision = createScriptedModel({ provider: "scripted", model: "v", mode: "live", handler: visionModel });
   const text = createScriptedModel({ provider: "scripted", model: "t", mode: "live", handler: (req, i) => textHandler(ctx as never)(req, i) });
   installRuntime({ env: REAL_ENV, models: { text, vision } });
   const c = await createOk("cat", catInput());
   // 真实看图会先解码再编码，要用真实可解码的图
   const photoRes = await api.photo("cat", c.id, realJpeg());
   assert(photoRes.status === 200, `照片接口 ${photoRes.status}`);
-  const photo = (await photoRes.json()) as { status: string; quality: { reasons: string[] } };
-  const edit = await api.features("cat", c.id, { features: [{ feature: "眼色", value: "金" }] });
+  const photo = (await photoRes.json()) as { status: string; quality: { reasons: string[] }; features: { feature: string; value: string }[] };
+  const picked = photo.features.filter((f) => f.feature !== "眼色").map(({ feature, value }) => ({ feature, value }));
+  const edit = await api.features("cat", c.id, { features: [...picked, { feature: "眼色", value: "金" }] });
   assert(edit.status === 200, `手改特征 ${edit.status}`);
   const body = (await edit.json()) as { features: import("../lib/contracts").FeaturesJSON; lore: import("../lib/contracts").LoreResult };
   ctx = { species: "cat", input: catInput() as never, chart: c.chart, features: body.features, lore: body.lore, clock: getRuntime().clock };
@@ -220,10 +218,10 @@ const good = (ctx: import("../lib/contracts").ReadingContext): Handler => (req) 
 
 await check("真实模块", "整条链路：好模型 → llm 版，引文逐字取自古籍", async () => {
   const r = await realFlow(good);
-  assert(r.photo.status === "partial", `看图结果应为 partial（质检过、抽到两个特征），实际 ${r.photo.status}`);
+  assert(["ok", "partial"].includes(r.photo.status) && r.photo.features.length > 0, `看图应抽出特征，实际 ${r.photo.status}，${r.photo.features.length} 项`);
   assert(r.reading.generatedBy === "llm", `应为 llm，实际 ${r.reading.generatedBy}（${r.reading.degradedReason}）`);
   assert(r.reading.citations.length > 0 && r.hits > 0, "没有引文或没有命中");
-  return `llm，${r.reading.citations.length} 条引文，命中 ${r.hits} 条`;
+  return `看图 ${r.photo.status}（${r.photo.features.length} 项特征），llm，${r.reading.citations.length} 条引文，命中 ${r.hits} 条`;
 });
 
 const realFaults: [string, string, (ctx: import("../lib/contracts").ReadingContext) => Handler][] = [
@@ -244,13 +242,13 @@ for (const [name, reason, handler] of realFaults) {
 }
 
 await check("真实模块", "看图模型异常：rejected + check_unavailable，不挡后面的手选与解读", async () => {
-  const r = await realFlow(good, () => { throw new ModelError("http_error", "500", 500); });
+  const r = await realFlow(good, visionHandler("cat", { inspect: () => { throw new ModelError("http_error", "500", 500); } }));
   assert(r.photo.status === "rejected" && r.photo.quality.reasons.includes("check_unavailable"), "应为 rejected 加 check_unavailable");
   assert(r.reading.generatedBy === "llm", "之后的解读应不受影响");
 });
 
 await check("真实模块", "看图判成别的动物：rejected + not_target", async () => {
-  const r = await realFlow(good, INSPECT_DOG);
+  const r = await realFlow(good, visionHandler("cat", { inspect: { ...INSPECT_OK, 主体: "犬" } }));
   assert(r.photo.status === "rejected" && r.photo.quality.reasons.includes("not_target"), "应为 rejected 加 not_target");
 });
 

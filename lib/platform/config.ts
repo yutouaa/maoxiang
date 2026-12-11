@@ -95,7 +95,7 @@ export function loadModelConfig(env: Env = process.env): ModelConfig {
       ? "live"
       : "mock") as ModelConfig["mode"];
 
-  const jsonModeRaw = str(env.VISION_JSON_MODE) ?? "object";
+  const jsonModeRaw = str(env.VISION_JSON_MODE) ?? "schema";
   if (!(JSON_MODES as readonly string[]).includes(jsonModeRaw)) problems.push("VISION_JSON_MODE 只能是 schema、object、prompt");
 
   const reasoningBudget = intVar(env, "LLM_REASONING_BUDGET", 2048, problems, 0, 32_000);
