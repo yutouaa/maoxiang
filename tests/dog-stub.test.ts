@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loreEntrySchema } from "@/lib/contracts";
+import { loadLoreFromDir } from "@/lib/lore";
 import { getSpeciesPack } from "@/lib/species";
 
 /**
@@ -24,6 +25,12 @@ describe("狗桩（species/_fixture-dog）", () => {
       expect(parsed.book).toBe("测试书");
       expect(parsed.polarity).not.toBe("贬");
     }
+  });
+
+  it("狗桩的古籍能过 T5-1 的加载校验（字数与偏移一致、条件在词表里）", () => {
+    const { index, report } = loadLoreFromDir({ species: dog.id, dir: dog.resolve("lore") });
+    expect(index.entries.map((e) => e.id)).toEqual(["fixture-dog-001", "fixture-dog-002"]);
+    expect(report.total).toBe(2);
   });
 
   it("词表里有 2 个特征，每条古籍的条件都在词表里", () => {
