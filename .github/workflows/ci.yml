@@ -75,6 +75,36 @@ jobs:
       - name: e2e（外域请求为 0）
         run: npm run e2e
 
+  # iPhone 机型（WebKit 引擎）的手机走查与无障碍用例。WebKit 要另装浏览器，只在 Linux 上跑：
+  # Playwright 的 WebKit 在 Linux 上最稳，Windows 上的构建与 Safari 差异大，跑出来的结果不能代表 iPhone。
+  e2e-webkit:
+    name: e2e-webkit (ubuntu-latest)
+    runs-on: ubuntu-latest
+    env:
+      CI: "true"
+      MODEL_MODE: mock
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_WEBKIT: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建
+        run: npm run build
+
+      - name: 安装 Playwright 浏览器（WebKit，含系统依赖）
+        run: npx playwright install --with-deps webkit
+
+      - name: e2e（iPhone 小屏、大屏：WebKit）
+        run: npx playwright test --project=webkit-phone-small --project=webkit-phone-large
+
   # 干净环境冒烟：全新检出，只做 npm ci，不带任何密钥，看 dev:mock 与生产构建能不能起来。
   # 用户在 Windows 上本地运行，所以两个系统都要跑。
   local-run:

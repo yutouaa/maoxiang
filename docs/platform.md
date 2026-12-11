@@ -54,7 +54,7 @@
 | `MODEL_RECORD_DIR` | - | live 时把每次成功的响应录下来（只存模型输出，不存请求） |
 | `MODEL_REPLAY_DIR` | - | replay 的录制目录 |
 | `DATABASE_PATH` | `.data/maoxiang.db` | SQLite 文件路径；`:memory:` 是内存库（测试用） |
-| `RETENTION_DAYS` | 30 | 结果保留天数（1 到 365）；过期记录取不到，后台每小时清理一次（`HOUSEKEEPING_INTERVAL_MS`） |
+| `RETENTION_DAYS` | 180 | 结果保留天数（1 到 365）；过期记录取不到，后台每小时清理一次（`HOUSEKEEPING_INTERVAL_MS`） |
 | `RATE_DAILY_CREATE`、`RATE_DAILY_PHOTO`、`RATE_DAILY_READING` | 30、30、20 | 每个请求方每天（Asia/Shanghai 日历日）各类请求的上限，0 为不限 |
 | `MAX_CONCURRENT_PHOTOS`、`MAX_CONCURRENT_READINGS` | 4、8 | 照片、解读的全局并发上限，0 为不限 |
 | `DAILY_TOKEN_BUDGET` | 2000000 | 每日模型 token 预算，0 为不限；用尽后解读走规则版、照片质检失败即关闭，次日零点恢复 |

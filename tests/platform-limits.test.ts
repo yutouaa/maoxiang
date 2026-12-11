@@ -140,7 +140,7 @@ describe("平台配置", () => {
     const c = loadPlatformConfig({});
     expect(c).toMatchObject({
       databasePath: ".data/maoxiang.db",
-      retentionDays: 30,
+      retentionDays: 180,
       dailyLimits: { create: 30, photo: 30, reading: 20 },
       concurrency: { photo: 4, reading: 8 },
       dailyTokenBudget: 2_000_000,

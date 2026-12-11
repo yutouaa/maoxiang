@@ -76,10 +76,10 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 | `phone-small` | Galaxy S5（360×640） | Chromium | `mobile`、`a11y` | 是 |
 | `phone-large` | Pixel 7（412×839） | Chromium | `mobile`、`a11y`、`network` | 是 |
 | `phone-wechat` | Pixel 7，UA 末尾带 `MicroMessenger/8.0.49` | Chromium | `wechat` | 是 |
-| `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y` | 否，`E2E_WEBKIT=1` |
-| `webkit-phone-large` | iPhone 14 Pro Max（430×740） | WebKit | `mobile`、`a11y` | 否，`E2E_WEBKIT=1` |
+| `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
+| `webkit-phone-large` | iPhone 14 Pro Max（430×740） | WebKit | `mobile`、`a11y` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
 
-WebKit 要另装：`npx playwright install webkit`（Linux 上再 `npx playwright install-deps webkit`）。CI 目前只装 Chromium，所以 WebKit 项目默认不进配置，免得没装就报错；本机或容器里这样跑：
+WebKit 要另装：`npx playwright install webkit`（Linux 上再 `npx playwright install-deps webkit`）。WebKit 项目默认不进配置，免得没装就报错；CI 里由单独的 `e2e-webkit` 作业（Linux）安装并跑这两个项目。本机或容器里这样跑：
 
 ```
 npm run build
