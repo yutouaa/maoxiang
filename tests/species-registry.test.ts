@@ -45,7 +45,7 @@ describe("物种注册表（真实 species 目录）", () => {
     expect(cat.name).toBe("猫");
     expect(cat.lifespan).toEqual({ minYears: 12, maxYears: 20 });
     expect(cat.parts.lore).toBe(true);
-    expect(cat.parts.vision).toBe(false); // 各线程陆续补齐
+    expect(cat.parts.vision).toBe(true); // T4-3 起补齐 species/cat/vision.json
     expect(cat.lifeStageForMonths(3).key).toBe("kitten");
     expect(cat.lifeStageForMonths(12).key).toBe("young");
     expect(cat.lifeStageForMonths(83).key).toBe("young");
