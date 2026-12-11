@@ -74,3 +74,38 @@ jobs:
 
       - name: e2e（外域请求为 0）
         run: npm run e2e
+
+  # 干净环境冒烟：全新检出，只做 npm ci，不带任何密钥，看 dev:mock 与生产构建能不能起来。
+  # 用户在 Windows 上本地运行，所以两个系统都要跑。
+  local-run:
+    name: local-run (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: .env.example 与代码读取的变量一致
+        run: npm run check:env
+
+      - name: 冒烟（dev:mock，首次会现场生成字体子集）
+        run: npm run smoke -- --mode=dev
+
+      - name: 构建
+        run: npm run build
+
+      - name: 冒烟（生产构建）
+        run: npm run smoke -- --mode=start
