@@ -10,5 +10,9 @@
 | [card-template.md](card-template.md) | 分享卡模板：尺寸、版式、剪影、溢出检测、版本号 | T6 |
 | [card-route.md](card-route.md) | 出图路由、OG 图、缓存与限流、分享页 meta | T6 |
 | [card-compose.md](card-compose.md) | 浏览器端照片合成、分享面板的挂载方式、e2e 测法 | T6 |
+| [run-local.md](run-local.md) | 在 Windows 或 Linux 上本地运行：dev:mock、接真模型、常用命令、常见问题 | T6 |
+| [model-capabilities.md](model-capabilities.md) | 中转站模型能力实测：谁能看图、怎么关推理、JSON 方式 | T4 |
+| [vision-model-selection.md](vision-model-selection.md) | 看图模型与 JSON 方式选型：数据表与结论 | T4 |
+| [vision-eval.md](vision-eval.md) | 照片面相评测台：测试集、运行器、质检与抽取的实测 | T4 |
 
 每个线程在自己的任务里往本目录加一页（规则、评测结果、使用说明），随 PR 提交，并在上表登记。

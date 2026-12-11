@@ -53,9 +53,12 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 `components/api/local.ts` 在 localStorage 记 `maoxiang.readings.v1`：结果编号、物种、猫名、删除凭证、创建时间，**不含生日**。删除结果时凭证不在本机会说明「只能在起盘的设备上删除」，不发请求。
 
-## 分享位（T6）
+## 分享位与分享预览（T6）
 
-结果页解读完成后出现「分享」一节（`components/result/ShareSlot.tsx`）。T6 的 `ShareCardPanel` 合并进来后，在 `ResultView.tsx` 里把 `shareSlot?.(…)` 换成 `<ShareCardPanel species={species} id={id} photo={peekPhoto(id)?.blob} />`，一行的事；T2 不在分享位里画卡片，也不放第二个下载按钮。
+结果页解读完成后出现「分享」一节（`components/result/ShareSlot.tsx`），里面是 T6 的 `ShareCardPanel`：`ResultView` 直接渲染它，照片取自 `components/photo/store` 的 `peekPhoto(id)`，所以起盘时带了照片的话，面板在这个标签页里合成带照片的版本（不上传、不保存）；没有照片就是服务端出的剪影版。面板文案在 `species/<id>/copy.json` 的 `result.share`（T6 的 `ShareLabels` 每一项都要有）。分享位里不再画第二张卡、不放第二个下载按钮。
+（服务端页面不能把函数当属性传给客户端组件，所以不能走「页面传 shareSlot」的接法，已删掉那个属性。）
+
+结果页的 `generateMetadata` 用 `buildShareMetadata`：OG 图指向 `/api/{species}/card/{id}.og.png`（剪影卡），带 noindex，标题与描述用 `copy.json` 的 `result.meta`。服务端这里不读记录，所以标题里没有猫名，也不带任何输入。
 
 ## 测试
 
