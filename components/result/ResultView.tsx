@@ -152,7 +152,8 @@ export default function ResultView({
   // ---- 渲染 ----
   if (load.kind === "loading") {
     return (
-      <div className="pt-16" aria-busy="true">
+      // 撑满一屏：记录到了页面变长，页脚本来在首屏里就会被推下去，算一次布局偏移；先把它放到首屏之外
+      <div className="min-h-svh pt-16" aria-busy="true">
         <InkLoader label={t.loading} />
       </div>
     );
@@ -171,6 +172,7 @@ export default function ResultView({
   if (load.kind === "failed") {
     return (
       <div className="pt-12">
+        <h1 className="font-kai mb-4 text-3xl tracking-[0.1em]">{t.loadFailedTitle}</h1>
         <Notice tone="error">{fill(t.loadFailed, { message: load.message })}</Notice>
         <Button variant="secondary" className="mt-6" onClick={() => void fetchRecord()}>
           {t.retry}

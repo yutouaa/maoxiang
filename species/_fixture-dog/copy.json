@@ -135,6 +135,7 @@
       "body": "它可能已被删除，或已超过保存期限。结果链接只在保存期内有效。",
       "back": "重新起盘"
     },
+    "loadFailedTitle": "没能取回这份结果",
     "loadFailed": "命盘没有取回来：{message}",
     "retry": "重试",
     "chart": {
