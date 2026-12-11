@@ -1,0 +1,124 @@
+{
+  "_comment": "【草稿，待你过一眼】把数据集自带的毛色标签（Commons 分类名、Roboflow 类名、Oxford 品种、通用英文毛色词）换成项目词表（species/cat/lore/04-特征词表.json，T5-2 拆成原子取值后进 species/cat/features.json）里的取值。对不上词表的标「词表无此项」，不硬凑。confidence 是我对这条映射的把握；review 为 true 的几行最需要懂行的人看。取值写法按古籍原词，复合取值（如「纯黄（金丝）」）取其中的原子部分。",
+  "version": 0,
+  "status": "draft",
+  "vocabulary": "species/cat/lore/04-特征词表.json",
+  "map": [
+    {
+      "terms": ["black", "solid black", "black cat", "Bombay"],
+      "labels": { "毛色": "纯黑" },
+      "confidence": "high",
+      "review": false,
+      "note": "古籍「纯黑（铁色）」。Oxford 的 Bombay 是黑猫品种，可作弱标签。"
+    },
+    {
+      "terms": ["white", "solid white", "white cat"],
+      "labels": { "毛色": "纯白" },
+      "confidence": "high",
+      "review": false,
+      "note": "古籍「纯白」「雪猫」「一块玉」。"
+    },
+    {
+      "terms": ["orange tabby", "ginger", "ginger tabby", "red tabby", "orange", "yellow"],
+      "labels": { "毛色": "纯黄", "斑纹": "虎纹" },
+      "confidence": "medium",
+      "review": false,
+      "note": "古籍「纯色猫带虎纹者，惟黄及貍」；橘猫多带虎斑，所以同时给毛色与斑纹。纯色无纹的橘猫只给毛色，由人工抽检处理。"
+    },
+    {
+      "terms": ["tabby", "brown tabby", "classic tabby", "mackerel tabby", "tabby cat"],
+      "labels": { "毛色": "纯貍", "斑纹": "虎纹" },
+      "confidence": "medium",
+      "review": true,
+      "note": "「貍」指野猫、狸花一类的灰褐色，和现代说的 brown tabby 近似；古籍有「貍而驳」「貍身」。这行是否合理请你看一眼。"
+    },
+    {
+      "terms": ["grey tabby", "gray tabby", "silver tabby", "blue tabby"],
+      "labels": { "斑纹": "虎纹" },
+      "confidence": "medium",
+      "review": false,
+      "note": "有虎纹，但灰、银色在词表里没有对应毛色，只给斑纹。"
+    },
+    {
+      "terms": ["calico", "tricolor", "tricolour", "tri-color", "three-color"],
+      "labels": { "毛色": "黄白黑三色" },
+      "confidence": "high",
+      "review": false,
+      "note": "古籍「玳瑁猫：一种三色猫，盖兼黄白黑」，即现代说的三花。"
+    },
+    {
+      "terms": ["tortoiseshell", "tortie", "torbie"],
+      "labels": { "花色雅号": "玳瑁斑" },
+      "confidence": "low",
+      "review": true,
+      "note": "现代的 tortoiseshell 是黑橘杂色（无大块白色），古籍的「玳瑁」指黄白黑三色，二者并不相同。保守只标花色雅号，不标毛色，请你看一眼。"
+    },
+    {
+      "terms": ["tuxedo", "black and white", "black-and-white", "bicolor black white"],
+      "labels": { "花色雅号": "乌云盖雪", "背色": "黑", "肚腿蹄爪色": "白" },
+      "confidence": "medium",
+      "review": true,
+      "note": "古籍：乌云盖雪「必身背黑，而肚腿蹄爪皆白者方是」。燕尾服猫大体符合，但「肚、腿、蹄、爪皆白」不一定每张都成立，抽检时看一下。"
+    },
+    {
+      "terms": ["white paws", "white feet", "mittens", "gloves"],
+      "labels": { "四蹄色": "白" },
+      "confidence": "medium",
+      "review": false,
+      "note": "古籍「仅止四蹄白者，名踏雪寻梅」。要四只蹄都白才算。"
+    },
+    {
+      "terms": ["white with black tail"],
+      "labels": { "毛色": "纯白", "尾色": "黑" },
+      "confidence": "high",
+      "review": false,
+      "note": "古籍「雪里拖枪」。数据集里很少，主要靠人工挑。"
+    },
+    {
+      "terms": ["blue", "grey", "gray", "russian blue", "british shorthair blue", "chartreux", "lilac"],
+      "labels": { "毛色": "紫" },
+      "confidence": "low",
+      "review": true,
+      "note": "古籍有「紫色」「纯紫」「光彩夺目」，疑指蓝灰色，但没有明说。这是最没把握的一行，建议改成「词表无此项」，除非你知道对应关系。"
+    },
+    {
+      "terms": ["colourpoint", "colorpoint", "pointed", "siamese", "birman", "ragdoll", "seal point", "blue point"],
+      "labels": null,
+      "confidence": "high",
+      "review": false,
+      "note": "词表无此项：古籍里没有重点色（脸、耳、四肢、尾深色）这种花色。这类图仍可用来测眼色（常见蓝眼，词表里也没有蓝眼）。"
+    },
+    {
+      "terms": ["cream", "fawn", "cinnamon", "smoke", "silver shaded", "chinchilla", "hairless", "sphynx"],
+      "labels": null,
+      "confidence": "high",
+      "review": false,
+      "note": "词表无此项。"
+    },
+    {
+      "terms": ["bengal", "spotted", "rosette", "egyptian mau", "leopard"],
+      "labels": null,
+      "confidence": "medium",
+      "review": false,
+      "note": "词表无此项：古籍「斑点」只有黄点、白点（白猫上的黄点、黑猫上的白点），不是豹斑。"
+    },
+    {
+      "terms": ["amber eyes", "gold eyes", "yellow eyes", "copper eyes"],
+      "labels": { "眼色": "金" },
+      "confidence": "medium",
+      "review": false,
+      "note": "古籍「金眼夜明灯」「眼贵金银色」；琥珀、铜色并入「金」。绿眼、蓝眼词表里没有，标「词表无此项」。"
+    },
+    {
+      "terms": ["odd-eyed", "odd eyes", "heterochromia"],
+      "labels": { "眼色": "一黄一白" },
+      "confidence": "low",
+      "review": true,
+      "note": "古籍「日月眼：一黄一白」「金银眼：一金一银」；现代异瞳多为一蓝一黄，对应关系只是近似。"
+    }
+  ],
+  "no_vocab_equivalent_features": {
+    "眼色": ["green", "blue", "hazel"],
+    "毛色": ["灰（无紫以外的对应）", "奶油色", "重点色", "银渐层", "烟色"]
+  }
+}

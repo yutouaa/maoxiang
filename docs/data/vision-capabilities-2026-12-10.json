@@ -1,0 +1,387 @@
+[
+ {
+  "model": "deepseek-flash",
+  "listed": true,
+  "startedAt": "2026-12-10T10:35:37.047Z",
+  "imagesReal": true,
+  "nImages": 5,
+  "text": {
+   "ok": true,
+   "ms": 1792,
+   "reasoningTokens": 50,
+   "error": null
+  },
+  "smallBudget60": {
+   "ok": false,
+   "error": "empty_content",
+   "finishReason": "length",
+   "reasoningTokens": 60,
+   "completionTokens": 60,
+   "contentLen": 0
+  },
+  "reasoningControls": {
+   "default": {
+    "okRate": 1,
+    "medianMs": 4405,
+    "medianReasoningTokens": 184,
+    "errors": []
+   },
+   "effort_none": {
+    "okRate": 1,
+    "medianMs": 2839,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "effort_minimal": {
+    "okRate": 1,
+    "medianMs": 6035,
+    "medianReasoningTokens": 592,
+    "errors": []
+   },
+   "effort_low": {
+    "okRate": 1,
+    "medianMs": 4932,
+    "medianReasoningTokens": 276,
+    "errors": []
+   },
+   "thinking_disabled": {
+    "okRate": 1,
+    "medianMs": 2544,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "template_thinking_off": {
+    "okRate": 1,
+    "medianMs": 4558,
+    "medianReasoningTokens": 260,
+    "errors": []
+   },
+   "enable_thinking_false": {
+    "okRate": 1,
+    "medianMs": 5454,
+    "medianReasoningTokens": 350,
+    "errors": []
+   }
+  },
+  "reasoningOffPreset": "thinking_disabled",
+  "vision": {
+   "default": {
+    "requestOk": true,
+    "correct": true,
+    "ms": 2050,
+    "reasoningTokens": 101,
+    "error": null,
+    "sample": "{\"左\":\"红色\",\"右\":\"蓝色\"}"
+   },
+   "reasoningOff": {
+    "requestOk": true,
+    "correct": true,
+    "ms": 1836,
+    "reasoningTokens": 0,
+    "error": null,
+    "sample": "{\"左\":\"红色\",\"右\":\"蓝色\"}"
+   }
+  },
+  "visionVerdict": "ok",
+  "jsonModes": {
+   "prompt": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2530,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   },
+   "object": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2387,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   },
+   "schema": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2611,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   }
+  },
+  "schemaEnforcement": {
+   "request": "accepted",
+   "outputValue": "甲",
+   "enforced": true,
+   "note": "枚举只有「甲乙丙」；输出落在枚举内说明 schema 被执行（或被转写进了提示），输出自然语言说明被忽略。"
+  },
+  "streaming": {
+   "status": 200,
+   "totalMs": 3398,
+   "firstChunkMs": 2162,
+   "firstTokenMs": 2163,
+   "chunkCount": 42,
+   "eventCount": 51,
+   "usageInStream": true,
+   "textLen": 189,
+   "arrivalSpreadRatio": 0.26,
+   "buffered": false
+  },
+  "unknownModel": {
+   "status": 404,
+   "error": "http_404:Model \"deepseek-flash-does-not-exist\" is not supported by any configured account in this group"
+  },
+  "finishedAt": "2026-12-10T10:38:01.476Z"
+ },
+ {
+  "model": "deepseek-flash-economy",
+  "listed": true,
+  "startedAt": "2026-12-10T10:38:01.478Z",
+  "imagesReal": true,
+  "nImages": 5,
+  "text": {
+   "ok": true,
+   "ms": 1512,
+   "reasoningTokens": 19,
+   "error": null
+  },
+  "smallBudget60": {
+   "ok": false,
+   "error": "empty_content",
+   "finishReason": "stop",
+   "reasoningTokens": 60,
+   "completionTokens": 60,
+   "contentLen": 0
+  },
+  "reasoningControls": {
+   "default": {
+    "okRate": 1,
+    "medianMs": 5490,
+    "medianReasoningTokens": 214,
+    "errors": []
+   },
+   "effort_none": {
+    "okRate": 1,
+    "medianMs": 2816,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "effort_minimal": {
+    "okRate": 1,
+    "medianMs": 8260,
+    "medianReasoningTokens": 416,
+    "errors": []
+   },
+   "effort_low": {
+    "okRate": 1,
+    "medianMs": 9817,
+    "medianReasoningTokens": 725,
+    "errors": []
+   },
+   "thinking_disabled": {
+    "okRate": 1,
+    "medianMs": 2366,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "template_thinking_off": {
+    "okRate": 1,
+    "medianMs": 8512,
+    "medianReasoningTokens": 240,
+    "errors": []
+   },
+   "enable_thinking_false": {
+    "okRate": 1,
+    "medianMs": 5898,
+    "medianReasoningTokens": 261,
+    "errors": []
+   }
+  },
+  "reasoningOffPreset": "thinking_disabled",
+  "vision": {
+   "default": {
+    "requestOk": true,
+    "correct": true,
+    "ms": 2302,
+    "reasoningTokens": 125,
+    "error": null,
+    "sample": "{\"左\":\"红色\",\"右\":\"蓝色\"}"
+   },
+   "reasoningOff": {
+    "requestOk": true,
+    "correct": true,
+    "ms": 1366,
+    "reasoningTokens": 0,
+    "error": null,
+    "sample": "{\"左\":\"红色\",\"右\":\"蓝色\"}"
+   }
+  },
+  "visionVerdict": "ok",
+  "jsonModes": {
+   "prompt": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2307,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   },
+   "object": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2424,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   },
+   "schema": {
+    "n": 5,
+    "requestOkRate": 1,
+    "strictJsonRate": 1,
+    "parsedRate": 1,
+    "validRate": 1,
+    "fencedRate": 0,
+    "extraKeyRate": 0,
+    "medianMs": 2777,
+    "errors": [],
+    "outOfEnum": [],
+    "extraKeys": []
+   }
+  },
+  "schemaEnforcement": {
+   "request": "accepted",
+   "outputValue": "甲",
+   "enforced": true,
+   "note": "枚举只有「甲乙丙」；输出落在枚举内说明 schema 被执行（或被转写进了提示），输出自然语言说明被忽略。"
+  },
+  "streaming": {
+   "status": 200,
+   "totalMs": 4472,
+   "firstChunkMs": 2417,
+   "firstTokenMs": 2417,
+   "chunkCount": 16,
+   "eventCount": 54,
+   "usageInStream": true,
+   "textLen": 192,
+   "arrivalSpreadRatio": 0.46,
+   "buffered": false
+  },
+  "unknownModel": {
+   "status": 404,
+   "error": "http_404:Model \"deepseek-flash-economy-does-not-exist\" is not supported by any configured account in this group"
+  },
+  "finishedAt": "2026-12-10T10:41:10.882Z"
+ },
+ {
+  "model": "deepseek-v4-pro",
+  "listed": true,
+  "startedAt": "2026-12-10T10:41:10.884Z",
+  "imagesReal": true,
+  "nImages": 5,
+  "text": {
+   "ok": true,
+   "ms": 2186,
+   "reasoningTokens": 56,
+   "error": null
+  },
+  "smallBudget60": {
+   "ok": false,
+   "error": "empty_content",
+   "finishReason": "stop",
+   "reasoningTokens": 60,
+   "completionTokens": 60,
+   "contentLen": 0
+  },
+  "reasoningControls": {
+   "default": {
+    "okRate": 1,
+    "medianMs": 12584,
+    "medianReasoningTokens": 678,
+    "errors": []
+   },
+   "effort_none": {
+    "okRate": 1,
+    "medianMs": 3233,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "effort_minimal": {
+    "okRate": 1,
+    "medianMs": 4839,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "effort_low": {
+    "okRate": 1,
+    "medianMs": 6747,
+    "medianReasoningTokens": 87,
+    "errors": []
+   },
+   "thinking_disabled": {
+    "okRate": 1,
+    "medianMs": 3378,
+    "medianReasoningTokens": 0,
+    "errors": []
+   },
+   "template_thinking_off": {
+    "okRate": 1,
+    "medianMs": 9105,
+    "medianReasoningTokens": 402,
+    "errors": []
+   },
+   "enable_thinking_false": {
+    "okRate": 1,
+    "medianMs": 7851,
+    "medianReasoningTokens": 371,
+    "errors": []
+   }
+  },
+  "reasoningOffPreset": "effort_none",
+  "vision": {
+   "default": {
+    "requestOk": false,
+    "correct": false,
+    "ms": 51590,
+    "reasoningTokens": 4000,
+    "error": "empty_content",
+    "sample": ""
+   },
+   "reasoningOff": {
+    "requestOk": true,
+    "correct": false,
+    "ms": 1498,
+    "reasoningTokens": 0,
+    "error": null,
+    "sample": "{\"左\":\"白色\",\"右\":\"黑色\"}"
+   }
+  },
+  "visionVerdict": "no",
+  "skipped": "看图验证未通过（左红右蓝），不再对图像输入做后续测试；这类模型对图像请求返回的 JSON 是编造的",
+  "finishedAt": "2026-12-10T10:44:48.178Z"
+ }
+]
