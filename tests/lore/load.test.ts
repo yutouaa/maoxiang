@@ -14,6 +14,7 @@ import {
   parseChecksums,
   readLoreConfig,
   resolveLoreDir,
+  resolveSpeciesDir,
   verifyLoreChecksums,
 } from "../../lib/lore";
 import { LORE_DIR, ROOT, SPECIES, makeEntry, readAllRawEntries, readSchema } from "./helpers";
@@ -282,6 +283,44 @@ describe("目录与物种编号", () => {
       expect(() => resolveLoreDir(bad, ROOT), bad).toThrow(LoreLoadError);
     }
     expect(resolveLoreDir("_fixture-dog", ROOT)).toContain("_fixture-dog");
+  });
+});
+
+describe("物种目录解析（含带下划线前缀的测试桩目录）", () => {
+  const tmp: string[] = [];
+  afterEach(() => {
+    for (const d of tmp.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+  function makeRoot(...dirs: string[]): string {
+    const root = mkdtempSync(path.join(tmpdir(), "species-"));
+    tmp.push(root);
+    for (const d of dirs) mkdirSync(path.join(root, "species", d, "lore"), { recursive: true });
+    return root;
+  }
+
+  it("物种编号不带下划线时，也能找到 _<id> 目录", () => {
+    const root = makeRoot("_stub");
+    expect(resolveSpeciesDir("stub", root)).toBe(path.join(root, "species", "_stub"));
+    expect(resolveLoreDir("stub", root)).toBe(path.join(root, "species", "_stub", "lore"));
+  });
+
+  it("两种目录都有时以不带下划线的为准", () => {
+    const root = makeRoot("_stub", "stub");
+    expect(resolveSpeciesDir("stub", root)).toBe(path.join(root, "species", "stub"));
+  });
+
+  it("都没有时回到 <id>，目录不存在，加载得到空索引而不是报错", () => {
+    const root = makeRoot();
+    expect(resolveSpeciesDir("stub", root)).toBe(path.join(root, "species", "stub"));
+    const { index } = loadLore("stub", { root, config: OFF });
+    expect(index.entries).toHaveLength(0);
+  });
+
+  it("测试桩物种从带前缀的目录加载（有 schema 没有条目也是空索引）", () => {
+    const root = makeRoot("_stub");
+    writeFileSync(path.join(root, "species", "_stub", "lore", "schema.json"), "{}");
+    const { index } = loadLore("stub", { root, config: OFF });
+    expect(index.entries).toHaveLength(0);
   });
 });
 

@@ -23,6 +23,8 @@ const CriticConfigSchema = z.object({
   classicClaimWords: words,
   titleContext: words,
   featureClaimIgnore: words,
+  /** 含有特征词的常见成语，不当作毛色或相貌的断言（如「黑白分明」）。 */
+  featureIdioms: words,
 });
 
 export type CriticConfig = Omit<z.infer<typeof CriticConfigSchema>, "$comment" | "schemaVersion">;

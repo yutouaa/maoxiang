@@ -53,7 +53,7 @@ export {
   TEN_GODS,
   findGanzhiPairs,
 } from "./terms";
-export { READING_SECTIONS } from "./types";
+export { READING_SECTIONS, pillarsOf } from "./types";
 export type {
   ChartFacts,
   ChatMessage,
@@ -67,3 +67,7 @@ export type {
   Tone,
   Whitelist,
 } from "./types";
+export { buildBareRules, buildRulesReading } from "./rules";
+export type { RulesBlock, RulesReading, RulesSection } from "./rules";
+export { DEFAULT_WRITER_OPTIONS, createReadingWriter } from "./writer";
+export type { ReadingWriterDeps, WriterOptions } from "./writer";

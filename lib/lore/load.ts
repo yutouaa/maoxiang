@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { buildLore, type LoreSourceFile } from "./build";
 import { readLoreConfig } from "./config";
+import { tryGetSpeciesPack } from "../species";
 import { LoreLoadError } from "./errors";
 import type { LoreConfig, LoreLoadResult, LoreVocab } from "./types";
 
@@ -16,10 +17,27 @@ export function assertSpeciesId(species: string): void {
   if (!SPECIES_ID.test(species)) throw new LoreLoadError([`物种编号不合法：${species}`]);
 }
 
-/** species/<id>/lore 的绝对路径。root 默认是进程工作目录（项目根）。 */
-export function resolveLoreDir(species: string, root: string = process.cwd()): string {
+/**
+ * species/<id> 的绝对路径。
+ * 没给 root 时先问物种注册表（它认得带下划线前缀的测试桩目录，例如 _fixture-dog）；
+ * 注册表里没有，或显式给了 root（测试用），就按目录名找：先 <id>，再 _<id>，都没有则回到 <id>（目录不存在表示没有数据）。
+ */
+export function resolveSpeciesDir(species: string, root?: string): string {
   assertSpeciesId(species);
-  return path.join(root, "species", species, "lore");
+  if (root === undefined) {
+    const pack = tryGetSpeciesPack(species);
+    if (pack) return pack.dir;
+  }
+  const base = path.join(root ?? process.cwd(), "species");
+  const plain = path.join(base, species);
+  if (existsSync(plain)) return plain;
+  const fixture = path.join(base, `_${species}`);
+  return existsSync(fixture) ? fixture : plain;
+}
+
+/** species/<id>/lore 的绝对路径。 */
+export function resolveLoreDir(species: string, root?: string): string {
+  return path.join(resolveSpeciesDir(species, root), "lore");
 }
 
 function readJson(file: string): unknown {
