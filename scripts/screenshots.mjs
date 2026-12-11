@@ -75,7 +75,13 @@ try {
 
     await main.getByRole('button', { name: '生成解读' }).click()
     await main.getByTestId('generated-by').waitFor({ timeout: 30_000 })
+    // 解读完成后出现分享位；输入页放过照片，所以分享卡会在浏览器里合成带照片的版本
+    await page.locator('[data-testid="share-card-image"][data-composed="true"]').waitFor({ timeout: 20_000 })
     await shot(page, `${label}-04-reading`)
+    await page.waitForTimeout(500)
+    const sharePng = path.join(OUT, `${label}-05-share-panel.jpg`)
+    await page.locator('#share').screenshot({ path: sharePng, type: 'jpeg', quality: 80 })
+    console.log(`  ✓ ${path.relative(ROOT, sharePng)}  (${Math.round(fs.statSync(sharePng).size / 1024)} KB)`)
 
     if (label === 'desktop') {
       // 分享卡：服务端出的图，就是用户保存、转发的那张（放照片是浏览器端的事，见 docs/card-compose.md）
@@ -85,6 +91,17 @@ try {
       const og = await fetch(`${server.base}/api/cat/card/${id}.og.png`).then((r) => r.arrayBuffer())
       fs.writeFileSync(path.join(OUT, 'share-card-og.png'), Buffer.from(og))
       console.log('  ✓ docs/screenshots/share-card.png、share-card-og.png')
+      // 浏览器里合成的带照片版：页面的 CSP 不让 fetch(blob:)，所以把图画到画布上再导出
+      const dataUrl = await page.evaluate(() => {
+        const img = document.querySelector('[data-testid="share-card-image"]')
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth
+        canvas.height = img.naturalHeight
+        canvas.getContext('2d').drawImage(img, 0, 0)
+        return canvas.toDataURL('image/png')
+      })
+      fs.writeFileSync(path.join(OUT, 'share-card-with-photo.png'), Buffer.from(dataUrl.split(',')[1], 'base64'))
+      console.log('  ✓ docs/screenshots/share-card-with-photo.png')
     }
     if (external.length) throw new Error(`页面请求了外域：${external.join('、')}`)
     await ctx.close()
