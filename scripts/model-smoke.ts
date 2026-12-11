@@ -7,49 +7,13 @@
  */
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { deflateSync } from "node:zlib";
+import { solidPngDataUrl } from "./png";
 import { loadModelConfig, describeModelConfig } from "../lib/platform/config";
 import { createLogger } from "../lib/platform/log";
 import { createModelAdapters } from "../lib/platform/model";
 
 const envFile = path.resolve(import.meta.dirname, "..", ".env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
-
-/** 合成一张 64x64 的纯色 PNG（只用 node:zlib，不依赖图像库）。 */
-function solidPng(r: number, g: number, b: number, size = 64): string {
-  const crcTable = Array.from({ length: 256 }, (_, n) => {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    return c >>> 0;
-  });
-  const crc = (buf: Buffer) => {
-    let c = 0xffffffff;
-    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
-    return (c ^ 0xffffffff) >>> 0;
-  };
-  const chunk = (type: string, data: Buffer) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const len = Buffer.alloc(4);
-    len.writeUInt32BE(data.length);
-    const sum = Buffer.alloc(4);
-    sum.writeUInt32BE(crc(body));
-    return Buffer.concat([len, body, sum]);
-  };
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8;
-  ihdr[9] = 2;
-  const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: size }, () => [r, g, b]).flat())]);
-  const raw = Buffer.concat(Array.from({ length: size }, () => row));
-  const png = Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", ihdr),
-    chunk("IDAT", deflateSync(raw)),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-  return `data:image/png;base64,${png.toString("base64")}`;
-}
 
 async function step<T>(name: string, fn: () => Promise<T>, summarize: (v: T) => Record<string, unknown>): Promise<boolean> {
   const t0 = Date.now();
@@ -129,7 +93,7 @@ results.push(
             role: "user",
             content: [
               { type: "text", text: '图片是什么主色？只输出 JSON：{"color":"红|绿|蓝|其他"}' },
-              { type: "image", dataUrl: solidPng(220, 30, 30) },
+              { type: "image", dataUrl: solidPngDataUrl(220, 30, 30) },
             ],
           },
         ],

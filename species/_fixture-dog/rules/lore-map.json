@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "$comment": "狗桩的古籍映射：古籍写法与原子取值相同，一一对应。",
+  "unverifiable_features": [],
+  "matching": { "max": 6, "maxWeak": 2, "minWeakRatio": 0.5, "minConfidence": 0.5, "layerRank": ["测试层"] },
+  "values": {
+    "毛色": { "黑": ["黑"], "白": ["白"] },
+    "耳": { "立": ["立"], "垂": ["垂"] }
+  },
+  "exclude": {},
+  "overrides": {},
+  "derive": {}
+}

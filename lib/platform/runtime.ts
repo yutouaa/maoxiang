@@ -8,13 +8,15 @@ import {
   type VisionAdapter,
 } from "@/lib/contracts";
 import { createChartEngine } from "@/lib/chart";
+import { createLoreMatcher } from "@/lib/lore";
+import { createReadingWriter } from "@/lib/reading";
+import { createVisionAdapter } from "@/lib/vision";
 import { describeModelConfig, loadModelConfig, loadPlatformConfig, type ModelConfig, type PlatformConfig } from "./config";
 import { createSqliteBudget, withUsageMeter } from "./budget";
 import { openBudget, openGuard, type BudgetBreaker, type RequestGuard } from "./guards";
 import { createRequestGuard } from "./limits";
 import { createLogger, type Logger } from "./log";
 import { createModelAdapters, type ModelAdapters } from "./model";
-import { createMockLoreMatcher } from "./mocks/lore";
 import { createMockVisionAdapter } from "./mocks/vision";
 import { createMockReadingWriter } from "./mocks/writer";
 import { createOrchestrator, type Orchestrator } from "./orchestrator";
@@ -29,8 +31,8 @@ import type { ReadingStore } from "./store";
  * 模式（MODEL_MODE）：
  * - mock：没有密钥也能跑通整条链路，看图与写作用假实现，模型用脚本化假模型；
  * - replay：回放录制的模型响应，真实的看图与写作模块配假模型，CI 用；
- * - live：真实调用中转站。
- * 排盘（lib/chart，T3）是确定性代码，三种模式都用真实实现；古籍匹配、看图、写作器在 T4、T5 合并前先用简化版（见 modules()）。
+ * - live：真实的看图与写作模块，调用中转站。
+ * 排盘（lib/chart）与古籍匹配（lib/lore）是确定性代码，三种模式都用真实实现；看图与写作按模式选（见 modules()）。
  */
 
 export interface RuntimeOverrides {
@@ -77,15 +79,19 @@ interface Modules {
 }
 
 /**
- * 选择各模块的实现。T1-5 在这里把真实模块按模式接进来：排盘已接真实的 lib/chart；
- * lib/vision、lib/lore、lib/reading 合并前用 lib/platform/mocks 里的简化实现。
+ * 选择各模块的实现。排盘与古籍匹配是确定性代码，三种模式都用真实实现；
+ * 看图与写作按模式选：
+ * - live、replay：真实的 lib/vision、lib/reading，分别配 models.vision、models.text
+ *   （live 是真模型，replay 是录制的响应）；
+ * - mock：lib/platform/mocks 里的假看图与假写作，不调用模型，没有密钥也能跑通整条链路。
  */
-function modules(): Modules {
+function modules(config: ModelConfig, models: ModelAdapters, clock: Clock): Modules {
+  const real = config.mode !== "mock";
   return {
     chart: createChartEngine(),
-    vision: createMockVisionAdapter(),
-    lore: createMockLoreMatcher(),
-    writer: createMockReadingWriter(),
+    lore: createLoreMatcher(),
+    vision: real ? createVisionAdapter({ model: models.vision, clock, jsonMode: config.visionJsonMode }) : createMockVisionAdapter(),
+    writer: real ? createReadingWriter({ model: models.text, clock }) : createMockReadingWriter(),
   };
 }
 
@@ -108,7 +114,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     config.mode === "live" && !overrides.models
       ? { text: withUsageMeter(rawModels.text, budget, () => clock.now()), vision: withUsageMeter(rawModels.vision, budget, () => clock.now()) }
       : rawModels;
-  const base = modules();
+  const base = modules(config, models, clock);
 
   log.info("runtime.start", { ...describeModelConfig(config), retentionDays: platform.retentionDays, dailyTokenBudget: platform.dailyTokenBudget });
 
