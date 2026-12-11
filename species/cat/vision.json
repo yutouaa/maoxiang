@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "promptVersion": "vision-cat-v3",
+  "promptVersion": "vision-cat-v4",
   "inspect": {
     "subjectHint": "白色长毛的狗、玩偶、毛绒玩具、画作容易被误当成猫，先看耳形、鼻吻和体态；玩偶与画作答「非动物」。"
   },

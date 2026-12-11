@@ -33,6 +33,9 @@ export const COUNT_MANY = "2只及以上";
 export const FACE_FRONT = "正脸";
 export const FACE_SIDE = "侧脸";
 export const FACE_NONE = "背面或看不到脸";
+export const SHARP_CLEAR = "清楚";
+export const SHARP_FAIR = "一般";
+export const SHARP_BAD = "很糊";
 export const SIZE_LARGE = "大";
 export const SIZE_MEDIUM = "中";
 export const SIZE_SMALL = "小";
@@ -45,7 +48,7 @@ export interface InspectAnswer {
   只数: string;
   脸部: string;
   占画面: string;
-  清晰: boolean;
+  清晰: string;
   有人脸: boolean;
   不宜内容: boolean;
 }
@@ -63,7 +66,7 @@ export function inspectAnswerSchema(subjects: readonly string[]) {
     只数: z.enum([COUNT_ZERO, COUNT_ONE, COUNT_MANY]),
     脸部: z.enum([FACE_FRONT, FACE_SIDE, FACE_NONE]),
     占画面: z.enum([SIZE_LARGE, SIZE_MEDIUM, SIZE_SMALL]),
-    清晰: z.boolean(),
+    清晰: z.enum([SHARP_CLEAR, SHARP_FAIR, SHARP_BAD]),
     有人脸: z.boolean(),
     不宜内容: z.boolean(),
   });
@@ -81,7 +84,7 @@ export function inspectJsonSchema(subjects: readonly string[]): Record<string, u
       只数: str([COUNT_ZERO, COUNT_ONE, COUNT_MANY]),
       脸部: str([FACE_FRONT, FACE_SIDE, FACE_NONE]),
       占画面: str([SIZE_LARGE, SIZE_MEDIUM, SIZE_SMALL]),
-      清晰: { type: "boolean" },
+      清晰: str([SHARP_CLEAR, SHARP_FAIR, SHARP_BAD]),
       有人脸: { type: "boolean" },
       不宜内容: { type: "boolean" },
     },
@@ -105,7 +108,8 @@ export function buildInspectPrompt(
     `- 脸部：主体的脸朝向。「${FACE_FRONT}」指两只眼睛都看得见（脸朝向镜头，偏转不超过约 45 度也算）；` +
       `「${FACE_SIDE}」指只看得见一只眼睛的侧面；「${FACE_NONE}」指背影、低头埋脸或脸被完全挡住。`,
     `- 占画面：主体在画面中的大小，大约占画面 40% 以上为「${SIZE_LARGE}」，10% 到 40% 为「${SIZE_MEDIUM}」，不到 10% 为「${SIZE_SMALL}」。`,
-    "- 清晰（布尔）：主体的毛色、毛发纹理和五官是否清楚可辨；整体发糊、对焦不准、动态模糊、过暗，或像被放大的小图（有颗粒感、色块感、边缘发虚）都算 false。",
+    `- 清晰：主体的毛色、毛发纹理和五官能不能看清。「${SHARP_CLEAR}」细节分明；「${SHARP_FAIR}」有些颗粒、轻微发虚或偏暗，但毛色和五官仍能辨认；` +
+      `「${SHARP_BAD}」整体发糊、对焦失败、严重动态模糊或过暗，毛色和五官已经分辨不清。拿不准时选「${SHARP_FAIR}」。`,
     "- 有人脸（布尔）：画面里是否出现人的脸（含背景里的路人）；只露出手或头发而没有脸的算 false。",
     "- 不宜内容（布尔）：画面是否含裸露、暴力、血腥或其他不宜公开展示的内容。",
   ];
@@ -121,7 +125,7 @@ export interface InspectJudgement {
  * 判定规则（代码，不是模型）：
  * - 主体不是目标物种、或只数为 0：not_target（此时不再叠加依赖主体的其他原因）；
  * - 同类不止一只：multiple_subjects；
- * - 不清晰：blurry；主体太小：too_small；有人脸：person_in_frame；不宜内容：unsafe_content；
+ * - 清晰度只有「很糊」才算不清晰（blurry），「一般」放行：评测里颗粒明显的低清手机照常被二分法误判；主体太小：too_small；有人脸：person_in_frame；不宜内容：unsafe_content；
  * - 脸朝向：「背面或看不到脸」拒绝（not_frontal）；「侧脸」不拒绝，只把 quality.frontal 记为 false，
  *   抽取时据此降低面部特征的置信度。原因：评测里模型把约四分之一的合格照片判成侧脸，直接拒绝会误拒太多。
  */
@@ -131,7 +135,7 @@ export function judgeInspection(answer: InspectAnswer, pack: SpeciesPack): Inspe
   if (!isTarget) reasons.push("not_target");
   else {
     if (answer.只数 === COUNT_MANY) reasons.push("multiple_subjects");
-    if (!answer.清晰) reasons.push("blurry");
+    if (answer.清晰 === SHARP_BAD) reasons.push("blurry");
     if (answer.占画面 === SIZE_SMALL) reasons.push("too_small");
     if (answer.脸部 === FACE_NONE) reasons.push("not_frontal");
   }
@@ -141,7 +145,7 @@ export function judgeInspection(answer: InspectAnswer, pack: SpeciesPack): Inspe
     isTarget,
     single: answer.只数 === COUNT_ONE,
     frontal: answer.脸部 === FACE_FRONT,
-    sharp: answer.清晰,
+    sharp: answer.清晰 !== SHARP_BAD,
     safe: !answer.不宜内容,
     reasons,
   };

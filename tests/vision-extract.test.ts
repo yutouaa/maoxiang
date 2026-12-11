@@ -17,7 +17,7 @@ import { extractJsonSchema, RECOGNIZED_MIN_CONFIDENCE, SIDE_FACE_FACTOR } from "
 import { catSpec, extractAnswer, photo, route } from "./vision-helpers";
 
 const clock = fixedClock("2026-12-10T00:00:00+08:00");
-const GOOD_INSPECT = JSON.stringify({ 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false });
+const GOOD_INSPECT = JSON.stringify({ 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: "清楚", 有人脸: false, 不宜内容: false });
 const DATA_URL = "data:image/png;base64,AAAA";
 
 describe("抽取：枚举与提示词由词表生成", () => {
@@ -243,7 +243,7 @@ describe("createVisionAdapter：质检加抽取", () => {
         extractSignal = req.signal;
         return JSON.stringify(extractAnswer(spec));
       }
-      return JSON.stringify({ ...JSON.parse(GOOD_INSPECT), 清晰: false });
+      return JSON.stringify({ ...JSON.parse(GOOD_INSPECT), 清晰: "很糊" });
     });
     const f = await adapter.analyze("cat", photo);
     expect(f.status).toBe("rejected");
@@ -340,7 +340,7 @@ describe("加新物种只补数据：另一个物种的词表与提示词", () =
 
   it("同一套代码按另一个物种的词表出提示词、校验回答", async () => {
     const model = createScriptedModel({
-      handler: route(JSON.stringify({ 主体: "犬", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false }), {
+      handler: route(JSON.stringify({ 主体: "犬", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: "清楚", 有人脸: false, 不宜内容: false }), {
         耳型: "竖耳",
         拿不准: [],
       }),
