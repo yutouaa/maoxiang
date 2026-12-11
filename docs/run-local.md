@@ -39,10 +39,13 @@ npm run dev:mock
 | ![输入页](screenshots/desktop-02-input.jpg) | ![输入页](screenshots/mobile-02-input.jpg) |
 | ![盘面与特征](screenshots/desktop-03-chart-and-features.jpg) | ![盘面与特征](screenshots/mobile-03-chart-and-features.jpg) |
 | ![解读](screenshots/desktop-04-reading.jpg) | ![解读](screenshots/mobile-04-reading.jpg) |
+| ![分享位](screenshots/desktop-05-share-panel.jpg) | ![分享位](screenshots/mobile-05-share-panel.jpg) |
 
-分享卡由服务端出图（`GET /api/cat/card/<结果编号>.png`），带照片的版本只在浏览器里合成，见 [card-compose.md](card-compose.md)：
+解读完成后结果页出现分享位：服务端出图（`GET /api/cat/card/<结果编号>.png`）是剪影版，输入页放过照片的话，浏览器里会把照片合成到卡上（照片不上传、不保存，见 [card-compose.md](card-compose.md)）。下面左边是服务端出的剪影版，右边是浏览器合成的带照片版（照片是示意图）：
 
-![分享卡](screenshots/share-card.png)
+| 剪影版（服务端） | 带照片版（浏览器合成） |
+| --- | --- |
+| ![剪影版分享卡](screenshots/share-card.png) | ![带照片版分享卡](screenshots/share-card-with-photo.png) |
 
 ## 接真实模型（可选）
 
