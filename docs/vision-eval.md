@@ -1,6 +1,6 @@
 # 照片面相评测台（T4）
 
-> 状态：T4-1 首版，2026-12-10。覆盖：测试集清单与下载、评测运行器、质检与抽取的首轮数据。
+> 状态：T4-1 首版 2026-12-10；T4-2、T4-3 补充 2026-12-11。覆盖：测试集清单与下载、评测运行器、质检与抽取的首轮数据、正式质检（`lib/vision`）的实测。
 > 一致性与准确率的正式结论（C3b）在 T4-6 写进本文件；模型对比在 `docs/vision-model-selection.md`（T4-2）；能力探测在 `docs/model-capabilities.md`。
 
 ## 1. 先看结论
@@ -105,8 +105,29 @@ node scripts/vision/run-eval.mjs --models deepseek-flash,deepseek-flash-economy 
 | `storage.googleapis.com`、`open-images-dataset.s3.amazonaws.com` | Open Images 的标注与图片 | **可连，已在用** |
 | `api.apikey.fan` | 中转站 | **可连，已在用** |
 
-## 7. 下一步
+## 7. 正式质检的实测（T4-3，2026-12-11）
 
-- T4-2：同一批照片比较 `deepseek-flash` 与 `deepseek-flash-economy`（三种 JSON 方式的通过率、延迟分位、限流、用量），写 `docs/vision-model-selection.md` 并定 `VISION_JSON_MODE`。
-- T4-3：用 §5.1 的数据定质检规则（尤其非正脸）；提示词由物种包生成。
+用真实的 `lib/vision`（`createVisionAdapter`），`deepseek-flash`，`VISION_JSON_MODE=schema`，`VISION_REASONING=none`，170 张清单，命令：
+
+```
+NODE_USE_ENV_PROXY=1 npx tsx scripts/vision/eval-inspect.ts --json-mode schema
+```
+
+| 指标 | 结果 |
+|---|---|
+| 负例拒绝（B 20、C 15、D 10、E 10、F 15，共 70） | 70/70 = 100% |
+| 拒绝原因正确 | 96% |
+| 正例误拒（A 组 100 张） | 8%（5 blurry、2 not_frontal、1 unsafe_content） |
+| 质检不可用（check_unavailable） | 0 |
+| 耗时 | p50 2.7 秒，p95 4.5 秒，最大 12.4 秒 |
+
+- **口径与草稿相比的变化**：判定全在代码里；问的是「主体」枚举（猫、狗、其他动物、非动物、没有主体），不再问「是不是猫」，白色长毛狗因此不再被放过（B 组 20/20 拒掉）；侧脸不拒，只记 `quality.frontal=false`，背面或看不到脸才拒。
+- **清晰度措辞的取舍**：第一版措辞下 A 组误拒 3%，但 F 组（合成模糊）只拒掉 80%；第二版把「像被放大的小图（颗粒感、色块感、边缘发虚）」也算不清晰，F 组 100%，代价是 A 组里 5 张颗粒明显的低清手机照或带动态模糊的照片被拒。这 5 张我看过图，属于画质确实差，不是误判成别的东西。
+- **其余 3 张误拒**：2 张猫蜷睡、脸埋住看不到（not_frontal，规则本意），1 张猫叼着鸟（unsafe_content，模型把猎物当成不宜内容）。
+- **没测到的**：G 组（侧脸、背影）需要 `huggingface.co`，侧脸规则目前只有单测；F 组是合成模糊，不代表真实对焦失败的全部情形。
+- 这是单次运行（温度 0），没有做重复；原始结果在本地 `.cache/`，不入库。
+
+## 8. 下一步
+
+- T4-2、T4-3 已完成：见 `docs/vision-model-selection.md` 与本文 §7。
 - T4-4：等 T5-2 的原子取值，替换草稿词表，写 `species/cat/vision.json`，并对比一次调用与两步法。
