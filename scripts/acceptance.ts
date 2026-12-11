@@ -29,7 +29,7 @@ const { checkEventSequence, checkReadingInvariants, ModelError, readingRecordSch
 type StreamEvent = import("../lib/contracts").StreamEvent;
 const { buildFallbackReading } = await import("../lib/platform/fallback-reading");
 const { createMockReadingWriter } = await import("../lib/platform/mocks/writer");
-const { api, catInput, createOk, dogInput, events, fakeJpeg, installRuntime, resetRuntime } = await import("../tests/helpers/api");
+const { api, catInput, createOk, dogInput, events, fakeJpeg, installRuntime, realJpeg, resetRuntime } = await import("../tests/helpers/api");
 const { createScriptedModel } = await import("../lib/platform/model/scripted");
 const { goodReply, sectionOf } = await import("../tests/reading/writer-helpers");
 const { INSPECT_OK, visionHandler } = await import("../tests/helpers/vision-script");
@@ -196,7 +196,8 @@ async function realFlow(textHandler: (ctx: import("../lib/contracts").ReadingCon
   const text = createScriptedModel({ provider: "scripted", model: "t", mode: "live", handler: (req, i) => textHandler(ctx as never)(req, i) });
   installRuntime({ env: REAL_ENV, models: { text, vision } });
   const c = await createOk("cat", catInput());
-  const photoRes = await api.photo("cat", c.id, fakeJpeg());
+  // 真实看图会先解码再编码，要用真实可解码的图
+  const photoRes = await api.photo("cat", c.id, realJpeg());
   assert(photoRes.status === 200, `照片接口 ${photoRes.status}`);
   const photo = (await photoRes.json()) as { status: string; quality: { reasons: string[] }; features: { feature: string; value: string }[] };
   const picked = photo.features.filter((f) => f.feature !== "眼色").map(({ feature, value }) => ({ feature, value }));

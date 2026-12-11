@@ -11,7 +11,7 @@ import { createChartEngine } from "@/lib/chart";
 import { createLoreMatcher } from "@/lib/lore";
 import { createScriptedModel } from "@/lib/platform/model/scripted";
 import { getRuntime } from "@/lib/platform/runtime";
-import { api, catInput, createOk, events, fakeJpeg, installRuntime, resetRuntime } from "./helpers/api";
+import { api, catInput, createOk, events, fakeJpeg, installRuntime, realJpeg, resetRuntime } from "./helpers/api";
 import { goodReply, sectionOf } from "./reading/writer-helpers";
 import { visionHandler } from "./helpers/vision-script";
 
@@ -37,7 +37,7 @@ describe("真实模块装配（live，假模型）", () => {
 
     const created = await createOk("cat", catInput());
 
-    const photo = await api.photo("cat", created.id, fakeJpeg());
+    const photo = await api.photo("cat", created.id, realJpeg());
     expect(photo.status).toBe(200);
     const features = featuresSchema.parse(await photo.json());
     // 真实看图：先质检，过了再抽特征（两次调用），特征取自物种包的词表
@@ -95,7 +95,7 @@ describe("真实模块装配（live，假模型）", () => {
     const text = createScriptedModel({ provider: "scripted", model: "text-1", mode: "live", handler: () => "无" });
     installRuntime({ env: LIVE_ENV, models: { text, vision } });
     const created = await createOk("cat", catInput());
-    const photo = featuresSchema.parse(await (await api.photo("cat", created.id, fakeJpeg())).json());
+    const photo = featuresSchema.parse(await (await api.photo("cat", created.id, realJpeg())).json());
     expect(photo.status).toBe("rejected");
     expect(photo.quality?.reasons).toEqual(["check_unavailable"]);
   });

@@ -113,3 +113,13 @@ export function fakeJpeg(extra = "", size = 256): Uint8Array {
   bytes.set(new TextEncoder().encode(extra), 4);
   return bytes;
 }
+
+/** 一张真实可解码的 8×8 JPEG：真实看图模块会先解码再编码（去元数据、限像素），假字节过不去。 */
+export function realJpeg(): Uint8Array {
+  return new Uint8Array(
+    Buffer.from(
+      "/9j/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKABiz//2Q==",
+      "base64",
+    ),
+  );
+}

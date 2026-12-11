@@ -13,12 +13,15 @@ import { getSpeciesPack } from "@/lib/species";
 import { buildExtractSpec, interpretExtraction, requestExtraction, type ExtractAnswerOutcome } from "./extract";
 import { inspectPhoto, type JsonMode } from "./inspect";
 import { loadVisionFile } from "./pack";
+import { sanitizePhoto } from "./sanitize";
 
 export { inspectPhoto, judgeInspection, buildInspectPrompt, buildInspectRequest } from "./inspect";
 export type { InspectAnswer, InspectJudgement, InspectOutcome, JsonMode } from "./inspect";
 export { buildExtractPrompt, buildExtractRequest, buildExtractSpec, extractFeatures, interpretExtraction, requestExtraction } from "./extract";
 export type { ExtractOutcome, ExtractSpec, Interpretation } from "./extract";
 export { loadVisionFile, visionFileSchema } from "./pack";
+export { sanitizePhoto, MAX_INPUT_PIXELS, MAX_LONG_EDGE } from "./sanitize";
+export type { SanitizeResult } from "./sanitize";
 export type { VisionFile } from "./pack";
 
 export interface VisionAdapterDeps {
@@ -70,7 +73,10 @@ export function createVisionAdapter(deps: VisionAdapterDeps): VisionAdapter {
         return reject(species, "unreadable", model);
       }
 
-      const dataUrl = `data:${photo.mimeType};base64,${Buffer.from(photo.bytes).toString("base64")}`;
+      // 解码再编码：去掉元数据（含 GPS）、转正、限像素、缩到长边 1280 以内；发给模型的是处理后的字节。
+      const clean = await sanitizePhoto(photo);
+      if (!clean.ok) return reject(species, "unreadable", model);
+      const dataUrl = `data:${clean.photo.mimeType};base64,${Buffer.from(clean.photo.bytes).toString("base64")}`;
       const spec = config.extract ? buildExtractSpec(pack, config.extract) : null;
 
       // 抽取的在途请求：质检拒绝或调用方取消时一并取消。这个 Promise 永不 reject，错误作为值带回，避免未处理的拒绝。
