@@ -112,6 +112,24 @@
   },
   "result": {
     "title": "{name}的命盘",
+    "meta": {
+      "title": "猫咪的命盘",
+      "description": "三柱与面相，引《猫苑》《猫乘》为据，句句注明出处。仅供娱乐。"
+    },
+    "share": {
+      "title": "分享卡",
+      "loading": "正在生成分享卡……",
+      "loadFailed": "分享卡暂时生成不了，请稍后再试。",
+      "save": "保存卡片",
+      "share": "分享",
+      "withPhoto": "放上照片",
+      "silhouetteOnly": "用剪影",
+      "composing": "正在合成照片……",
+      "composeFailed": "照片合成失败，已为你保留剪影版。",
+      "privacy": "照片只在你的浏览器里合成，不会上传，也不会保存。",
+      "wechatHint": "在微信里请长按图片保存。",
+      "imageAlt": "分享卡"
+    },
     "loading": "正在取回命盘…",
     "notFound": {
       "title": "找不到这份结果",

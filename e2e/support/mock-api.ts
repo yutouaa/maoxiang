@@ -35,8 +35,12 @@ export interface Seen {
 const json = (route: Route, status: number, body: unknown) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
+// 1×1 的透明 PNG：分享卡接口在这里只需要给得出一张能解码的图
+const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
 export async function mockApi(page: Page, sample: FixtureSample, opts: MockOptions = {}): Promise<Seen[]> {
   const seen: Seen[] = [];
+  await page.route("**/api/cat/card/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: PNG_1X1 }));
   const base = sample.record;
   const record = opts.record ?? base;
   await page.route("**/api/cat/readings**", async (route) => {
