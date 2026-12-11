@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReadingJSON, SectionKey } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -25,7 +26,7 @@ function RichText({ text }: { text: string }) {
   );
 }
 
-function Citation({ citation, copy }: { citation: ReadingJSON["citations"][number]; copy: ReadingCopy["cite"] }) {
+function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citations"][number]; copy: ReadingCopy["cite"]; entryHref?: string }) {
   return (
     <details className="group mt-2 rounded-sm border border-(--color-line) px-3">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gold">
@@ -41,13 +42,18 @@ function Citation({ citation, copy }: { citation: ReadingJSON["citations"][numbe
           {copy.source}：{citation.book} · {citation.layer}
           {citation.marker ? ` · ${citation.marker}` : ""}
         </p>
+        {entryHref && (
+          <Link href={entryHref} className="mt-1 flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
+            {copy.entry}
+          </Link>
+        )}
       </div>
     </details>
   );
 }
 
 /** 最终版解读：分节、每块的依据标签、引文可展开（书名、来源层级、逐字原文） */
-function FinalReading({ reading, copy }: { reading: ReadingJSON; copy: ReadingCopy }) {
+function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   const byId = new Map(reading.citations.map((c) => [c.id, c]));
   return (
     <div className="space-y-8">
@@ -65,7 +71,7 @@ function FinalReading({ reading, copy }: { reading: ReadingJSON; copy: ReadingCo
                 </p>
                 {block.citeIds.map((id) => {
                   const c = byId.get(id);
-                  return c ? <Citation key={id} citation={c} copy={copy.cite} /> : null;
+                  return c ? <Citation key={id} citation={c} copy={copy.cite} entryHref={entryHref?.(id)} /> : null;
                 })}
               </div>
             ))}
@@ -95,7 +101,8 @@ function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCo
   );
 }
 
-export default function ReadingView({ state, copy }: { state: StreamState; copy: ReadingCopy }) {
+/** entryHref：给了就在每条引文里加「查看条目页」链接（古籍条目页的地址） */
+export default function ReadingView({ state, copy, entryHref }: { state: StreamState; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   const { reading, degraded } = state;
   return (
     <div>
@@ -109,7 +116,7 @@ export default function ReadingView({ state, copy }: { state: StreamState; copy:
           <p className="mb-5 text-xs tracking-[0.15em] text-paper-dim" data-testid="generated-by">
             {reading.generatedBy === "rules" ? copy.badge.rules : copy.badge.llm}
           </p>
-          <FinalReading reading={reading} copy={copy} />
+          <FinalReading reading={reading} copy={copy} entryHref={entryHref} />
         </>
       ) : (
         <StreamingReading state={state} copy={copy} />

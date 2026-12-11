@@ -8,6 +8,9 @@ export default function SiteFooter({ species }: { species?: string }) {
       <p className="tracking-[0.1em]">{SITE_DISCLAIMER_SHORT}</p>
       {species && (
         <nav aria-label="站点信息" className="mt-2 flex flex-wrap gap-x-6">
+          <Link href={`/${species}/lore`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
+            古籍条文
+          </Link>
           <Link href={`/${species}/about`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
             关于本站
           </Link>

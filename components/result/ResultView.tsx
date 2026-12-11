@@ -226,7 +226,7 @@ export default function ResultView({
           {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
         </p>
 
-        {showReading && <ReadingView state={stream} copy={t.reading} />}
+        {showReading && <ReadingView state={stream} copy={t.reading} entryHref={(id) => `/${species}/lore/${id}`} />}
 
         {stream.phase === "error" && stream.error && (
           <div className="mt-5">

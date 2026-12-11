@@ -9,6 +9,7 @@
 | `app/page.tsx` | 品牌首页：从物种注册表列出已登记文案的物种 |
 | `app/[species]/page.tsx` | 输入页（猫名、性别、三种生日模式、照片） |
 | `app/[species]/r/[id]/page.tsx` | 结果页（动态路由，`noindex`） |
+| `app/[species]/lore`、`lore/[id]` | 古籍条文总表与条目页，静态生成；数据取 `lib/lore` 的展示集（隐藏、贬义、暂不展示的条目没有页面） |
 | `app/[species]/about`、`legal` | 信息页：关于本站、免责声明与隐私说明（各物种各一份，来自该物种的 `copy.json`） |
 | `components/ui/` | 主题与基础组件（Seal、Chip、Card、Divider、Button、Notice、PageShell、ChoiceGroup 等） |
 | `components/input/` | 输入页：校验（`validate.ts`）、日期选择、照片选择、表单 |
@@ -41,6 +42,11 @@
 `error` 事件、流在 `done` 前断开、HTTP 429、记录不存在（404）都有各自的中文提示，能重试的给重试按钮。
 引文只显示服务端事件里带的 `quote` 字段，前端不拼接、不改写。
 
+## 古籍条目页
+
+`/[species]/lore` 是总表（按书、门类分组），`/[species]/lore/[id]` 是每条可展示条目一页，`generateStaticParams` 按物种和展示集生成，其余编号 404。页面只显示 `quote` 原文和出处字段，原文原样输出；相关条文只链到展示集里有的条目。结果页每条引文展开后有「查看条目页」链接，指向同一条。
+`tests/t2/lore-pages.test.tsx` 不依赖加载层的过滤，直接读数据文件自己数可展示条数（猫是 103），断言页面数相等、每页原文逐字相同、隐藏与贬义条目没有页面。
+
 ## 照片前处理
 
 `components/photo/prepare.ts`：解码（`<img>` + object URL）→ 判断浏览器是否已按 EXIF 转正（用一张 orientation=6 的探测图）→ 没转正就自己按 EXIF 方向画 → canvas 重绘（透明底填白）→ 长边 ≤ 1280 → JPEG 质量从 0.86 往下找，必要时再缩小，直到约 ≤ 500 KB。canvas 重新编码天然丢掉全部元数据（EXIF、XMP、GPS）。
@@ -62,7 +68,7 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 ## 手机走查与可访问性（T2-5）
 
-用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、结果页的 7 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
+用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、古籍总表与条目页、结果页的 7 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
 
 | Playwright 项目 | 设备 | 引擎 | 跑什么 | 默认 |
 |---|---|---|---|---|
