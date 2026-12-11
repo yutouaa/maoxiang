@@ -3,7 +3,8 @@ import type { ScriptedHandler, ScriptedResponse } from "@/lib/platform/model";
 import { buildExtractSpec, loadVisionFile, type ExtractSpec } from "@/lib/vision";
 import { getSpeciesPack } from "@/lib/species";
 
-export const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+/** 一张真实的 1×1 PNG（质检前要解码再编码，假字节过不去）。 */
+export const PNG = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
 export const photo = { bytes: PNG, mimeType: "image/png" };
 
 export function catSpec(): ExtractSpec {
