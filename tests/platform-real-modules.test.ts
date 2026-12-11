@@ -8,15 +8,14 @@ import {
   type StreamEvent,
 } from "@/lib/contracts";
 import { createChartEngine } from "@/lib/chart";
+import { createLoreMatcher } from "@/lib/lore";
 import { createScriptedModel } from "@/lib/platform/model/scripted";
 import { getRuntime } from "@/lib/platform/runtime";
 import { api, catInput, createOk, events, fakeJpeg, installRuntime, resetRuntime } from "./helpers/api";
 import { goodReply, sectionOf } from "./reading/writer-helpers";
+import { visionHandler } from "./helpers/vision-script";
 
 afterEach(() => resetRuntime());
-
-/** 看图质检的合格回答：与 lib/vision 的提示约定一致（取值见 lib/vision/inspect.ts）。 */
-const INSPECT_OK = { 主体: "猫", 只数: "1", 脸部: "正脸", 占画面: "大", 清晰: true, 有人脸: false, 不宜内容: false };
 
 const LIVE_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_API_KEY: ["sk", "unit-test"].join("-"), LLM_MODEL: "m" };
 
@@ -26,7 +25,7 @@ const LIVE_ENV = { MODEL_MODE: "live", LLM_BASE_URL: "http://127.0.0.1:9", LLM_A
  */
 describe("真实模块装配（live，假模型）", () => {
   it("质检通过 → 手选特征 → 真实匹配 → 真实写作器逐节生成，引文逐字取自古籍", async () => {
-    const vision = createScriptedModel({ provider: "scripted", model: "vision-1", mode: "live", handler: () => JSON.stringify(INSPECT_OK) });
+    const vision = createScriptedModel({ provider: "scripted", model: "vision-1", mode: "live", handler: visionHandler() });
     let ctx: ReadingContext | null = null;
     const text = createScriptedModel({
       provider: "scripted",
@@ -41,15 +40,19 @@ describe("真实模块装配（live，假模型）", () => {
     const photo = await api.photo("cat", created.id, fakeJpeg());
     expect(photo.status).toBe(200);
     const features = featuresSchema.parse(await photo.json());
-    // 真看图只做质检的阶段：过质检、特征留给用户手选；整条链路不依赖特征是否抽出
-    expect(features.status).toBe("manual");
+    // 真实看图：先质检，过了再抽特征（两次调用），特征取自物种包的词表
+    expect(["ok", "partial"]).toContain(features.status);
     expect(features.quality?.reasons).toEqual([]);
     expect(features.model.provider).toBe("scripted");
-    expect(vision.calls).toHaveLength(1);
-    expect(vision.calls[0].purpose).toBe("vision.inspect");
+    expect(vision.calls.map((c) => c.purpose).sort()).toEqual(["vision.extract", "vision.inspect"]);
+    expect(features.features.length).toBeGreaterThan(0);
+    const known = createLoreMatcher();
+    for (const f of features.features) expect(known.isKnownFeatureValue("cat", f.feature, f.value)).toBe(true);
 
+    // 用户在识别结果上再手选一项（全量替换）；真实古籍匹配得到条文
+    const picked = features.features.filter((f) => f.feature !== "眼色").map(({ feature, value }) => ({ feature, value }));
     const edit = featuresEditResponseSchema.parse(
-      await (await api.features("cat", created.id, { features: [{ feature: "眼色", value: "金" }] })).json(),
+      await (await api.features("cat", created.id, { features: [...picked, { feature: "眼色", value: "金" }] })).json(),
     );
     expect(edit.lore.hits.length).toBeGreaterThan(0); // 真实古籍匹配
     ctx = { species: "cat", input: catInput() as never, chart: created.chart, features: edit.features, lore: edit.lore, clock: getRuntime().clock };
@@ -66,7 +69,7 @@ describe("真实模块装配（live，假模型）", () => {
   });
 
   it("写作模型乱写（引文原文、空话）时，真实写作器把关后降级成规则版，整条流仍合法", async () => {
-    const vision = createScriptedModel({ provider: "scripted", model: "vision-1", mode: "live", handler: () => JSON.stringify(INSPECT_OK) });
+    const vision = createScriptedModel({ provider: "scripted", model: "vision-1", mode: "live", handler: visionHandler() });
     const text = createScriptedModel({ provider: "scripted", model: "text-1", mode: "live", handler: () => "「随便编的引文」说它必有大福，一定。" });
     installRuntime({ env: LIVE_ENV, models: { text, vision } });
 
