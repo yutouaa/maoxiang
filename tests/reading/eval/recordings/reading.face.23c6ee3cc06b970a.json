@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "雪团通身纯白，毛色匀净，不见杂色。一双眼睛呈银白或淡蓝灰色，清亮如秋水。尾巴生得长，舒展时线条柔和。整体看去，白毛配银眼，素净中带一点清冷，是难得的相貌。\n\n《猫苑》云：〔引:maoyuan-maose-053〕雪团毛色纯白，正与这条相合，可称雪猫。\n\n《猫乘》云：〔引:maocheng-minghao-001〕此条所言，与雪团通身白色之貌相契，雅号一块玉，恰如其分。\n\n《猫苑》云：〔引:maoyuan-maose-052〕雪团一身纯白，四时不见杂色，正合此条所称许之意。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕雪团眼色银白，与此条所记相合，是可喜之相。\n\n《猫乘》云：〔引:maocheng-xingti-012〕雪团毛色纯白，与此条相合，可见其形貌之佳。\n\n《猫苑》云：〔引:maoyuan-xingxiang-030〕雪团尾长，与此条部分相合，可作参照；至于节短一层，尚不能确认，不必强断。\n\n相处之道，宜顺其素净之性，常以柔和之声相唤，梳理白毛时轻缓些，莫使急躁。银眼清冷，陪伴时多留几分安静，让它自在往来，便是长久相得之法。",
+  "usage": {
+    "promptTokens": 996,
+    "completionTokens": 350,
+    "reasoningTokens": 0,
+    "totalTokens": 1346
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

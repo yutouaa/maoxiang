@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午，偏财入局，布丁比往常更爱向外探看，窗边门廊这些去处宜多加留意，多陪它玩一玩，心思便有所寄托。流支与月支相冲，居处动静稍多，不妨留一处安静角落，陈设少作挪动，让它有可退之地。\n\n流支又与日支相冲，心绪易起波澜，宜多陪伴、少惊扰，说话动作都放缓些。它若一时不安，不必强留，随它自处便是。\n\n以上是据五行生克推演。",
+  "usage": {
+    "promptTokens": 703,
+    "completionTokens": 126,
+    "reasoningTokens": 0,
+    "totalTokens": 829
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

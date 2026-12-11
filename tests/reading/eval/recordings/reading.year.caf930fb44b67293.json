@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午，正官得位，于乌云而言，是气定神闲、渐知规矩的一年。流支与原盘无冲无合，日子平顺，正宜把作息立稳，晨起暮息皆有定数，它若听得呼唤、守得本分，便以温言软语相酬，好习惯自会渐渐生根。\n\n相处之道，贵在从容。不必催促，不必苛责，只消每日按时添食、按时梳毛，让它在寻常节律里安心。它偶有顽皮，也只作闲看，日久自见温顺。\n\n以上是依五行生克推演。",
+  "usage": {
+    "promptTokens": 646,
+    "completionTokens": 138,
+    "reasoningTokens": 0,
+    "totalTokens": 784
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

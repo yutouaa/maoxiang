@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午，偏印用事，栗子似比往常更爱清静。宜在屋角留一处安稳所在，任它独处，不必时时唤它相伴。\n\n流支与年支相冲，旧日习性易被翻动，作息仍循旧例为好；又与日支相刑，偶有躁意，可用逗猫之戏缓缓疏导，不必急切。\n\n此据五行生克推演。",
+  "usage": {
+    "promptTokens": 697,
+    "completionTokens": 93,
+    "reasoningTokens": 0,
+    "totalTokens": 790
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

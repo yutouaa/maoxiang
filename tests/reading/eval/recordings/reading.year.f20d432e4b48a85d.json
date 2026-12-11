@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午临门，对阿橘而言是偏财入局。它或比往常更好奇外间新处，窗边门廊之间走动会多些，宜在旁留意，莫让它探得太远。\n\n相处上，不妨多陪它游戏，以逗引代替拘束，顺着这份兴致引它活动，心气自会舒展。此为据五行生克推演。",
+  "usage": {
+    "promptTokens": 649,
+    "completionTokens": 85,
+    "reasoningTokens": 0,
+    "totalTokens": 734
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

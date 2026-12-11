@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "小花通身以黑为主，黑白相间，背黑而腹白，四爪皆白，额间顶下另有一道横向纹路，称作拦截纹。毛色分明，四蹄踏雪，额纹端正，是很有样子的一只猫。\n\n《猫苑》云：〔引:maoyuan-maose-080〕这正合小花的额纹，顶下横纹清晰可辨，雅号可称拦截纹。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条与小花黑白相间的毛色相合，背黑腹白之相，古籍中亦有记述。\n\n《猫苑》云：〔引:maoyuan-maose-073〕此条与小花黑白毛色部分相合，可作参照；至于斑点白点，尚不能确认。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条与小花黑白毛色部分相合，腹色偏白一说可作参照，未可遽断。相处之间，宜温和照看，顺其性情，不必强求。",
+  "usage": {
+    "promptTokens": 897,
+    "completionTokens": 241,
+    "reasoningTokens": 0,
+    "totalTokens": 1138
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

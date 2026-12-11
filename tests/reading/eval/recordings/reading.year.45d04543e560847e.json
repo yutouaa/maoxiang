@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今岁丙午，劫财用事，嘟嘟争先之心较盛。可多备几处食盆玩具，让它各有去处，免生争执。流支与月支相害，家中或有细微嫌隙，宜多包容，多沟通，语气放缓些，它自能安。\n\n流支与日支相破，性情偶有反复，宜平心相待，不必在意。陪伴以温和为主，顺其起落，不争一时。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 704,
+    "completionTokens": 107,
+    "reasoningTokens": 0,
+    "totalTokens": 811
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

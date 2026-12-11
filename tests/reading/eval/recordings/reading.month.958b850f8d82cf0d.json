@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.month",
+  "text": "本月庚子，食神之气当令，咪咪胃口与心绪皆见舒展，宜定时定量，莫因疼爱而过喂。流支与月支相破，居处布置或有变动，宜循序渐进，让它慢慢适应，不必急于一时。相伴以缓为要，顺其性情，自见安然。此据五行生克推演。",
+  "usage": {
+    "promptTokens": 658,
+    "completionTokens": 77,
+    "reasoningTokens": 0,
+    "totalTokens": 735
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

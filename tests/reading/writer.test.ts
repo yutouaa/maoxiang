@@ -167,6 +167,21 @@ describe("写作器：重试", () => {
     expect(grammarProblems(ctx, events)).toEqual([]);
   });
 
+  it("第一节里写了占位符：任何一块送出的文字都不含半个占位符，无论分块在哪里切", async () => {
+    const ctx = makeCtx("exact");
+    const id = ctx.lore.hits[0]?.entryId ?? "maoyuan-001";
+    const bad = `雪团日主甲木，性情温和而安静，待人有分寸，不急不躁，平日爱晒太阳，也爱守着窗边。古书说〔引:${id}〕可作参照，不必拘泥，顺其自然便好。`;
+    for (const chunk of [1, 2, 3, 5, 7, 11]) {
+      const model = replying(ctx, (key, nth) => (key === "overview" && nth === 0 ? bad : undefined), chunk);
+      const events = await collect(writerOf(model), ctx);
+      const sent = events.filter((e) => e.type === "delta" || e.type === "reset");
+      for (const e of sent) if (e.type === "delta") expect(e.data.text, `分块 ${chunk}`).not.toMatch(/[〔〕]|引[:：]/);
+      expect(readingOf(events).generatedBy).toBe("llm");
+      expect(readingOf(events).critic.retried).toBe(true);
+      expect(grammarProblems(ctx, events)).toEqual([]);
+    }
+  });
+
   it("模型报错：重试一次成功", async () => {
     const ctx = makeCtx("exact");
     const model = replying(ctx, (key, nth) =>

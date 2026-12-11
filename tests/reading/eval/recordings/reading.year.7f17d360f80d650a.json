@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午之气临于小花，正官得位，情性偏于守规矩、听呼唤。日常宜把作息立得安稳，进食、玩耍各有定时，它若顺从得好，便以温言或轻抚相奖励，好习惯自会慢慢养成。流支与原盘诸支无冲合刑害破，相处之间少有大起大落，多顺着它的节奏来即可。\n\n这是据五行生克推演而言。",
+  "usage": {
+    "promptTokens": 642,
+    "completionTokens": 97,
+    "reasoningTokens": 0,
+    "totalTokens": 739
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

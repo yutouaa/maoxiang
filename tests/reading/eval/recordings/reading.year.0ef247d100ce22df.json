@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年干支为丙午，劫财用事。元宝争先之心较盛，食盆玩具宜多备几处，各安其位，免生争执。流支与月支相冲，居处动静较多，宜留一隅安静之所，陈设少挪动，让它有处可藏。\n\n陪伴之时，多些耐心，少些催促；它若兴致高，便随它玩闹，它若想静，便由它独处。动静之间，各得其宜，相处自会从容。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 660,
+    "completionTokens": 121,
+    "reasoningTokens": 0,
+    "totalTokens": 781
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

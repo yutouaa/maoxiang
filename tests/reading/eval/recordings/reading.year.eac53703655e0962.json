@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年干支为丙午，于糖糖日主为正官。正官得位，守规矩，听呼唤，宜把作息立定，它做得好时便给些奖励，好习惯自会渐渐稳固。\n\n流支与月支相刑，居处与同住者之间略有磨合，宜各留余地，不必事事强求；又与日支相合，心气相投，易与人亲近，性情也舒畅。多陪它亲近，顺着这份投合相处便是。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 698,
+    "completionTokens": 113,
+    "reasoningTokens": 0,
+    "totalTokens": 811
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "团子毛色黄白黑三色相杂，斑驳成章，眼色金黄，耳朵大而长。三色错落，是相猫者常留意的样貌；金眼有神，大耳舒展，整只猫看来沉静而灵醒。\n\n《猫苑》云：〔引:maoyuan-maose-058〕这一条正合团子毛色三色相杂之相，玳瑁猫之名，放在它身上是贴切的。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕金黄的眼光落在这一条上，见其眼色之清亮；《猫乘》引书亦云：〔引:maocheng-xingti-020〕大耳与金眼并见，正与团子的相貌相合。平日相处，宜多留些安静角落，让它自在打量四周，不必急切亲近，情分自会慢慢长出来。",
+  "usage": {
+    "promptTokens": 947,
+    "completionTokens": 204,
+    "reasoningTokens": 0,
+    "totalTokens": 1151
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

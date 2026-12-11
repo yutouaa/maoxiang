@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年干支丙午，劫财之气当令。点点争先之心会比平日稍盛，宜多备几处食盆玩具，让它各处都有可占之地，免得为一口食起争执。\n\n流支与月支相合，家中气氛和睦，它与人相处也易融洽。陪伴时多留几处安身之所，顺其性情，不争不抢，日子自会安稳。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 659,
+    "completionTokens": 93,
+    "reasoningTokens": 0,
+    "totalTokens": 752
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

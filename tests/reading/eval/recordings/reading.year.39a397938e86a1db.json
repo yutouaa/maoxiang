@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.year",
+  "text": "今年丙午，劫财之气当令，墨墨比往常更见争先之心，食盆玩具不妨多备几处，各安其位，免生争执。\n\n流支与月支、日支皆相害，家中或有些细微嫌隙，它心思亦偶有敏感，宜温言软语相待，多包容、多沟通，予其安稳。相处之道，重在体察与耐心。\n\n以上据五行生克推演。",
+  "usage": {
+    "promptTokens": 693,
+    "completionTokens": 99,
+    "reasoningTokens": 0,
+    "totalTokens": 792
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

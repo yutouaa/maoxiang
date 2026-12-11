@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "点点毛色三色相杂，黄白黑驳，金光在眼，耳大而长，是相中颇有来历的模样。\n\n《猫苑》相猫经原文云：〔引:maoyuan-maose-058〕此条正合点点三色相杂的毛色。\n\n《猫苑》相猫经原文云：〔引:maoyuan-maose-048〕此条与点点花色的雅号玳瑁斑相合。\n\n《猫乘》引书云：〔引:maocheng-xingti-020〕此条与点点耳大、眼色金相合。\n\n《猫苑》相猫经原文云：〔引:maoyuan-xingxiang-009〕此条与点点金黄的眼色相合。\n\n《猫乘》引书云：〔引:maocheng-xingti-019〕此条亦与点点眼色金相合。\n\n相看之下，点点宜以温和之心相伴，顺其性情，多留意它耳大听声、目色明亮的模样，相处自有余地。",
+  "usage": {
+    "promptTokens": 945,
+    "completionTokens": 229,
+    "reasoningTokens": 0,
+    "totalTokens": 1174
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

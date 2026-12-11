@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "咪咪通身纯黑，毛色匀净，无杂色相间，一双眼睛金黄澄亮，望之如两点金光，沉静里透着精神。\n\n《猫苑》云：〔引:maoyuan-maose-050〕这一条与咪咪通身纯黑之相合，古人以铁色相称，是称许其毛色之正。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条亦合咪咪纯黑之相，四时好之名，正落在这一身黑色上。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕咪咪眼色金黄，与此条所记金色之目相合，是相貌中可取的一处。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条与咪咪毛色纯黑相合，只作记述看，不必多求。\n\n《猫乘》云：〔引:maocheng-xingti-012〕咪咪通身黑色，正应此条所称许之意。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条就金黄眼色而言，与咪咪之目相合，可作参照。\n\n相处上，这般毛色沉静、目光清亮的性子，宜以安稳处所相待，少些惊扰，多留它自在来去，日久自然亲近。",
+  "usage": {
+    "promptTokens": 966,
+    "completionTokens": 309,
+    "reasoningTokens": 0,
+    "totalTokens": 1275
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "芝麻眼现银色，近于银白，又带淡蓝灰之意，清光内敛，望之静而不浮。此色在猫相中自有一番清冷气度，宜细看其神，不必急于定论。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕此条与芝麻眼色为银相合，正可参照其相。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条亦就眼色之银而言，与芝麻所见相合，可作旁证。\n\n相处之道，宜顺其清静之性，多看顾，少惊扰；陪伴时留些余地，使其自在，便见温和。",
+  "usage": {
+    "promptTokens": 698,
+    "completionTokens": 158,
+    "reasoningTokens": 0,
+    "totalTokens": 856
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

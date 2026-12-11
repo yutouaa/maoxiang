@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.month",
+  "text": "本月流月庚子，于乌云为劫财。劫财之气微动，易与同伴争座争食，心气略浮。宜分开饮食，各安其位，食盆水碗各置一处，勿使相扰。陪伴时多留余地，抚之有时，静待其自安。此为据五行生克推演，只作参照。",
+  "usage": {
+    "promptTokens": 640,
+    "completionTokens": 81,
+    "reasoningTokens": 0,
+    "totalTokens": 721
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

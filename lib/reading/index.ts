@@ -15,7 +15,7 @@ export { composeSection, planReading } from "./compose";
 export type { ComposeDeps, ReadingPlan, SectionPrompt } from "./compose";
 export { buildSectionMaterial, buildWhitelist, citationSources, splitTitles } from "./facts";
 export type { FacesContext, SectionMaterial } from "./facts";
-export { buildUniverse, createCritic, normalizeForGrams, violationStrings } from "./critic";
+export { buildUniverse, createCritic, normalizeForGrams, partialBoundary, violationStrings } from "./critic";
 export type {
   Critic,
   CriticData,

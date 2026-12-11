@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "奶茶这只猫，身子以黄为主，黄白相间，毛色柔和；额头上又有一团黑，落在两眉之间，格外分明。这样的相貌，静看时温吞，细看时又有一处醒目的记号。\n\n《猫乘》云：〔引:maocheng-minghao-003〕此条所记，与奶茶黄白相间的毛色有部分相合，可作参照；条文里还提到尾色，此处未能确认，便不妄加附会。\n\n至于额上那一团黑，古籍里没有相合的条文，我只如实写它的模样，不下断语。它性情如何，仍要在日常相处里慢慢看来。宜以温和的手势亲近，顺着它的性子陪伴，不必急切。",
+  "usage": {
+    "promptTokens": 676,
+    "completionTokens": 161,
+    "reasoningTokens": 0,
+    "totalTokens": 837
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

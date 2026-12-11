@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.month",
+  "text": "本月庚子，伤官之气当令，大黄好奇心比平日更盛，东探西望，细小物件宜收好，门窗处多留心。流支与年支相冲，旧日习性易被翻动，不妨循着旧例，稳住作息。又与日支相害，心思偶有敏感，说话宜轻，抚慰宜缓，给它一处安稳角落。此为据五行生克推演，只作参照。",
+  "usage": {
+    "promptTokens": 689,
+    "completionTokens": 95,
+    "reasoningTokens": 0,
+    "totalTokens": 784
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

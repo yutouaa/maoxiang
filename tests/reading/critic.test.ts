@@ -145,9 +145,15 @@ describe("校验的细节", () => {
   it("流式半截文字：只查洗不掉的违规，且不查末尾", () => {
     const clean = baseFor("white", "overview");
     // 干净文字的任何前缀都通过
-    for (let i = 0; i <= clean.length; i += 7) {
+    for (let i = 0; i <= clean.length; i += 1) {
       const r = runCritic("white", "overview", clean.slice(0, i), { partial: true });
       expect(r.passed, `前缀 ${i}：${violationStrings(r).join("；")}`).toBe(true);
+    }
+    // 含「痛快」「细小物件」这类容易被劈开的词，逐字送出的每个前缀也都通过（「伤官」的情形由评测套件里盘面带伤官的组覆盖）
+    const split = "灵巧顽皮，好动爱闹。宜将细小物件收好，门窗处多留心。凡事不必痛快与否，顺其自然便好，平日安闲将养。";
+    for (let i = 0; i <= split.length; i += 1) {
+      const r = runCritic("white", "overview", `${clean}${split.slice(0, i)}`, { partial: true });
+      expect(r.passed, `劈词前缀 ${i}：${violationStrings(r).join("；")}`).toBe(true);
     }
     // 红线词写出来就拦，哪怕后面还没写完
     const bad = `${clean.slice(0, 40)}须防猫瘟与病症，${"后面还有很多字".repeat(3)}`;

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "嘟嘟这只猫，毛色黄白相间，身以黄为主，白色间杂其中，额上又有一团黑纹，望之分明。这样的相貌，在猫里也算得上一眼可辨。\n\n《猫乘》云：〔引:maocheng-minghao-003〕。此条所记，与嘟嘟毛色黄白这一点部分相合，可作参照；至于尾色如何，尚未细看，不必急着定论。\n\n额上那一团黑，是它身上最醒目的标记，平日的性情与相处，倒不必因这额纹多添揣测，只按它本来的样子温和待它便是。",
+  "usage": {
+    "promptTokens": 676,
+    "completionTokens": 142,
+    "reasoningTokens": 0,
+    "totalTokens": 818
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

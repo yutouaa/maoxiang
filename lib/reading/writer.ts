@@ -27,7 +27,7 @@ import { describeHits, loadLoreMatcher, type LoreMatcherDeps } from "../lore";
 import { assembleSection, type AssembledSection } from "./citations";
 import { composeSection, planReading, type ComposeDeps, type ReadingPlan, type SectionPrompt } from "./compose";
 import type { Critic, CriticInput } from "./critic";
-import { violationStrings } from "./critic";
+import { partialBoundary, violationStrings } from "./critic";
 import { loadCritic, loadCriticConfig, loadPhrases, loadPrompts } from "./load";
 import { buildBareRules, buildRulesReading, type RulesReading } from "./rules";
 import type { PromptSet } from "./prompts";
@@ -384,7 +384,7 @@ export function createReadingWriter(deps: ReadingWriterDeps): ReadingWriter {
                     break;
                   }
                   // 末尾几个字还没查过，先不送
-                  const safe = Math.max(0, [...raw].length - p.tail);
+                  const safe = partialBoundary(raw, p.tail);
                   if (safe > emitted) {
                     const chars = [...raw];
                     yield delta(front.key, chars.slice(emitted, safe).join(""));

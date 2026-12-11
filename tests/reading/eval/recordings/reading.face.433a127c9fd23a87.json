@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "布丁这只小母猫，毛色黑白相间，背上一片黑，腹部却是白的，四爪踏雪一般。最惹眼是那条尾巴，整条雪白，尾尖更缀一点白。额上又有一团黑，像墨迹初落，浓淡分明。\n\n《猫乘》云：〔引:maocheng-minghao-002〕布丁背黑腹白，正合这黑白相衬之相，故可借乌云罩雪为雅号。\n\n《猫苑》云：〔引:maoyuan-maose-070〕此条所记银枪插铁板、昆仑妲己，与布丁黑白毛色、雪白尾色相合，可作参照。\n\n《猫乘》云：〔引:maocheng-xingti-022〕布丁毛色黑白分明，此条所记正应其花色。\n\n《猫苑》云：〔引:maoyuan-maose-048〕布丁花色近于乌云盖雪，此条称许之意，恰可与之相映。\n\n至于背黑而肚腿蹄爪色白、黑白间带白点之相，古籍有云：〔引:maoyuan-maose-059〕〔引:maoyuan-maose-073〕此二条只部分相合，可作参照，不必尽以雅号相称。日常相处，宜顺其性情，温和相伴，多看顾它那一身黑白分明的毛色便是。",
+  "usage": {
+    "promptTokens": 1083,
+    "completionTokens": 319,
+    "reasoningTokens": 0,
+    "totalTokens": 1402
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

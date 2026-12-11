@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.month",
+  "text": "本月庚子，伤官之气当令，芝麻好奇心颇盛，细小物件宜收好，门窗处多留心。流支与日支相合，心气相投，它易与人亲近，性情也见舒畅。陪伴时不妨多顺着它的兴致，轻声相唤，莫要强拘。此为据五行生克推演。",
+  "usage": {
+    "promptTokens": 673,
+    "completionTokens": 73,
+    "reasoningTokens": 0,
+    "totalTokens": 746
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}
