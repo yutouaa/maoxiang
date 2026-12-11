@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEGRADE_REASONS, PHOTO_REASONS, SECTION_KEYS } from "@/lib/contracts";
+import { DEFAULT_SHARE_LABELS, type ShareLabels } from "../share/labels";
 
 /**
  * species/<id>/copy.json 的结构。页面文案只从这里取，页面代码里不写物种字面量。
@@ -23,6 +24,9 @@ export const LEGAL_SECTION_KEYS = ["entertainment", "photo", "model", "retention
 function mapOfSections<K extends string>(keys: readonly K[]) {
   return z.object(Object.fromEntries(keys.map((k) => [k, infoSection])) as Record<K, typeof infoSection>);
 }
+
+/** 分享面板的文案（T6 的 ShareLabels 每一项都要有） */
+const shareLabels = mapOf(Object.keys(DEFAULT_SHARE_LABELS) as Array<keyof ShareLabels>);
 
 export const copySchema = z.object({
   schemaVersion: z.literal(1),
@@ -97,6 +101,9 @@ export const copySchema = z.object({
   }),
   result: z.object({
     title: text,
+    /** 结果页的分享预览（OG 标题与描述）：服务端取不到猫名，也不该带，写通用的 */
+    meta: z.object({ title: text, description: text }),
+    share: shareLabels,
     loading: text,
     notFound: z.object({ title: text, body: text, back: text }),
     loadFailed: text,

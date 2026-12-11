@@ -224,6 +224,45 @@ test.describe("结果页：解读", () => {
   });
 });
 
+test.describe("结果页：分享位与分享预览", () => {
+  test("解读完成前没有分享位，完成后出现分享面板，卡片取自服务端接口（没有照片时是剪影版）", async ({ page, baseURL }) => {
+    await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }) });
+    const cardRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/cat/card/")) cardRequests.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(page.getByTestId("share-card-panel")).toHaveCount(0);
+    await page.getByRole("button", { name: "生成解读" }).click();
+    const panel = page.locator("main").getByTestId("share-card-panel");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByTestId("share-card-image")).not.toHaveAttribute("data-composed", "true");
+    expect(cardRequests).toContain(`/api/cat/card/${exact.id}.png`);
+    // 分享位只有一个标题与一个保存入口，不重复
+    await expect(page.locator("main").getByRole("heading", { level: 2, name: "分享" })).toHaveCount(1);
+  });
+
+  test("已完成的记录刷新后分享面板仍在", async ({ page }) => {
+    await mockApi(page, exact);
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(page.locator("main").getByTestId("share-card-panel")).toBeVisible();
+  });
+
+  test("页头 meta：OG 图指向剪影卡，不收录，标题与描述不带猫名和输入", async ({ page, baseURL }) => {
+    await mockApi(page, exact);
+    await page.goto(`/cat/r/${exact.id}`);
+    const origin = new URL(baseURL!).origin;
+    const og = (prop: string) => page.locator(`meta[property="${prop}"]`).getAttribute("content");
+    expect(await og("og:image")).toBe(`${origin}/api/cat/card/${exact.id}.og.png`);
+    expect(await og("og:image:width")).toBe("1200");
+    expect(await og("og:image:height")).toBe("630");
+    expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain("noindex");
+    const head = await page.locator("head").innerHTML();
+    expect(head).not.toContain(exact.record.input.name);
+    expect(await page.title()).toContain("猫咪的命盘");
+  });
+});
+
 test.describe("结果页：三种生日模式的盘面", () => {
   for (const s of [catFixtures.yearMonth, catFixtures.adoption]) {
     test(`${s.dir}：来源徽标与说明`, async ({ page }) => {
