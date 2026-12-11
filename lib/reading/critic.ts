@@ -14,7 +14,7 @@ import { splitTitles } from "./facts";
 import type { PhraseLibrary, RelationType } from "./phrases";
 import { findRedlines, type Redline } from "./redline";
 import { NAYIN, TEN_GODS, findGanzhiPairs } from "./terms";
-import type { CitationSource, PetSex, ReadingInputs, ReadingSectionKey } from "./types";
+import { pillarsOf, type CitationSource, type PetSex, type ReadingInputs, type ReadingSectionKey } from "./types";
 
 export type CriticRule =
   | "empty"
@@ -162,7 +162,7 @@ export function buildUniverse(data: CriticData): Universe {
 /** 本节允许出现的干支：盘面三柱，年节加流年，月节加流月。 */
 function sectionGanzhi(key: ReadingSectionKey, inputs: ReadingInputs): Set<string> {
   const { chart } = inputs;
-  const set = new Set(Object.values(chart.pillars).map((p) => p.ganzhi));
+  const set = new Set(pillarsOf(chart).map((p) => p.ganzhi));
   if (key === "year") set.add(chart.flow.year.ganzhi);
   if (key === "month") set.add(chart.flow.month.ganzhi);
   return set;
@@ -171,7 +171,7 @@ function sectionGanzhi(key: ReadingSectionKey, inputs: ReadingInputs): Set<strin
 function sectionTenGods(key: ReadingSectionKey, inputs: ReadingInputs): Set<string> {
   const { chart } = inputs;
   const set = new Set<string>();
-  for (const p of Object.values(chart.pillars)) if (p.tenGod) set.add(p.tenGod);
+  for (const p of pillarsOf(chart)) if (p.tenGod) set.add(p.tenGod);
   if (key === "year") set.add(chart.flow.year.tenGod);
   if (key === "month") set.add(chart.flow.month.tenGod);
   return set;
@@ -216,6 +216,10 @@ export function createCritic(data: CriticData): Critic {
   const sexTerms = Object.values(data.sexTerms);
   const stateLabelSet = new Set(universe.stateLabels);
   const bookSet = new Set(universe.books);
+  // 词表里「X色」写法的颜色字（白色、黑色、黄色……）：词表里有几种就是几种，不在代码里写死
+  const colorChars = [
+    ...new Set(universe.featureTerms.filter((t) => /^.色$/.test(t)).map((t) => [...t][0])),
+  ];
   const classicClaim = new RegExp(
     `(?:${config.classicClaimWords.map(escapeRegExp).join("|") || "(?!)"})(?:有|所)?[云曰言载说谓道]`,
   );
@@ -338,18 +342,25 @@ export function createCritic(data: CriticData): Critic {
     // —— 毛色与相貌、雅号 ——
     {
       const mentionable = new Set<string>([...white.featureTerms, ...white.titles]);
-      for (const h of inputs.hits) {
-        for (const u of h.unmatched) {
-          mentionable.add(u.feature);
-          mentionable.add(u.value);
-          const atom = data.vocab.normalize(u.feature, u.value);
-          if (atom) {
-            mentionable.add(atom);
-            for (const a of data.vocab.atom(u.feature, atom)?.aliases ?? []) mentionable.add(a);
-          }
+      const addAtom = (feature: string, value: string) => {
+        mentionable.add(feature);
+        mentionable.add(value);
+        const atom = data.vocab.normalize(feature, value);
+        if (atom) {
+          mentionable.add(atom);
+          for (const a of data.vocab.atom(feature, atom)?.aliases ?? []) mentionable.add(a);
         }
+      };
+      for (const h of inputs.hits) {
+        // 条文已相合的特征（含代码推出来的花色雅号）是提示词里给过模型的，可以提
+        for (const m of h.matched) addAtom(m.feature, m.value);
+        for (const u of h.unmatched) addAtom(u.feature, u.value);
       }
-      const rest = maskTerms(body, mentionable);
+      // 已识别的毛色是什么颜色，对应的「X色」说法也算（纯黄的猫可以说黄色）
+      for (const c of colorChars) {
+        if ([...mentionable].some((t) => t.includes(c))) mentionable.add(`${c}色`);
+      }
+      const rest = maskTerms(body, [...mentionable, ...config.featureIdioms]);
       const flagged = new Set<string>();
       const ctx = new Set(config.titleContext);
       for (const t of universe.titles) {

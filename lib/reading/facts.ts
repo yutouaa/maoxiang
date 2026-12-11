@@ -2,7 +2,7 @@ import type { FeatureVocabulary } from "../lore";
 import { normalizeObserved } from "../lore";
 import type { LoreHitDetail } from "../lore";
 import type { PhraseLibrary } from "./phrases";
-import type { CitationSource, PillarFacts, ReadingInputs, ReadingSectionKey, Whitelist } from "./types";
+import { pillarsOf, type CitationSource, type PillarFacts, type ReadingInputs, type ReadingSectionKey, type Whitelist } from "./types";
 
 const SOURCE_LABEL: Record<PillarFacts["source"], string> = {
   birth: "按生日起",
@@ -41,7 +41,7 @@ export function buildWhitelist(
   const nayin = new Set<string>();
   const tenGods = new Set<string>();
   const elements = new Set<string>();
-  for (const p of Object.values(chart.pillars)) {
+  for (const p of pillarsOf(chart)) {
     ganzhi.add(p.ganzhi);
     nayin.add(p.nayin);
     if (p.tenGod) tenGods.add(p.tenGod);
@@ -111,13 +111,20 @@ export function citationSources(hits: readonly LoreHitDetail[]): Map<string, Cit
   );
 }
 
+const POLARITY_LABEL: Record<string, string> = { 褒: "称许", 中性: "记述", 无法判定: "未定" };
+
+/**
+ * 给模型看的一条可引条文。不给条文原文：原文由系统在占位符处插入，模型看不到就无从复述、转述或曲解。
+ * 只告诉它编号、强弱、雅号（仅强相合）、出处、已相合与尚未确认的特征，以及条文的口吻（称许或记述）。
+ */
 function hitLine(h: LoreHitDetail): string {
   const strength = h.strength === "full" ? "强" : "弱";
   const title = h.strength === "full" && h.entryName ? `雅号：${h.entryName}；` : "";
   const matched = h.matched.map((m) => `${m.feature}${m.value}`).join("、") || "无";
   const unconfirmed =
     h.unmatched.length > 0 ? `；尚未确认：${h.unmatched.map((u) => `${u.feature}${u.value}`).join("、")}` : "";
-  return `- 编号 ${h.entryId}｜${strength}｜${title}出处：《${h.citation.book}》${h.citation.layer}｜已相合：${matched}${unconfirmed}｜条文大意（仅供你理解，不得复述）：${h.quote}`;
+  const tone = POLARITY_LABEL[h.polarity] ?? "记述";
+  return `- 编号 ${h.entryId}｜${strength}｜${title}出处：《${h.citation.book}》${h.citation.layer}｜已相合：${matched}${unconfirmed}｜条文口吻：${tone}（原文由系统插入，你看不到，不要猜测或转述其内容）`;
 }
 
 export interface SectionMaterial {

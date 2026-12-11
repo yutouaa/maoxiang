@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { LoreLoadError } from "./errors";
-import { loadLore, resolveLoreDir } from "./load";
+import { loadLore, resolveSpeciesDir } from "./load";
 import { matchLore, type MatchOptions } from "./match";
 import { buildMatchModel, type MatchModel } from "./model";
 import { parseFeatureSpec, parseLoreMap } from "./spec";
@@ -11,7 +11,8 @@ import type { LoreConfig, LoreHitDetail, ObservedFeature } from "./types";
 export const FEATURES_FILE = "features.json";
 export const LORE_MAP_FILE = path.join("rules", "lore-map.json");
 
-export interface LoreMatcher {
+/** 加载好的某物种的匹配器（内部用）。契约里的同名接口见 contract.ts 的 createLoreMatcher。 */
+export interface LoadedLoreMatcher {
   species: string;
   model: MatchModel;
   vocab: FeatureVocabulary;
@@ -26,7 +27,7 @@ function readJson(file: string): unknown {
   }
 }
 
-const cache = new Map<string, LoreMatcher>();
+const cache = new Map<string, LoadedLoreMatcher>();
 
 /**
  * 加载某物种的匹配器：古籍可展示集 + 特征词表 + 映射表。
@@ -35,14 +36,13 @@ const cache = new Map<string, LoreMatcher>();
 export function loadLoreMatcher(
   species: string,
   options: { root?: string; config?: LoreConfig } = {},
-): LoreMatcher {
-  const root = options.root ?? process.cwd();
-  const key = `${root}|${species}|${options.config?.showUndecided ?? "env"}`;
+): LoadedLoreMatcher {
+  const key = `${options.root ?? process.cwd()}|${species}|${options.config?.showUndecided ?? "env"}`;
   const hit = cache.get(key);
   if (hit) return hit;
 
-  const { index } = loadLore(species, { root, config: options.config });
-  const speciesDir = path.join(resolveLoreDir(species, root), "..");
+  const { index } = loadLore(species, { root: options.root, config: options.config });
+  const speciesDir = resolveSpeciesDir(species, options.root);
   const featuresPath = path.join(speciesDir, FEATURES_FILE);
   const mapPath = path.join(speciesDir, LORE_MAP_FILE);
 
@@ -70,7 +70,7 @@ export function loadLoreMatcher(
       };
 
   const model = buildMatchModel(index, vocab, loreMap);
-  const matcher: LoreMatcher = {
+  const matcher: LoadedLoreMatcher = {
     species,
     model,
     vocab,
