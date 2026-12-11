@@ -1,5 +1,4 @@
 // 校验器测试的公共部分：几组固定的盘面与特征，以及「按节校验一段文字」的小函数。
-import { loadLoreMatcher } from "../../lib/lore";
 import {
   composeSection,
   loadCritic,

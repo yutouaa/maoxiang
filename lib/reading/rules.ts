@@ -24,7 +24,6 @@ export interface RulesReading {
   citations: CitationSource[];
 }
 
-const WITH_LABEL = { year: "年支", month: "月支", day: "日支" } as const;
 const PILLAR_LABEL = { year: "年柱", month: "月柱" } as const;
 
 function derived(text: string): RulesBlock {

@@ -180,7 +180,7 @@ describe("写作器：重试", () => {
 
   it("输出被截断（finishReason 为 length）算失败，重试", async () => {
     const ctx = makeCtx("exact");
-    const model = replying(ctx, (key, nth, req) =>
+    const model = replying(ctx, (key, nth) =>
       key === "year" && nth === 0
         ? { text: "今岁流年丙午，对日主为偏印，偏爱清静，宜留一方静处，莫强求其时时陪伴", finishReason: "length" }
         : undefined,

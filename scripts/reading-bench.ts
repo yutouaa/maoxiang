@@ -113,10 +113,12 @@ interface Scenario {
   ctx: ReadingContext;
 }
 
+type CatFixture = (typeof catFixtures)[keyof typeof catFixtures];
+
 function scenarios(root: string): Scenario[] {
   const matcher = createLoreMatcher({ root });
-  const base = catFixtures.exact;
-  const make = (name: string, f: [string, string][], from = base): Scenario => {
+  const base: CatFixture = catFixtures.exact;
+  const make = (name: string, f: [string, string][], from: CatFixture = base): Scenario => {
     const features = { ...base.features, features: f.map(([feature, value]) => ({ feature, value, confidence: 0.9, source: "model" as const })) };
     return {
       name,
@@ -130,7 +132,7 @@ function scenarios(root: string): Scenario[] {
       },
     };
   };
-  const fromFixture = (name: string, s: typeof base): Scenario => ({
+  const fromFixture = (name: string, s: CatFixture): Scenario => ({
     name,
     ctx: { species: "cat", input: s.record.input, chart: s.chart, features: s.features, lore: matcher.match("cat", s.features), clock: fixedClock("2026-12-10T12:00:00+08:00") },
   });

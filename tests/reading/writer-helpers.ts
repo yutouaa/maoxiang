@@ -15,7 +15,6 @@ import {
 import { createLoreMatcher, describeHits } from "../../lib/lore";
 import {
   buildRulesReading,
-  composeSection,
   loadPhrases,
   loadPrompts,
   planReading,
