@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import type { Page } from "@playwright/test";
 import { readFixtureEventsText } from "@/fixtures/node";
 import type { ReadingRecord } from "@/lib/contracts";
@@ -9,6 +11,20 @@ import { mockApi } from "./mock-api";
  * 每一项先准备好接口模拟，再给出要打开的路径与要等到的元素，所以手机用例与 axe 用例看到的是同一批画面。
  */
 const exact = catFixtures.exact;
+
+// 古籍条目页：取一条最长的可展示原文，窄屏最容易在它身上暴露溢出与换行问题
+interface RawLore {
+  id: string;
+  quote: string;
+  polarity: string;
+  site_hidden?: boolean;
+}
+const loreDir = path.join(process.cwd(), "species", "cat", "lore");
+const shownLore = readdirSync(loreDir)
+  .filter((n) => /^03-条目-.+\.json$/.test(n))
+  .flatMap((n) => JSON.parse(readFileSync(path.join(loreDir, n), "utf8")) as RawLore[])
+  .filter((e) => !e.site_hidden && (e.polarity === "褒" || e.polarity === "中性"));
+const longestLore = shownLore.reduce((a, b) => (b.quote.length > a.quote.length ? b : a));
 const draft = (patch: Partial<ReadingRecord> = {}): ReadingRecord => ({ ...exact.record, status: "draft", features: null, lore: null, reading: null, ...patch });
 
 export interface WalkPage {
@@ -31,6 +47,8 @@ export const WALK_PAGES: WalkPage[] = [
   { name: "输入页", path: "/cat", ready: "main form" },
   { name: "关于本站", path: "/cat/about", ready: "main h1" },
   { name: "免责声明与隐私说明", path: "/cat/legal", ready: "main h1" },
+  { name: "古籍条文总表", path: "/cat/lore", ready: "main h1" },
+  { name: "古籍条目页（最长的一条原文）", path: `/cat/lore/${longestLore.id}`, ready: '[data-testid="lore-quote"]' },
   {
     name: "结果页：盘面就绪（没有照片）",
     path: `/cat/r/${exact.id}`,

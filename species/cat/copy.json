@@ -282,7 +282,8 @@
         "show": "查看出处",
         "summary": "{book} · {layer}",
         "quote": "原文",
-        "source": "出处"
+        "source": "出处",
+        "entry": "查看条目页"
       },
       "badge": {
         "rules": "由规则条文生成",
@@ -401,6 +402,26 @@
           ]
         }
       }
+    }
+  },
+  "lore": {
+    "title": "古籍条文",
+    "intro": "本站解读引用的《猫苑》《猫乘》条文，逐字照录，按书与门类排列。语气贬损的条文不在这里展示。",
+    "count": "共 {count} 条",
+    "groupCount": "{count} 条",
+    "empty": "暂无可展示的古籍条文。",
+    "back": "返回古籍条文",
+    "detailBack": "回到起盘页",
+    "fields": {
+      "book": "书名",
+      "juan": "卷",
+      "men": "门类",
+      "layer": "来源层级",
+      "marker": "出处标记",
+      "cited": "所引之书",
+      "features": "所涉特征",
+      "quote": "原文",
+      "related": "相关条文"
     }
   }
 }
