@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * 分享位：结果页解读完成后出现。T6 的 components/share/ShareCardPanel 通过 children 挂在这里
- * （在 app/[species]/r/[id]/page.tsx 里把它作为 ResultView 的 shareSlot 传入），T2 只留位置与标题。
+ * 分享位：结果页解读完成后出现。T6 的 components/share/ShareCardPanel 由 ResultView 作为 children 放进来，
+ * 这里只管位置与标题。
  * 没有 children 时整块不渲染，页面上不会出现空标题。
  */
 export default function ShareSlot({ title, children }: { title: string; children?: ReactNode }) {

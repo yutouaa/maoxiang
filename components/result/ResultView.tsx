@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
 import { deleteReading, getRecord, putFeatures, streamReading, uploadPhoto } from "../api/client";
 import { ApiError } from "../api/errors";
@@ -19,6 +19,7 @@ import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
 import ReadingView from "./ReadingView";
+import { ShareCardPanel } from "../share";
 import ShareSlot from "./ShareSlot";
 import { INITIAL_STREAM, reduceStream } from "./state";
 import type { FeatureVocab } from "./vocab";
@@ -36,14 +37,11 @@ export default function ResultView({
   id,
   copy,
   vocab,
-  shareSlot,
 }: {
   species: string;
   id: string;
   copy: SpeciesCopy;
   vocab: FeatureVocab | null;
-  /** T6 的分享组件挂在这里（见 ShareSlot） */
-  shareSlot?: (ctx: { record: ReadingRecord; done: boolean }) => ReactNode;
 }) {
   const router = useRouter();
   const t = copy.result;
@@ -238,7 +236,12 @@ export default function ResultView({
         )}
       </Card>
 
-      <ShareSlot title={t.actions.share}>{stream.phase === "done" && stream.reading && shareSlot ? shareSlot({ record, done: true }) : null}</ShareSlot>
+      <ShareSlot title={t.actions.share}>
+        {stream.phase === "done" && stream.reading ? (
+          // 照片只在浏览器内存里（photo/store），分享面板在本页合成带照片的版本，不上传；没有照片就是剪影版
+          <ShareCardPanel species={species} id={id} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
+        ) : null}
+      </ShareSlot>
 
       <footer className="flex flex-col gap-3 border-t border-(--color-line) pt-6">
         <div className="flex flex-wrap items-center gap-3">

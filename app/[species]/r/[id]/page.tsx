@@ -1,15 +1,32 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { loadCopy } from "@/components/copy/load";
 import ResultView from "@/components/result/ResultView";
 import { parseVocab } from "@/components/result/vocab";
+import { SITE_NAME } from "@/components/site";
+import { buildShareMetadata } from "@/lib/card/meta";
+import { resolveOrigin } from "@/lib/card/origin";
 import { tryGetSpeciesPack } from "@/lib/species";
 
 type Props = { params: Promise<{ species: string; id: string }> };
 
-// 结果页的内容在浏览器里取（记录由 id 查），页面本身不预渲染具体结果；
-// 链接可以被转发，但搜索引擎不该收录某个人家的猫。
-export const metadata: Metadata = { title: "命盘", robots: { index: false, follow: false } };
+// 结果页的内容在浏览器里取（记录由 id 查），页面本身不预渲染具体结果。
+// 分享预览（OG 图）指向服务端出的剪影卡；标题与描述用通用文案：服务端这里取不到、也不该带猫名和任何输入。
+// 链接可以被转发，但搜索引擎不该收录某个人家的猫（buildShareMetadata 已带 noindex）。
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { species, id } = await params;
+  const copy = loadCopy(species);
+  if (!copy) return { robots: { index: false, follow: false } };
+  return buildShareMetadata({
+    origin: resolveOrigin(await headers()),
+    species,
+    id,
+    title: copy.result.meta.title,
+    description: copy.result.meta.description,
+    siteName: SITE_NAME,
+  });
+}
 
 export default async function ResultPage({ params }: Props) {
   const { species, id } = await params;
