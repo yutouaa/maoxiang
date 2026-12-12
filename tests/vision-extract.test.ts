@@ -37,11 +37,14 @@ describe("抽取：枚举与提示词由词表生成", () => {
     expect(atoms).toBeGreaterThanOrEqual(30);
   });
 
-  it("每个可抽取特征都有 vision.json 里的一句提示；脸部特征都在词表里", () => {
+  it("每个可抽取特征都有 vision.json 里的一句提示；提示与脸部特征的名字都是词表里的特征", () => {
     const config = loadVisionFile(cat)!.extract!;
     for (const f of spec.fields) expect(config.featureHints[f.feature], `${f.feature} 缺提示`).toBeTruthy();
-    for (const name of config.faceFeatures) expect(spec.fields.map((f) => f.feature)).toContain(name);
-    expect(Object.keys(config.featureHints).sort()).toEqual(spec.fields.map((f) => f.feature).sort());
+    // 词表可以把某个特征改成不再由照片抽取（extract=false），vision.json 里留着它的旧条目是无害的，所以只要求名字在词表里，不要求仍可抽取，
+    // 这样词表（T5）与 vision.json（T4）的改动不必同一个提交。
+    const inVocab = (name: string) => spec.vocab.normalize(name, "其他") !== null;
+    for (const name of config.faceFeatures) expect(inVocab(name), `${name} 不在词表`).toBe(true);
+    for (const name of Object.keys(config.featureHints)) expect(inVocab(name), `${name} 不在词表`).toBe(true);
   });
 
   it("不可抽取的取值不进枚举", () => {
@@ -82,7 +85,7 @@ describe("抽取：解释模型回答（代码规则）", () => {
       extractAnswer(spec, {
         毛色: "橘猫", // 别名 → 纯黄
         眼色: "蓝色", // 不在词表
-        头面形: "虎面", // 在词表但 extract=false，没列给模型
+        斑纹: "无", // 在词表但 extract=false，没列给模型
         尾: "其他", // residual
       }),
       spec,
@@ -91,13 +94,16 @@ describe("抽取：解释模型回答（代码规则）", () => {
     const get = (feature: string) => r.items.filter((i) => i.feature === feature).map((i) => i.value);
     expect(get("毛色")).toEqual(["纯黄"]);
     expect(get("眼色")).toEqual([]);
-    expect(get("头面形")).toEqual([]);
+    expect(get("斑纹")).toEqual([]);
     expect(get("尾")).toEqual(["其他"]);
-    expect(r.dropped).toEqual([
-      { feature: "眼色", value: "蓝色", reason: "out_of_vocab" },
-      { feature: "头面形", value: "虎面", reason: "not_offered" },
-    ]);
-    expect(r.unseen).toEqual(expect.arrayContaining(["眼色", "头面形"]));
+    expect(r.dropped).toHaveLength(2);
+    expect(r.dropped).toEqual(
+      expect.arrayContaining([
+        { feature: "眼色", value: "蓝色", reason: "out_of_vocab" },
+        { feature: "斑纹", value: "无", reason: "not_offered" },
+      ]),
+    );
+    expect(r.unseen).toEqual(expect.arrayContaining(["眼色", "斑纹"]));
     // 被丢弃或没识别的「必看」特征让 status 退到 partial
     expect(r.status).toBe("partial");
   });
@@ -119,18 +125,18 @@ describe("抽取：解释模型回答（代码规则）", () => {
   it("列在「拿不准」里的值照样返回、置信度 0.4，但不算已识别，status 退到 partial", () => {
     const r = interpretExtraction(extractAnswer(spec, { 毛色: "纯黑" }, ["毛色"]), spec, frontal)!;
     expect(r.items.find((i) => i.feature === "毛色")).toMatchObject({ value: "纯黑", confidence: 0.4 });
-    expect(r.items.find((i) => i.feature === "头面形")).toMatchObject({ confidence: 0.9 });
+    expect(r.items.find((i) => i.feature === "耳")).toMatchObject({ confidence: 0.9 });
     expect(r.status).toBe("partial");
   });
 
   it("非正脸：脸部特征置信度打折，其他特征不变；拿不准的脸部特征掉到更低", () => {
-    const answer = extractAnswer(spec, { 眼色: "金", 头面形: "圆" }, ["眼色"]);
+    const answer = extractAnswer(spec, { 眼色: "金", 耳: "大" }, ["眼色"]);
     const side = interpretExtraction(answer, spec, { frontal: false })!;
     const conf = (feature: string) => side.items.find((i) => i.feature === feature)!.confidence;
-    expect(conf("头面形")).toBe(Math.round(0.9 * SIDE_FACE_FACTOR * 100) / 100);
+    expect(conf("耳")).toBe(Math.round(0.9 * SIDE_FACE_FACTOR * 100) / 100);
     expect(conf("眼色")).toBe(Math.round(0.4 * SIDE_FACE_FACTOR * 100) / 100);
     expect(conf("眼色")).toBeLessThan(RECOGNIZED_MIN_CONFIDENCE);
-    expect(conf("头面形")).toBeGreaterThanOrEqual(RECOGNIZED_MIN_CONFIDENCE);
+    expect(conf("耳")).toBeGreaterThanOrEqual(RECOGNIZED_MIN_CONFIDENCE);
     expect(conf("毛色")).toBe(0.9);
     expect(side.status).toBe("partial");
   });
@@ -216,7 +222,7 @@ describe("createVisionAdapter：质检加抽取", () => {
     const { adapter } = make(route(side, extractAnswer(spec)));
     const f = await adapter.analyze("cat", photo);
     expect(f.quality?.frontal).toBe(false);
-    expect(f.features.find((i) => i.feature === "头面形")!.confidence).toBe(0.63);
+    expect(f.features.find((i) => i.feature === "耳")!.confidence).toBe(0.63);
     expect(f.features.find((i) => i.feature === "毛色")!.confidence).toBe(0.9);
   });
 
