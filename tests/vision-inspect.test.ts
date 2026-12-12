@@ -170,7 +170,7 @@ describe("createVisionAdapter（质检接入）", () => {
     const { adapter, model } = make(route(ok(), extractAnswer(catSpec())));
     const f = await adapter.analyze("cat", photo);
     expect(featuresSchema.safeParse(f).success).toBe(true);
-    expect(f).toMatchObject({ species: "cat", status: "ok", model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v4" } });
+    expect(f).toMatchObject({ species: "cat", status: "ok", model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v5" } });
     expect(f.features.length).toBeGreaterThan(0);
     expect(model.calls.map((c) => c.purpose).sort()).toEqual(["vision.extract", "vision.inspect"]);
     expect(f.quality).toMatchObject({ isTarget: true, single: true, frontal: true, sharp: true, safe: true, reasons: [] });
