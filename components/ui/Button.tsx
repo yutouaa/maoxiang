@@ -13,22 +13,27 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 type Common = { variant?: ButtonVariant; className?: string; children: ReactNode };
 
+/** 主按钮每隔几秒自己扫一次光泽，只给页面上唯一最该点的那个按钮用 */
+type Sheen = { sheen?: boolean };
+
 /** 按钮；loading 时禁用并显示墨滴，读屏读出 aria-busy */
 export function Button({
   variant = "primary",
   loading = false,
+  sheen,
   className,
   children,
   disabled,
   type = "button",
   ...rest
-}: Common & { loading?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">) {
+}: Common & Sheen & { loading?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | "children">) {
   return (
     <button
       type={type}
       className={cx(VARIANTS[variant], className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      data-sheen={sheen ? "idle" : undefined}
       {...rest}
     >
       {loading && <InkLoader size="sm" />}
@@ -38,9 +43,9 @@ export function Button({
 }
 
 /** 外观与按钮一致的站内链接 */
-export function LinkButton({ href, variant = "primary", className, children }: Common & { href: string }) {
+export function LinkButton({ href, variant = "primary", className, children, sheen }: Common & Sheen & { href: string }) {
   return (
-    <Link href={href} className={cx(VARIANTS[variant], className)}>
+    <Link href={href} className={cx(VARIANTS[variant], className)} data-sheen={sheen ? "idle" : undefined}>
       {children}
     </Link>
   );

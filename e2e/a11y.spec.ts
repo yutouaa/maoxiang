@@ -26,6 +26,12 @@ async function open(page: Page, w: (typeof WALK_PAGES)[number]) {
   await page.waitForTimeout(900);
 }
 
+// 扫描按「减少动效」的状态进行：入场动画（错开、淡入）进行到一半时元素是半透明的，对比度会被算错；
+// 对比度该按最终画面算，所以让所有动画一步到位。动画本身的开关由 tests/t2 的样式测试把关。
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
 function describeViolations(v: Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"]) {
   return v.map((x) => `[${x.impact}] ${x.id}：${x.help}\n   ${x.nodes.slice(0, 3).map((n) => n.target.join(" ") + " — " + (n.failureSummary ?? "").split("\n").slice(0, 2).join(" / ")).join("\n   ")}`).join("\n");
 }

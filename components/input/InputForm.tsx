@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ApiError } from "../api/errors";
 import { createReading } from "../api/client";
 import { rememberReading } from "../api/local";
@@ -90,6 +90,8 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const modeOptions = (Object.keys(copy.birth.modes) as BirthMode[]).map((m) => ({ value: m, label: copy.birth.modes[m].label }));
   const sexOptions = (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] }));
   const FIELD_ANCHOR: Record<FieldKey, string> = { name: "field-name", birth: "field-birth", home: "field-home" };
+  /** 表单各块依次浮现，每块间隔 70 ms */
+  const step = (i: number, extra = "") => ({ className: `reveal ${extra}`.trim(), style: { "--i": i + 2 } as CSSProperties });
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-8" aria-label={copy.title}>
@@ -109,7 +111,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
         </div>
       )}
 
-      <div>
+      <div {...step(0)}>
         <label className="field-label" htmlFor="field-name">
           {copy.name.label}
         </label>
@@ -135,9 +137,11 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
         )}
       </div>
 
-      <ChoiceGroup name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={(sex) => patch({ sex })} />
+      <div {...step(1)}>
+        <ChoiceGroup name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={(sex) => patch({ sex })} />
+      </div>
 
-      <div className="space-y-5">
+      <div {...step(2, "space-y-5")}>
         <ChoiceGroup
           name="birth-mode"
           legend={copy.birth.label}
@@ -151,30 +155,45 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
           {copy.birth.modes[draft.mode].hint}
         </p>
 
-        {draft.mode === "exact" && (
-          <DateSelects
-            id="field-birth"
-            legend={dateLabels.birthDate}
-            value={draft.birth}
-            onChange={(birth) => patch({ birth }, ["birth"])}
-            years={years}
-            parts="ymd"
-            labels={dateLabels}
-            error={message(errors.birth)}
-          />
-        )}
-        {draft.mode === "year_month" && (
-          <>
+        {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉 */}
+        <div key={draft.mode} className="swap-in space-y-5">
+          {draft.mode === "exact" && (
             <DateSelects
               id="field-birth"
-              legend={dateLabels.birthYearMonth}
+              legend={dateLabels.birthDate}
               value={draft.birth}
-              onChange={(birth) => patch({ birth }, ["birth", "home"])}
+              onChange={(birth) => patch({ birth }, ["birth"])}
               years={years}
-              parts="ym"
+              parts="ymd"
               labels={dateLabels}
               error={message(errors.birth)}
             />
+          )}
+          {draft.mode === "year_month" && (
+            <>
+              <DateSelects
+                id="field-birth"
+                legend={dateLabels.birthYearMonth}
+                value={draft.birth}
+                onChange={(birth) => patch({ birth }, ["birth", "home"])}
+                years={years}
+                parts="ym"
+                labels={dateLabels}
+                error={message(errors.birth)}
+              />
+              <DateSelects
+                id="field-home"
+                legend={dateLabels.homeDate}
+                value={draft.home}
+                onChange={(home) => patch({ home }, ["home"])}
+                years={years}
+                parts="ymd"
+                labels={dateLabels}
+                error={message(errors.home)}
+              />
+            </>
+          )}
+          {draft.mode === "adoption" && (
             <DateSelects
               id="field-home"
               legend={dateLabels.homeDate}
@@ -185,20 +204,8 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
               labels={dateLabels}
               error={message(errors.home)}
             />
-          </>
-        )}
-        {draft.mode === "adoption" && (
-          <DateSelects
-            id="field-home"
-            legend={dateLabels.homeDate}
-            value={draft.home}
-            onChange={(home) => patch({ home }, ["home"])}
-            years={years}
-            parts="ymd"
-            labels={dateLabels}
-            error={message(errors.home)}
-          />
-        )}
+          )}
+        </div>
 
         <details className="rounded-sm border border-(--color-line) px-4 py-1 text-sm">
           <summary className="flex min-h-11 cursor-pointer items-center text-gold">{copy.noHour.summary}</summary>
@@ -206,13 +213,17 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
         </details>
       </div>
 
-      <PhotoPicker value={photo} onChange={setPhoto} copy={copy.photo} errors={copy.photoErrors} />
+      <div {...step(3)}>
+        <PhotoPicker value={photo} onChange={setPhoto} copy={copy.photo} errors={copy.photoErrors} />
+      </div>
 
       {submitError && <Notice tone="error">{submitError}</Notice>}
 
-      <Button type="submit" loading={submitting} className="w-full">
-        {submitting ? copy.submitting : copy.submit}
-      </Button>
+      <div {...step(4)}>
+        <Button type="submit" loading={submitting} sheen={!submitting} className="w-full">
+          {submitting ? copy.submitting : copy.submit}
+        </Button>
+      </div>
     </form>
   );
 }

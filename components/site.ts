@@ -5,3 +5,13 @@
 export const SITE_NAME = "毛相";
 export const SITE_SLOGAN = "以古籍为据 · 观相知命";
 export const SITE_DISCLAIMER_SHORT = "仅供娱乐，不构成任何决策建议";
+
+/** 首页的「怎么用」三步，品牌层面的通用说法；各物种输入页上的三步在各自的 copy.json 里 */
+export const SITE_STEPS = [
+  { n: "壹", title: "起盘立柱", body: "填生日，排年、月、日三柱与五行。" },
+  { n: "贰", title: "观相定征", body: "选一张正脸照，识别面相特征，可自行修改。" },
+  { n: "叁", title: "引古籍成文", body: "依盘面与面相，引古籍原文写成解读，句句注明出处。" },
+] as const;
+
+/** 登记了多个物种时，首页主按钮落到物种列表 */
+export const SITE_PICK = "选一位开始";

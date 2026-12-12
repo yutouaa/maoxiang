@@ -370,6 +370,28 @@ select.field-input option {
   }
 }
 
+/* 局部切换（如换生日模式）：新内容短促地浮入 */
+.swap-in {
+  animation: rise 0.4s var(--ease-ink) both;
+}
+
+/* 折叠块（details）展开时高度平滑过渡；不支持的浏览器直接展开 */
+@supports selector(::details-content) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size var(--dur-base) var(--ease-ink),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+  }
+}
+
 /* 墨迹晕开：文字从淡而糊到清晰，用于解读、盘面里新出现的字 */
 .ink-in {
   animation: ink-in 0.9s var(--ease-ink) both;
@@ -466,6 +488,137 @@ select.field-input option {
   }
 }
 
+/* ---- 首页 ---- */
+
+/* 氛围层：固定在视口里的远山与飘字（装饰，不拦截点击） */
+.home-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ink-hill {
+  position: absolute;
+  left: -5%;
+  width: 110%;
+  will-change: transform;
+  animation: hill-bob var(--d, 12s) ease-in-out infinite;
+}
+@keyframes hill-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(var(--amp, 8px));
+  }
+}
+.drift-glyph {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  font-family: var(--font-kai);
+  font-size: var(--s, 2.5rem);
+  color: var(--color-gold);
+  opacity: 0;
+  animation: glyph-float var(--d, 11s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes glyph-float {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  20% {
+    opacity: var(--peak, 0.16);
+  }
+  62% {
+    opacity: calc(var(--peak, 0.16) * 0.7);
+  }
+  88% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1.02);
+  }
+}
+
+/* 标题：自下浮起并放大到位，字面是流动的金箔 */
+.hero-title {
+  animation: hero-title-in 1.05s var(--ease-ink) both;
+}
+@keyframes hero-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.foil-text {
+  color: var(--color-gold); /* 无障碍检查与不支持裁剪的环境按这个颜色算 */
+  background: linear-gradient(100deg, #9c7e43 0%, #ead7a8 30%, #c3a265 48%, #f6ecd2 58%, #a98748 100%);
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: foil-sheen 9s linear infinite;
+}
+@keyframes foil-sheen {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -260% 0;
+  }
+}
+@media (forced-colors: active) {
+  .foil-text {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+/* 一行小字：字距由紧到松 */
+.hero-track {
+  animation: hero-track 1.2s var(--ease-ink) both;
+}
+@keyframes hero-track {
+  from {
+    opacity: 0;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* 古籍原文滚动条（两组相同内容首尾相接，走完半条无缝回到起点；悬停时暂停） */
+.marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--color-line);
+  padding-block: 0.9rem;
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee__track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 90s linear infinite;
+}
+.marquee:hover .marquee__track {
+  animation-play-state: paused;
+}
+.marquee__group {
+  display: flex;
+  gap: 2.5rem;
+  padding-right: 2.5rem;
+}
+@keyframes marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* 减少动效：系统设置里选了「减少动效」的用户，所有动画与过渡一律收成瞬间完成，滚动驱动的入场直接显示 */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -479,8 +632,14 @@ select.field-input option {
   }
   .scroll-reveal,
   .site-header,
-  body::before {
+  body::before,
+  .marquee__track,
+  .foil-text,
+  .btn-primary::after {
     animation: none !important;
+  }
+  .drift-glyph {
+    opacity: 0.08;
   }
   .caret::after {
     animation: none;
