@@ -19,6 +19,7 @@ import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
 import ReadingView from "./ReadingView";
+import ResultSkeleton from "./ResultSkeleton";
 import { ShareCardPanel } from "../share";
 import ShareSlot from "./ShareSlot";
 import { INITIAL_STREAM, reduceStream } from "./state";
@@ -150,14 +151,7 @@ export default function ResultView({
   }
 
   // ---- 渲染 ----
-  if (load.kind === "loading") {
-    return (
-      // 撑满一屏：记录到了页面变长，页脚本来在首屏里就会被推下去，算一次布局偏移；先把它放到首屏之外
-      <div className="min-h-svh pt-16" aria-busy="true">
-        <InkLoader label={t.loading} />
-      </div>
-    );
-  }
+  if (load.kind === "loading") return <ResultSkeleton label={t.loading} />;
   if (load.kind === "missing") {
     return (
       <div className="pt-12">
