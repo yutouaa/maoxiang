@@ -71,11 +71,11 @@
     {
       "id": "额纹", "photo_observable": "是", "cardinality": "many",
       "atoms": [
-        { "id": "一团黑", "aliases": [], "extract": true, "gloss": "额头上有一团黑色" },
-        { "id": "拦截纹", "aliases": ["顶下横纹", "额头横纹"], "extract": true, "gloss": "额头中部一道横向的深色条纹，像一条横杠；虎斑猫额上的 M 形纹不算", "brief": "额头上有横向的纹路" },
+        { "id": "一团黑", "aliases": [], "extract": false, "gloss": "额头上有一团黑色" },
+        { "id": "拦截纹", "aliases": ["顶下横纹", "额头横纹"], "extract": false, "gloss": "额头中部一道横向的深色条纹，像一条横杠；虎斑猫额上的 M 形纹不算", "brief": "额头上有横向的纹路" },
         { "id": "寿纹", "aliases": [], "extract": false, "gloss": "额上八字或八卦形的纹路" },
         { "id": "圆星", "aliases": [], "extract": false, "gloss": "额上正中一点圆形白斑" },
-        { "id": "无", "aliases": ["无额纹"], "extract": true, "gloss": "额头上没有特别的纹" }
+        { "id": "无", "aliases": ["无额纹"], "extract": false, "gloss": "额头上没有特别的纹" }
       ]
     },
     {
@@ -104,8 +104,8 @@
     {
       "id": "头面形", "photo_observable": "是", "cardinality": "one",
       "atoms": [
-        { "id": "圆", "aliases": ["圆脸", "头圆"], "extract": true, "gloss": "头脸圆润，两颊饱满" },
-        { "id": "长", "aliases": ["长脸", "面长"], "extract": true, "gloss": "头脸偏长：脸窄、鼻梁长，侧看近楔形（如暹罗一类）", "brief": "头脸偏长" },
+        { "id": "圆", "aliases": ["圆脸", "头圆"], "extract": false, "gloss": "头脸圆润，两颊饱满" },
+        { "id": "长", "aliases": ["长脸", "面长"], "extract": false, "gloss": "头脸偏长：脸窄、鼻梁长，侧看近楔形（如暹罗一类）", "brief": "头脸偏长" },
         { "id": "虎面", "aliases": ["虎威"], "extract": false, "gloss": "面相如虎，有威势" }
       ]
     },
