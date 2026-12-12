@@ -33,6 +33,13 @@ describe("质检：提示词由物种包生成", () => {
     expect(system).toContain("占画面");
   });
 
+  it("猫的提示点名了野生猫科与标本：答「其他动物」，不当成猫放行（H 组实测依据，见 docs/vision-eval.md §7.1）", () => {
+    const cat = getSpeciesPack("cat");
+    const { system } = buildInspectPrompt(cat, loadVisionFile(cat)!.inspect, subjectChoices(cat));
+    expect(system).toContain("野生猫科");
+    for (const name of ["猞猁", "狞猫", "雪豹", "标本"]) expect(system).toContain(name);
+  });
+
   it("json_schema 的枚举与 zod 校验用同一份主体清单", () => {
     const cat = getSpeciesPack("cat");
     const subjects = subjectChoices(cat);
@@ -170,7 +177,7 @@ describe("createVisionAdapter（质检接入）", () => {
     const { adapter, model } = make(route(ok(), extractAnswer(catSpec())));
     const f = await adapter.analyze("cat", photo);
     expect(featuresSchema.safeParse(f).success).toBe(true);
-    expect(f).toMatchObject({ species: "cat", status: "ok", model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v5" } });
+    expect(f).toMatchObject({ species: "cat", status: "ok", model: { provider: "relay", name: "m1", promptVersion: "vision-cat-v6" } });
     expect(f.features.length).toBeGreaterThan(0);
     expect(model.calls.map((c) => c.purpose).sort()).toEqual(["vision.extract", "vision.inspect"]);
     expect(f.quality).toMatchObject({ isTarget: true, single: true, frontal: true, sharp: true, safe: true, reasons: [] });
