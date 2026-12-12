@@ -29,7 +29,7 @@ export default function LoreList({ species, index, copy }: { species: string; in
                     <Link
                       href={`/${species}/lore/${e.id}`}
                       data-testid="lore-item"
-                      className="block py-3 underline-offset-4 hover:bg-ink-2 focus-visible:bg-ink-2"
+                      className="block border-l-2 border-transparent py-3 pl-1 underline-offset-4 transition-[background-color,border-color,padding] duration-300 ease-ink hover:border-cinnabar hover:bg-ink-2 hover:pl-3 focus-visible:border-cinnabar focus-visible:bg-ink-2 focus-visible:pl-3"
                     >
                       <span className="font-kai block text-lg text-paper">{entryTitle(e)}</span>
                       <span className="mt-1 block leading-7 text-paper-dim">{e.quote}</span>

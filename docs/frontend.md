@@ -123,6 +123,25 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 **这一轮走查修掉的问题**：① 所有页面没有站点图标，浏览器请求 `/favicon.ico` 得 404，控制台报错，补了 `app/icon.svg`（朱砂印「相」，笔画画成，不依赖字体）；② 结果页加载态很矮，记录到了之后页脚被推下去，算一次 0.166 的布局偏移，加载态改为撑满一屏，CLS 回到 0；③ 页头链接的 `aria-label`（「毛相，回到首页」）与可见文字不一致，违反 WCAG 2.5.3，去掉，名字就取可见文字「毛相」；④ 盘面里竖排干支用 `aria-label` 挂在无角色的 `span` 上，是被禁止的写法，改为 `sr-only` 文字加视觉竖排（`aria-hidden`）；⑤ 「古籍」「推演」依据标签同样用了 `aria-label`，改为 `sr-only` 补充说明；⑥ 没有中文的 404 与错误页（用的是 Next 默认英文页），补了 `app/not-found.tsx`、`app/error.tsx`；⑦ 取记录失败的状态没有 `<h1>`，补了标题（`result.loadFailedTitle`）。
 
+## 动效约定
+
+动效全部是 CSS，不引入动效库，不增加客户端脚本体积；节奏借鉴青囊的思路（统一一条先快后慢的曲线、入场错开、光泽扫过），素材与文案不借用。变量与类都在 `app/globals.css`：
+
+| 名称 | 作用 |
+|---|---|
+| `--ease-ink`（Tailwind 里是 `ease-ink`）、`--dur-fast / base / slow` | 整站共用的缓动曲线与三档时长（0.18 / 0.3 / 0.8 秒） |
+| `.reveal` | 首屏入场（上浮加淡入）；`style={{ "--i": n }}` 给一串元素错开，每格 70 ms |
+| `.ink-in` | 墨迹晕开（由淡而糊到清晰），给新出现的文字；同样吃 `--i`，每格 80 ms |
+| `.scroll-reveal` | 进入视口才浮起，靠 `animation-timeline: view()`，不支持的浏览器直接显示 |
+| `.card-hover` | 可点卡片的悬停上浮与金线加深，仅在有悬停能力的设备上生效 |
+| `.skeleton` | 占位骨架，金色微光扫过 |
+| `.btn-primary` | 悬停或聚焦时光泽扫过；加 `data-sheen="idle"` 的主按钮每隔几秒自己扫一次 |
+| `.site-header` | 吸顶页头，滚动后才显出底线与阴影；`html` 的 `scroll-padding-top` 给它留位置，键盘聚焦不会被盖住 |
+
+**减少动效**：系统设置里选了「减少动效」时，文件末尾的 `prefers-reduced-motion` 块把所有动画与过渡收成瞬间完成，滚动驱动的入场直接显示。新加动画不用另写这一套，但**不要**依赖 `animationend` 事件。
+
+**写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。
+
 ## 测试
 
 ```

@@ -55,10 +55,10 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
         </thead>
         <tbody>
           <tr>
-            <th scope="row" className="sr-only">
-              干支
+            {/* 行标签格：读屏念「干支」。不要用 sr-only 的 th 另占一格——绝对定位的单元格在 Chromium 里仍会生成一列，整行会右移一格 */}
+            <th scope="row" className="font-normal">
+              <span className="sr-only">干支</span>
             </th>
-            <td />
             {COLUMNS.map((k) => (
               <td key={k} className="border-t border-(--color-line) py-3">
                 {/* 竖排的天干地支，读屏念完整的干支；aria-label 不能挂在无角色的 span 上，所以用 sr-only 文字 */}
@@ -111,10 +111,9 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
           </tr>
           {anySource && (
             <tr>
-              <th scope="row" className="sr-only">
-                来源
+              <th scope="row" className="font-normal">
+                <span className="sr-only">来源</span>
               </th>
-              <td />
               {COLUMNS.map((k) => {
                 const label = sourceLabel(pillars[k], copy);
                 return (

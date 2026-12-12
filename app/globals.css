@@ -28,10 +28,18 @@
   --font-song: "Songti SC", "STSong", "SimSun", "宋体", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif;
 
   --breakpoint-xs: 22rem;
+
+  /* 动效：整站共用一条先快后慢的曲线（指数缓出），时长三档 */
+  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.18s;
+  --dur-base: 0.3s;
+  --dur-slow: 0.8s;
 }
 
 html {
   color-scheme: dark;
+  /* 页头吸顶：锚点跳转与键盘聚焦滚动时给它留出位置，焦点不被盖住 */
+  scroll-padding-top: 5rem;
   /* 不写 maximum-scale，允许用户缩放；这里只防止横屏时字号被浏览器自行放大 */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -54,6 +62,27 @@ body::after {
   pointer-events: none;
   opacity: 0.05;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* 氛围底：朱砂与金色的两团极淡光晕，缓慢起伏（只动 opacity，走合成层，不触发重排） */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 45% at 88% -8%, rgba(180, 64, 42, 0.16), transparent 70%),
+    radial-gradient(60% 40% at -6% 104%, rgba(195, 162, 101, 0.1), transparent 70%);
+  animation: ambient-breathe 14s ease-in-out infinite alternate;
+}
+@keyframes ambient-breathe {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 ::selection {
@@ -121,7 +150,7 @@ body::after {
   font-family: var(--font-song);
   color: var(--color-paper);
   outline: none;
-  transition: border-color 0.25s ease;
+  transition: border-color var(--dur-base) var(--ease-ink);
   border-radius: 0;
 }
 .field-input:focus {
@@ -155,6 +184,8 @@ select.field-input option {
 
 /* 按钮：朱砂印泥为主，金线描边为次 */
 .btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -167,12 +198,19 @@ select.field-input option {
   padding: 0.7rem 1.8rem;
   border-radius: 3px;
   cursor: pointer;
-  transition: background 0.25s ease, transform 0.15s ease, border-color 0.25s ease;
+  transition:
+    background var(--dur-base) var(--ease-ink),
+    transform var(--dur-fast) var(--ease-ink),
+    border-color var(--dur-base) var(--ease-ink),
+    box-shadow var(--dur-base) var(--ease-ink);
 }
 .btn:disabled,
 .btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
+}
+.btn:active:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(1px) scale(0.99);
 }
 .btn-primary {
   background: var(--color-cinnabar);
@@ -181,9 +219,40 @@ select.field-input option {
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--color-cinnabar-deep);
+  box-shadow:
+    inset 0 0 0 1px rgba(244, 234, 215, 0.35),
+    0 10px 26px -12px rgba(226, 118, 94, 0.75);
 }
-.btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
+/* 光泽扫过：悬停或键盘聚焦时扫一次；data-sheen="idle" 的主按钮每隔几秒自己扫一次 */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(244, 234, 215, 0.3), transparent);
+  transform: translateX(-170%) skewX(-18deg);
+}
+.btn-primary:hover:not(:disabled):not([aria-disabled="true"])::after,
+.btn-primary:focus-visible::after {
+  animation: btn-sheen 0.9s var(--ease-ink) 1;
+}
+.btn-primary[data-sheen="idle"]:not(:disabled)::after {
+  animation: btn-sheen-idle 6s var(--ease-ink) 1.5s infinite;
+}
+@keyframes btn-sheen {
+  to {
+    transform: translateX(400%) skewX(-18deg);
+  }
+}
+@keyframes btn-sheen-idle {
+  0%,
+  62% {
+    transform: translateX(-170%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(400%) skewX(-18deg);
+  }
 }
 .btn-secondary {
   background: transparent;
@@ -214,9 +283,20 @@ select.field-input option {
   font-size: 1rem;
   color: var(--color-paper-dim);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    border-color var(--dur-base) var(--ease-ink),
+    background-color var(--dur-base) var(--ease-ink),
+    color var(--dur-base) var(--ease-ink),
+    transform var(--dur-fast) var(--ease-ink);
   border-radius: 2px;
   background: transparent;
+}
+.choice:hover:not([data-active="true"]) {
+  border-color: var(--color-gold);
+  color: var(--color-paper);
+}
+.choice:active {
+  transform: scale(0.98);
 }
 .choice[data-active="true"] {
   border-color: var(--color-cinnabar-text);
@@ -274,9 +354,10 @@ select.field-input option {
   }
 }
 
-/* 入场 */
+/* 入场：整页首屏的元素用它；用 --i 给一串元素错开节奏（每格 70ms） */
 .reveal {
-  animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: rise 0.7s var(--ease-ink) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
 }
 @keyframes rise {
   from {
@@ -289,15 +370,119 @@ select.field-input option {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .caret::after,
-  .ink-drop {
-    animation: none;
+/* 墨迹晕开：文字从淡而糊到清晰，用于解读、盘面里新出现的字 */
+.ink-in {
+  animation: ink-in 0.9s var(--ease-ink) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
   }
-  .btn,
-  .choice,
-  .field-input {
-    transition: none;
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+/* 滚动入场：元素进入视口时才浮起。只在浏览器支持滚动驱动动画时启用，不支持就直接显示 */
+@supports (animation-timeline: view()) {
+  .scroll-reveal {
+    animation: scroll-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+@keyframes scroll-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 可点的卡片：悬停时上浮、金线加深（只在有鼠标悬停能力的设备上） */
+.card-hover {
+  transition:
+    border-color var(--dur-base) var(--ease-ink),
+    background-color var(--dur-base) var(--ease-ink),
+    transform var(--dur-base) var(--ease-ink),
+    box-shadow var(--dur-base) var(--ease-ink);
+}
+@media (hover: hover) {
+  .card-hover:hover {
+    border-color: var(--color-line-strong);
+    background-color: var(--color-ink-3);
+    transform: translateY(-2px);
+    box-shadow:
+      0 16px 32px -20px rgba(0, 0, 0, 0.85),
+      0 0 0 1px rgba(195, 162, 101, 0.1);
+  }
+}
+
+/* 骨架：内容还没到时占位，金色微光从左向右扫过 */
+.skeleton {
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--color-ink-3) 20%, rgba(195, 162, 101, 0.14) 50%, var(--color-ink-3) 80%);
+  background-size: 240% 100%;
+  animation: skeleton-shimmer 1.8s linear infinite;
+}
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+/* 页头：吸顶，背景半透明加磨砂；滚动后才显出底线与阴影（支持滚动驱动动画的浏览器） */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid transparent;
+  background: color-mix(in srgb, var(--color-ink) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+@supports (animation-timeline: scroll()) {
+  .site-header {
+    animation: header-edge linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 90px;
+  }
+}
+@keyframes header-edge {
+  to {
+    border-bottom-color: var(--color-line);
+    box-shadow: 0 10px 28px -20px rgba(0, 0, 0, 0.9);
+  }
+}
+
+/* 减少动效：系统设置里选了「减少动效」的用户，所有动画与过渡一律收成瞬间完成，滚动驱动的入场直接显示 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .scroll-reveal,
+  .site-header,
+  body::before {
+    animation: none !important;
+  }
+  .caret::after {
+    animation: none;
   }
 }
