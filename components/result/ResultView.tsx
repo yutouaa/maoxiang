@@ -191,69 +191,75 @@ export default function ResultView({
   const loreCount = lore ? lore.hits.length : null;
 
   return (
-    <div className="space-y-6 pt-6">
-      <header className="reveal">
+    // 宽屏（lg 起）分两栏：左边盘面与流年流月，右边面相、解读、分享；窄屏就是一列，顺序不变。
+    // wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度
+    <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
+      <header className="reveal lg:col-span-2">
         <h1 className="font-kai text-4xl tracking-[0.1em] text-paper">{fill(t.title, { name: record.input.name })}</h1>
       </header>
 
-      <div className="reveal" style={stagger(1)}>
-        <ChartPanel chart={record.chart} copy={t.chart} />
-      </div>
-      <div className="reveal" style={stagger(2)}>
-        <FlowCards chart={record.chart} copy={t.flow} />
-      </div>
-
-      <div className="reveal" style={stagger(3)}>
-        <FeaturePanel
-          copy={t.features}
-          photoCopy={copy.input.photo}
-          photoErrors={copy.input.photoErrors}
-          features={features}
-          recognizing={recognizing}
-          uploadError={uploadError}
-          vocab={vocab}
-          loreCount={loreCount}
-          busy={streaming}
-          onUpload={(p) => void recognize(p)}
-          onSave={saveFeatures}
-        />
+      <div className="min-w-0 space-y-6">
+        <div className="reveal" style={stagger(1)}>
+          <ChartPanel chart={record.chart} copy={t.chart} />
+        </div>
+        <div className="reveal" style={stagger(2)}>
+          <FlowCards chart={record.chart} copy={t.flow} />
+        </div>
       </div>
 
-      <Card id="reading" title={t.reading.title} className="reveal" style={stagger(4)}>
-        {!hasReading && !streaming && (
-          <>
-            <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
-            <Button className="mt-5 w-full" loading={streaming} disabled={blockGenerate} onClick={() => void generate()}>
-              {t.reading.generate}
-            </Button>
-            {recognizing && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
-          </>
-        )}
-        {streaming && <InkLoader label={t.reading.generating} className="mb-5" />}
-        <p role="status" className="sr-only">
-          {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
-        </p>
+      <div className="min-w-0 space-y-6">
+        <div className="reveal" style={stagger(3)}>
+          <FeaturePanel
+            copy={t.features}
+            photoCopy={copy.input.photo}
+            photoErrors={copy.input.photoErrors}
+            features={features}
+            recognizing={recognizing}
+            uploadError={uploadError}
+            vocab={vocab}
+            loreCount={loreCount}
+            busy={streaming}
+            onUpload={(p) => void recognize(p)}
+            onSave={saveFeatures}
+          />
+        </div>
 
-        {showReading && <ReadingView state={stream} copy={t.reading} entryHref={(id) => `/${species}/lore/${id}`} />}
+        <Card id="reading" title={t.reading.title} className="reveal" style={stagger(4)}>
+          {!hasReading && !streaming && (
+            <>
+              <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
+              <Button className="mt-5 w-full" loading={streaming} disabled={blockGenerate} onClick={() => void generate()}>
+                {t.reading.generate}
+              </Button>
+              {recognizing && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
+            </>
+          )}
+          {streaming && <InkLoader label={t.reading.generating} className="mb-5" />}
+          <p role="status" className="sr-only">
+            {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
+          </p>
 
-        {stream.phase === "error" && stream.error && (
-          <div className="mt-5">
-            <Notice tone="error">{fill(t.reading.failed, { message: stream.error.message })}</Notice>
-            <Button variant="secondary" className="mt-4" onClick={() => void generate()}>
-              {t.retry}
-            </Button>
-          </div>
-        )}
-      </Card>
+          {showReading && <ReadingView state={stream} copy={t.reading} entryHref={(id) => `/${species}/lore/${id}`} />}
 
-      <ShareSlot title={t.actions.share}>
-        {stream.phase === "done" && stream.reading ? (
-          // 照片只在浏览器内存里（photo/store），分享面板在本页合成带照片的版本，不上传；没有照片就是剪影版
-          <ShareCardPanel species={species} id={id} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
-        ) : null}
-      </ShareSlot>
+          {stream.phase === "error" && stream.error && (
+            <div className="mt-5">
+              <Notice tone="error">{fill(t.reading.failed, { message: stream.error.message })}</Notice>
+              <Button variant="secondary" className="mt-4" onClick={() => void generate()}>
+                {t.retry}
+              </Button>
+            </div>
+          )}
+        </Card>
 
-      <footer className="flex flex-col gap-3 border-t border-(--color-line) pt-6">
+        <ShareSlot title={t.actions.share}>
+          {stream.phase === "done" && stream.reading ? (
+            // 照片只在浏览器内存里（photo/store），分享面板在本页合成带照片的版本，不上传；没有照片就是剪影版
+            <ShareCardPanel species={species} id={id} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
+          ) : null}
+        </ShareSlot>
+      </div>
+
+      <footer className="flex flex-col gap-3 border-t border-(--color-line) pt-6 lg:col-span-2">
         <div className="flex flex-wrap items-center gap-3">
           <Link href={`/${species}`} className="btn btn-secondary">
             {t.actions.again}

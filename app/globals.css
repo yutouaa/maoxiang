@@ -507,6 +507,12 @@ select.field-input option {
   }
 }
 
+/* 宽页面（结果页宽屏两栏）：页面里出现 .wide-page 时，页头、正文、页脚一起放宽，左缘对齐。
+   写在 @layer 之外，优先于 Tailwind 工具类里的 max-w-2xl；窄屏本来就比它窄，不受影响 */
+body:has(.wide-page) :is(main, .site-header > div, footer) {
+  max-width: 64rem;
+}
+
 /* 骨架：内容还没到时占位，金色微光从左向右扫过 */
 .skeleton {
   border-radius: 2px;

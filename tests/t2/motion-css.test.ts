@@ -37,6 +37,13 @@ describe("动效样式", () => {
     expect(css).toMatch(/@supports \(animation-timeline: scroll\(\)\)\s*\{\s*\.site-header/);
   });
 
+  it("宽页面：.wide-page 出现时页头、正文、页脚一起放宽，且写在 @layer 之外才压得过 max-w-2xl", () => {
+    const rule = css.match(/body:has\(\.wide-page\)[^{]*\{[^}]*max-width:\s*64rem/);
+    expect(rule, "找不到 .wide-page 的放宽规则").not.toBeNull();
+    for (const part of ["main", ".site-header > div", "footer"]) expect(rule![0]).toContain(part);
+    expect(css.slice(0, css.indexOf("body:has(.wide-page)"))).not.toMatch(/@layer\s+[\w-]+\s*\{(?:(?!\n\})[\s\S])*$/);
+  });
+
   it("整站只有一条缓动曲线与三档时长，写在主题变量里", () => {
     expect(css).toMatch(/--ease-ink:\s*cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
     for (const v of ["--dur-fast", "--dur-base", "--dur-slow"]) expect(css).toContain(`${v}:`);
