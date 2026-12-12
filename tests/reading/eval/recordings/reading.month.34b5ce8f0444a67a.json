@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月庚子，于点点为正财，日子平顺，宜照常饮食作息，细水长流为佳。流支与月支相害，家中或有些细微嫌隙，宜多包容、多沟通；与日支相破，性情偶有反复，平心相待即可，不必在意。此为据五行生克推演。",
+  "text": "本月庚子，于点点为正财，日子平顺，宜照常饮食作息，细水长流为佳。流支与月支相害，家中或有些细微嫌隙，宜多包容、多沟通，不必挂怀。流支与日支相破，点点性情偶有反复，宜平心相待，宽着些，自会安然。此为据五行生克推演。",
   "usage": {
     "promptTokens": 691,
-    "completionTokens": 78,
+    "completionTokens": 88,
     "reasoningTokens": 0,
-    "totalTokens": 769
+    "totalTokens": 779
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

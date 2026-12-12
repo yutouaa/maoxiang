@@ -108,8 +108,10 @@ export interface AtomSpec {
   aliases: string[];
   /** true：可以让视觉模型自动填；false：只能由用户手选或由规则推出。 */
   extract: boolean;
-  /** 白话识别提示，不是古籍原文，不进入引文显示。 */
+  /** 白话识别提示，不是古籍原文，不进入引文显示。看图模型据此判断，可以写得详细（含「不算」的情形）。 */
   gloss?: string;
+  /** 给写作模型看的一句话描述；没有就用 gloss。判断要点留在 gloss 里，免得写作模型把它照抄进正文。 */
+  brief?: string;
 }
 
 export interface FeatureDef {

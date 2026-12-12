@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "阿橘通身纯黄，毛色匀净，如披一层浅金。两眼金黄，光色沉静。尾巴长，身子却短而紧凑，团坐时格外敦厚。头面与叫声，眼下未及细看，只就所见而言。\n\n《猫苑》云：〔引:maoyuan-maose-049〕此条与阿橘毛色纯黄相合，黄汉按语中以金丝相称，正合这一身浅金。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条亦就毛色纯黄而言，相猫经原文以四时好称许，可见纯黄之猫自有其可赏处。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕此条与阿橘眼色金黄相合，相猫经原文于金眼有所称许，正可参照。\n\n《猫乘》云：〔引:maocheng-xingti-012〕此条与阿橘毛色纯黄相合，引书所记，亦重此一身纯色。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条与阿橘眼色金黄相合，引书所记金眼之相，可作参照。\n\n《猫乘》云：〔引:maocheng-xingti-005〕此条部分相合，阿橘身短、眼色金、尾长皆可对照，头面形虎威与声喊尚未确认，只宜作参照，不必尽以雅号相称。",
+  "usage": {
+    "promptTokens": 1054,
+    "completionTokens": 343,
+    "reasoningTokens": 0,
+    "totalTokens": 1397
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

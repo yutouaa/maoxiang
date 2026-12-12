@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "云朵通身黑白相间，背色纯黑，腹色一片白，四爪亦白；尾巴整条白色，尾尖一点白，额上又有一团黑。黑处沉静，白处分明，望之如墨云压雪，雪意未消。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条与云朵毛色黑白、腹色白相合，可见乌云罩雪之雅号，正合其貌。\n\n《猫苑》云：〔引:maoyuan-maose-070〕此条与云朵毛色黑白、尾色白相合，银枪插铁板、昆仑妲己之名，亦可作参照。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条与云朵毛色黑白相合，其相貌之记，正可印证。\n\n《猫苑》云：〔引:maoyuan-maose-048〕此条与云朵花色雅号乌云盖雪相合，称许之意，恰如其分。\n\n至于背色黑而肚腿蹄爪色白、毛色黑白而斑点白点诸说，只部分相合，可作参照，不必尽以雅号相称。相处之间，宜顺其黑白分明之性，温言抚慰，不必强求。",
+  "usage": {
+    "promptTokens": 1109,
+    "completionTokens": 293,
+    "reasoningTokens": 0,
+    "totalTokens": 1402
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月庚子流月，正财之气稳当，元宝的日子大致平顺，宜照常饮食作息，细水长流为好。相处不必刻意添忙，安静陪着便是。此据五行生克推演。",
+  "text": "本月流月庚子，正财之气平和，于元宝而言，是安稳顺遂的一段时光。日常饮食作息，照常即可，不必多作更动；陪伴亦宜细水长流，温存有度，不必刻意添新花样。它若安坐一隅，便随它静养；它若亲近，便轻轻应和。此月之气不扰不迫，正合从容相处。据五行生克推演。",
   "usage": {
     "promptTokens": 629,
-    "completionTokens": 50,
+    "completionTokens": 99,
     "reasoningTokens": 0,
-    "totalTokens": 679
+    "totalTokens": 728
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

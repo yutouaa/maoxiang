@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月庚子，正印得助，年糕较平日贴心黏人，宜多梳毛陪玩，增进相知。流支与月支相刑，居处与同住者之间略有磨合，宜各留余地；又与日支相刑，自身偶有躁意，宜以游戏疏导，缓其急性。相处以温为要，来去皆留三分。\n\n此据五行生克推演。",
+  "text": "本月流月庚子，正印得助，年糕会格外贴心黏人，宜多梳毛陪玩，增进相知。流支与月支相刑，居处与同住者间略有磨合，宜各留余地；又与日支相刑，自身偶有躁意，宜以游戏疏导，缓其急性。相处以温为要，不迫不纵。此据五行生克推演。",
   "usage": {
     "promptTokens": 691,
-    "completionTokens": 94,
+    "completionTokens": 93,
     "reasoningTokens": 0,
-    "totalTokens": 785
+    "totalTokens": 784
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

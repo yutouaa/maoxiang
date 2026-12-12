@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，偏印之气用事，咪咪或比往常更爱清静，不妨留一处安静角落，不必强求它时时近人。流支与日支相冲，心绪易起波澜，宜多陪伴、少惊扰，动静之间留些余地。相处之道，在于顺其性情，不迫不催。\n\n以上是据五行生克推演。",
+  "text": "今年干支为丙午，偏印当令，咪咪的性子会偏向清静，喜欢自己待着。宜在家中留一方安静角落，不必时时抱它、逗它，让它有独处的余地；它若主动靠近，再温和回应。\n\n流支与日支相冲，心绪易起波澜，或比平日更易惊觉。相处之道，在于多陪伴而少惊扰：动作放缓，声响放轻，给它可退可藏之处。这是据五行生克推演，只作参照。",
   "usage": {
     "promptTokens": 668,
-    "completionTokens": 85,
+    "completionTokens": 114,
     "reasoningTokens": 0,
-    "totalTokens": 753
+    "totalTokens": 782
   },
   "finishReason": "stop",
   "model": "deepseek-flash"
