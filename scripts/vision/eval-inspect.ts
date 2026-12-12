@@ -2,11 +2,11 @@
  * 质检评测：用真实的 lib/vision（createVisionAdapter）与 .env.local 里的真模型，对测试集清单里的图跑一遍，
  * 按组统计拒绝率、原因码是否正确、延迟。验收线（任务书 T4-3）：反例拒绝率 ≥ 90%，正例误拒 ≤ 10%，原因码正确。
  *
- * 运行：npx tsx scripts/vision/eval-inspect.ts [--roles A,B,C,D,E,F] [--limit N] [--concurrency N] [--json-mode object|schema|prompt] [--out 文件]
+ * 运行：npx tsx scripts/vision/eval-inspect.ts [--roles A,B,C,D,E,F,H] [--limit N] [--concurrency N] [--json-mode object|schema|prompt] [--out 文件]
  * 开发容器里 Node 的 fetch 不读 HTTPS_PROXY，需要加 NODE_USE_ENV_PROXY=1；Windows 本机不需要。
  *
  * 只打印汇总，不打印密钥；图片从 .cache/vision-set/images 读（先跑 scripts/fetch-vision-set.mjs），不落盘、不进日志。
- * 注意：清单里的 B 到 F 组是反例，A 组是正例；G 组（侧脸、背影）还没有（需要放行 huggingface.co）。
+ * 注意：清单里的 B 到 F 组与 H 组（野生猫科）是反例，A 组是正例；G 组（侧脸、背影）还没有（需要放行 huggingface.co）。
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -30,14 +30,14 @@ function arg(name: string): string | undefined {
 }
 
 const species = arg("species") ?? "cat";
-const roles = new Set((arg("roles") ?? "A,B,C,D,E,F").split(",").map((s) => s.trim().toUpperCase()));
+const roles = new Set((arg("roles") ?? "A,B,C,D,E,F,H").split(",").map((s) => s.trim().toUpperCase()));
 const limit = arg("limit") ? Number(arg("limit")) : Infinity;
 const concurrency = Math.max(1, Number(arg("concurrency") ?? 4));
 const jsonMode = (arg("json-mode") ?? process.env.VISION_JSON_MODE ?? "object") as JsonMode;
 const outFile = arg("out");
 
 /** 每组预期出现的原因码（正例 A 没有）。 */
-const EXPECTED: Record<string, string> = { B: "not_target", C: "multiple_subjects", D: "person_in_frame", E: "too_small", F: "blurry" };
+const EXPECTED: Record<string, string> = { B: "not_target", C: "multiple_subjects", D: "person_in_frame", E: "too_small", F: "blurry", H: "not_target" };
 
 const config = loadModelConfig({ ...process.env, MODEL_MODE: "live" });
 const { vision: model } = createModelAdapters(config);

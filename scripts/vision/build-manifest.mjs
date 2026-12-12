@@ -8,10 +8,11 @@
 // 用法：
 //   node scripts/vision/build-manifest.mjs --download-csv      # 先下载标注 CSV（只需一次）
 //   node scripts/vision/build-manifest.mjs                     # 生成清单
-//   node scripts/vision/build-manifest.mjs --seed 2 --a 100 --b 20 --c 15 --d 10 --e 10 --f 15
+//   node scripts/vision/build-manifest.mjs --seed 2 --a 100 --b 20 --c 15 --d 10 --e 10 --f 15 --h 20
 //
 // 组（见《调研-猫数据集与花色测试集.md》第 2 节）：
 //   A 单只猫、占画面大   B 非猫（单只狗）   C 多只猫   D 猫加人脸   E 猫太小   F 糊（由 A 合成）
+//   H 野生猫科（Lynx、Cheetah、Leopard、Jaguar、Tiger、Lion 的单只框，加上标注成 Cat 的野生猫科与标本）：预期按「非目标物种」拒绝
 //   G 侧脸、背影需要 Oxford-IIIT Pet（huggingface.co 目前被拒），本脚本不生成。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -78,6 +79,12 @@ async function* csvRows(file) {
   }
 }
 
+// Open Images 里标成 Cat、实际是野生猫科或标本的图（2026-12-12 逐张看图确认）：归 H 组，不进 A 组。
+// 5 张：填充标本的短尾猫、狞猫、两只欧亚猞猁、一只虎猫类（动物园）。
+const WILD_AS_CAT = new Set(['3bdc8fb3c5ff9f6a', '814142075788907f', 'a6130350d2fa2fc5', 'f428391cdb89f021', '4615c0c9192d1f4f'])
+// H 组的框类别（Open Images 类名），按类轮流取，免得被老虎、狮子占满；最像家猫的猞猁、猎豹、豹排在前面。
+const WILD_CLASSES = ['Lynx', 'Cheetah', 'Leopard', 'Jaguar (Animal)', 'Tiger', 'Lion']
+
 const rank = (seed, id) => crypto.createHash('sha1').update(`${seed}:${id}`).digest('hex')
 const area = (b) => (b.xmax - b.xmin) * (b.ymax - b.ymin)
 
@@ -86,23 +93,29 @@ async function classify(split, mids) {
   const byImage = new Map()
   const file = path.join(cacheDir, FILES[`${split}-bbox`].file)
   for await (const r of csvRows(file)) {
-    const kind = r.LabelName === mids.cat ? 'cat' : r.LabelName === mids.dog ? 'dog' : r.LabelName === mids.face ? 'face' : mids.person.has(r.LabelName) ? 'person' : null
+    const wildName = mids.wild.get(r.LabelName)
+    const kind = wildName ? 'wild' : r.LabelName === mids.cat ? 'cat' : r.LabelName === mids.dog ? 'dog' : r.LabelName === mids.face ? 'face' : mids.person.has(r.LabelName) ? 'person' : null
     if (!kind) continue
     let e = byImage.get(r.ImageID)
-    if (!e) byImage.set(r.ImageID, (e = { cat: [], dog: [], person: [], face: [] }))
+    if (!e) byImage.set(r.ImageID, (e = { cat: [], dog: [], person: [], face: [], wild: [] }))
     e[kind].push({
       xmin: +r.XMin, xmax: +r.XMax, ymin: +r.YMin, ymax: +r.YMax,
       group: r.IsGroupOf === '1', occluded: r.IsOccluded === '1', truncated: r.IsTruncated === '1', depiction: r.IsDepiction === '1',
+      ...(wildName ? { name: wildName } : {}),
     })
   }
-  const groups = { A: [], B: [], C: [], D: [], E: [] }
+  const groups = { A: [], B: [], C: [], D: [], E: [], H: [] }
   for (const [imageId, e] of byImage) {
-    const cats = e.cat, dogs = e.dog, faces = e.face
+    const cats = e.cat, dogs = e.dog, faces = e.face, wilds = e.wild
     // 「人相关」框（Person、Man、Woman 等）可能只是一只手或半个身子；D 组只收明确有 Human face 框的图。
     // A、B、C、E 组则排除任何人相关框，避免混入人。
     const people = [...e.person, ...faces]
     const clean = (b) => !b.group && !b.depiction
-    if (cats.length === 1 && clean(cats[0]) && area(cats[0]) >= 0.4 && !cats[0].truncated && !people.length && !dogs.length) {
+    if (WILD_AS_CAT.has(imageId)) {
+      groups.H.push({ imageId, split, note: '标注为 Cat 的野生猫科或标本（看图确认，应按非猫拒绝）', fixed: true })
+    } else if (!cats.length && !dogs.length && wilds.length === 1 && clean(wilds[0]) && area(wilds[0]) >= 0.3 && !wilds[0].truncated && !people.length) {
+      groups.H.push({ imageId, split, note: `${wilds[0].name} 框×1，占画面 ${(area(wilds[0]) * 100).toFixed(0)}%（野生猫科反例）`, wildClass: wilds[0].name })
+    } else if (cats.length === 1 && clean(cats[0]) && area(cats[0]) >= 0.4 && !cats[0].truncated && !people.length && !dogs.length) {
       groups.A.push({ imageId, split, note: `猫框×1，占画面 ${(area(cats[0]) * 100).toFixed(0)}%` })
     } else if (!cats.length && dogs.length === 1 && clean(dogs[0]) && area(dogs[0]) >= 0.4 && !people.length) {
       groups.B.push({ imageId, split, note: `狗框×1，占画面 ${(area(dogs[0]) * 100).toFixed(0)}%（非猫反例）` })
@@ -132,7 +145,7 @@ async function main() {
     }
   }
   const seed = String(args.seed ?? 1)
-  const want = { A: +(args.a ?? 100), B: +(args.b ?? 20), C: +(args.c ?? 15), D: +(args.d ?? 10), E: +(args.e ?? 10) }
+  const want = { A: +(args.a ?? 100), B: +(args.b ?? 20), C: +(args.c ?? 15), D: +(args.d ?? 10), E: +(args.e ?? 10), H: +(args.h ?? 20) }
   const nSyn = +(args.f ?? 15)
 
   // class-descriptions-boxable.csv 没有表头：每行「MID,名称」。
@@ -141,15 +154,16 @@ async function main() {
     const [mid, name] = line.split(',')
     if (mid && name) nameToMid.set(name, mid)
   }
-  const need = ['Cat', 'Dog', 'Person', 'Human face', 'Human head', 'Man', 'Woman', 'Boy', 'Girl']
+  const need = ['Cat', 'Dog', 'Person', 'Human face', 'Human head', 'Man', 'Woman', 'Boy', 'Girl', ...WILD_CLASSES]
   for (const n of need) if (!nameToMid.has(n)) throw new Error(`类别表里没有 ${n}`)
   const mids = {
     cat: nameToMid.get('Cat'), dog: nameToMid.get('Dog'),
     face: nameToMid.get('Human face'),
     person: new Set(['Person', 'Human head', 'Man', 'Woman', 'Boy', 'Girl'].map((n) => nameToMid.get(n))),
+    wild: new Map(WILD_CLASSES.map((n) => [nameToMid.get(n), n])),
   }
 
-  const pool = { A: [], B: [], C: [], D: [], E: [] }
+  const pool = { A: [], B: [], C: [], D: [], E: [], H: [] }
   for (const split of ['validation', 'test']) {
     const g = await classify(split, mids)
     for (const k of Object.keys(pool)) pool[k].push(...g[k])
@@ -159,6 +173,23 @@ async function main() {
   // 每组按种子哈希确定性取样，并让两个切分各占一半左右。
   const picked = []
   for (const role of Object.keys(want)) {
+    if (role === 'H') {
+      // 固定的几张（标成 Cat 的野生猫科）全收，其余按类别轮流取，类内按种子哈希排序。
+      const fixed = pool.H.filter((c) => c.fixed)
+      const perClass = new Map(WILD_CLASSES.map((n) => [n, pool.H.filter((c) => c.wildClass === n).sort((a, b) => rank(seed, a.imageId).localeCompare(rank(seed, b.imageId)))]))
+      const take = [...fixed]
+      for (let i = 0; take.length < want.H; i++) {
+        let any = false
+        for (const n of WILD_CLASSES) {
+          const c = perClass.get(n)[i]
+          if (c && take.length < want.H) { take.push(c); any = true }
+        }
+        if (!any) break
+      }
+      for (const c of take) picked.push({ ...c, role })
+      if (take.length < want.H) console.warn(`警告：H 组只凑到 ${take.length}/${want.H}`)
+      continue
+    }
     const bySplit = { validation: [], test: [] }
     for (const c of pool[role]) bySplit[c.split].push(c)
     for (const s of Object.keys(bySplit)) bySplit[s].sort((a, b) => rank(seed, a.imageId).localeCompare(rank(seed, b.imageId)))
