@@ -4,7 +4,8 @@
  * 可选 --method b：方案 B（两步：先看图用文字描述，再由文本调用按同一枚举归一），用来和方案 A（一次调用）对比。
  *
  * 运行：npx tsx scripts/vision/eval-extract.ts [--method a|b] [--limit N] [--repeats N] [--concurrency N]
- *        [--json-mode object|schema|prompt] [--roles A] [--out 文件]
+ *        [--json-mode object|schema|prompt] [--roles A] [--ids-from 文件] [--out 文件]
+ * --ids-from 指向 fixtures/vision/self-labels.json 一类带 rows[].id 的文件时，只跑这些图（忽略 --roles），用来重跑自标的 24 张，再用 compare-self-labels.mjs 对照。
  * 开发容器里 Node 的 fetch 不读 HTTPS_PROXY，需要加 NODE_USE_ENV_PROXY=1；Windows 本机不需要。
  *
  * 注意：没有参照标签，这里报的是「输出合法率、稳定性、两种方案互相一致率」，不是准确率。
@@ -37,6 +38,8 @@ const repeats = Math.max(1, Number(arg("repeats") ?? 1));
 const concurrency = Math.max(1, Number(arg("concurrency") ?? 6));
 const jsonMode = (arg("json-mode") ?? process.env.VISION_JSON_MODE ?? "schema") as JsonMode;
 const outFile = arg("out");
+const idsFrom = arg("ids-from");
+const idFilter = idsFrom ? new Set((JSON.parse(readFileSync(path.resolve(idsFrom), "utf8")).rows as { id: string }[]).map((r) => r.id)) : null;
 
 const config = loadModelConfig({ ...process.env, MODEL_MODE: "live" });
 const { vision: model } = createModelAdapters(config);
@@ -55,7 +58,7 @@ const manifest = readFileSync(path.join(root, "fixtures", "vision", "manifest.js
   .map((l) => JSON.parse(l) as Row);
 const perRole: Record<string, number> = {};
 const items = manifest.filter((r) => {
-  if (!roles.has(r.role)) return false;
+  if (idFilter ? !idFilter.has(r.id) : !roles.has(r.role)) return false;
   if (!existsSync(path.join(root, ".cache", "vision-set", "images", `${r.id}.jpg`))) return false;
   perRole[r.role] = (perRole[r.role] ?? 0) + 1;
   return perRole[r.role] <= limit;
