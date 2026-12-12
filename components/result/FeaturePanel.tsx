@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { FeaturesJSON, PhotoReason } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -176,7 +176,17 @@ export default function FeaturePanel({
     <Card id="features" title={copy.title}>
       <p className="text-sm leading-7 text-paper-dim">{copy.intro}</p>
 
-      {recognizing && <InkLoader label={copy.recognizing} className="mt-4" />}
+      {recognizing && (
+        <>
+          <InkLoader label={copy.recognizing} className="mt-4" />
+          {/* 识别结果到了会长在这里：先占三枚芯片的位置，结果一到原地换成真芯片 */}
+          <div aria-hidden="true" className="mt-4 flex flex-wrap gap-2">
+            {[7, 6, 8].map((w, i) => (
+              <span key={i} className="skeleton h-9 rounded-full" style={{ width: `${w}rem` }} />
+            ))}
+          </div>
+        </>
+      )}
 
       {!recognizing && uploadError && (
         <Notice tone="error" className="mt-4">
@@ -200,7 +210,7 @@ export default function FeaturePanel({
 
       {!recognizing && items.length > 0 && (
         <ul className="mt-4 flex flex-wrap gap-2" aria-label={copy.title}>
-          {items.map((it) => {
+          {items.map((it, idx) => {
             const canEdit = Boolean(vocab?.features.some((f) => f.id === it.feature && f.observable));
             const low = it.source === "model" && it.confidence < LOW_CONFIDENCE;
             const label = (
@@ -211,7 +221,7 @@ export default function FeaturePanel({
               </>
             );
             return (
-              <li key={`${it.feature}-${it.value}`}>
+              <li key={`${it.feature}-${it.value}`} className="ink-in" style={{ "--i": Math.min(idx, 8) } as CSSProperties}>
                 {canEdit ? (
                   <Chip
                     tone={low ? "cinnabar" : "gold"}

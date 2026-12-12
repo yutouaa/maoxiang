@@ -366,7 +366,7 @@ select.field-input option {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none; /* 不留 translateY(0)：填充保持后 transform 仍是 none，不平白生出层叠上下文 */
   }
 }
 
@@ -445,6 +445,65 @@ select.field-input option {
     box-shadow:
       0 16px 32px -20px rgba(0, 0, 0, 0.85),
       0 0 0 1px rgba(195, 162, 101, 0.1);
+  }
+}
+
+/* 五行条：从左向右长出来（宽度是内联写好的，这里只做出场） */
+.bar-grow {
+  transform-origin: left center;
+  animation: bar-grow 0.9s var(--ease-ink) both;
+  animation-delay: calc(0.45s + var(--i, 0) * 90ms);
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 分享卡像一张牌落在桌上 */
+.card-drop {
+  animation: card-drop 0.8s var(--ease-ink) both;
+}
+@keyframes card-drop {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.965) rotate(-0.8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 解读进度：四节依次落笔，已写完的金色实心，正在写的脉动 */
+.reading-progress {
+  display: flex;
+  gap: 0.25rem;
+}
+.reading-progress > li {
+  flex: 1;
+  min-width: 0;
+  border-top: 2px solid var(--color-line);
+  padding-top: 0.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: var(--color-paper-dim);
+  transition:
+    border-color var(--dur-slow) var(--ease-ink),
+    color var(--dur-slow) var(--ease-ink);
+}
+.reading-progress > li[data-state="done"] {
+  border-top-color: var(--color-gold);
+  color: var(--color-gold);
+}
+.reading-progress > li[data-state="active"] {
+  border-top-color: var(--color-cinnabar-text);
+  color: var(--color-paper);
+  animation: progress-pulse 1.4s ease-in-out infinite;
+}
+@keyframes progress-pulse {
+  50% {
+    border-top-color: var(--color-line-strong);
   }
 }
 

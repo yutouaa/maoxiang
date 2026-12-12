@@ -28,7 +28,7 @@ function RichText({ text }: { text: string }) {
 
 function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citations"][number]; copy: ReadingCopy["cite"]; entryHref?: string }) {
   return (
-    <details className="group mt-2 rounded-sm border border-(--color-line) px-3">
+    <details className="group swap-in mt-2 rounded-sm border border-(--color-line) px-3">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gold">
         <span>{copy.show}</span>
         <span className="text-paper-dim">· {fill(copy.summary, { book: citation.book, layer: citation.layer })}</span>
@@ -82,21 +82,41 @@ function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy
   );
 }
 
+/**
+ * 流式中的进度：四节排成一行，写完的金色、正在写的脉动、还没到的暗着。
+ * 只是视觉辅助（aria-hidden）：读屏用户听的是 ResultView 里的 role=status 文字。
+ */
+function ReadingProgress({ state, copy }: { state: StreamState; copy: ReadingCopy }) {
+  const activeIndex = state.activeKey ? SECTION_ORDER.indexOf(state.activeKey) : -1;
+  return (
+    <ol aria-hidden="true" className="reading-progress mb-6">
+      {SECTION_ORDER.map((key, i) => (
+        <li key={key} data-state={i < activeIndex ? "done" : i === activeIndex ? "active" : "pending"}>
+          {copy.sections[key]}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** 流式中的临时展示：只有文字，没有依据标签（标签随最终的 reading 事件一起到） */
 function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCopy }) {
   const keys = SECTION_ORDER.filter((k): k is SectionKey => state.deltas[k] !== undefined);
   return (
-    <div className="space-y-8" data-testid="reading-streaming">
-      {keys.map((key) => (
-        <section key={key} aria-labelledby={`sec-${key}`}>
-          <h3 id={`sec-${key}`} className="font-kai text-xl tracking-[0.15em] text-gold">
-            {copy.sections[key]}
-          </h3>
-          <p className={`reading mt-3 ${state.activeKey === key ? "caret" : ""}`}>
-            <RichText text={state.deltas[key] ?? ""} />
-          </p>
-        </section>
-      ))}
+    <div data-testid="reading-streaming">
+      <ReadingProgress state={state} copy={copy} />
+      <div className="space-y-8">
+        {keys.map((key) => (
+          <section key={key} aria-labelledby={`sec-${key}`} className="swap-in">
+            <h3 id={`sec-${key}`} className="font-kai text-xl tracking-[0.15em] text-gold">
+              {copy.sections[key]}
+            </h3>
+            <p className={`reading mt-3 ${state.activeKey === key ? "caret" : ""}`}>
+              <RichText text={state.deltas[key] ?? ""} />
+            </p>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
