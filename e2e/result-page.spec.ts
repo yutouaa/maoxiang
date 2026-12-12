@@ -28,6 +28,26 @@ test.describe("结果页：盘面就绪", () => {
     await expect(page.getByRole("button", { name: "生成解读" })).toBeEnabled();
   });
 
+  test("宽屏分两栏、窄屏一列：盘面在左、解读在右；页头、正文、页脚左缘对齐", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord() });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.locator("#chart").waitFor();
+    const box = async (sel: string) => (await page.locator(sel).boundingBox())!;
+    const [chart, flow, reading] = [await box("#chart"), await box("#flow"), await box("#reading")];
+    expect(reading.x, "解读在盘面右边").toBeGreaterThan(chart.x + chart.width);
+    expect(flow.x, "流年流月与盘面同一栏").toBeCloseTo(chart.x, 0);
+    const header = await page.locator(".site-header > div a").first().boundingBox();
+    const footer = await page.locator("body > footer").boundingBox();
+    expect(header!.x, "页头与盘面左缘对齐").toBeCloseTo(chart.x, 0);
+    expect(footer!.x, "页脚与盘面左缘对齐").toBeLessThanOrEqual(chart.x);
+
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(async () => (await box("#reading")).x).toBeLessThan(40);
+    const [chart2, reading2] = [await box("#chart"), await box("#reading")];
+    expect(reading2.y, "窄屏解读在盘面下面").toBeGreaterThan(chart2.y + chart2.height);
+  });
+
   test("记录不存在（已删除或过期）：给出说明与重新起盘入口", async ({ page }) => {
     await mockApi(page, exact, { record: "missing" });
     await page.goto(`/cat/r/${exact.id}`);
