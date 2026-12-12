@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.face",
-  "text": "咪咪通身纯黑，毛色匀净，无杂色相间，一双眼睛金黄澄亮，望之如两点金光，沉静里透着精神。\n\n《猫苑》云：〔引:maoyuan-maose-050〕这一条与咪咪通身纯黑之相合，古人以铁色相称，是称许其毛色之正。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条亦合咪咪纯黑之相，四时好之名，正落在这一身黑色上。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕咪咪眼色金黄，与此条所记金色之目相合，是相貌中可取的一处。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条与咪咪毛色纯黑相合，只作记述看，不必多求。\n\n《猫乘》云：〔引:maocheng-xingti-012〕咪咪通身黑色，正应此条所称许之意。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条就金黄眼色而言，与咪咪之目相合，可作参照。\n\n相处上，这般毛色沉静、目光清亮的性子，宜以安稳处所相待，少些惊扰，多留它自在来去，日久自然亲近。",
+  "text": "咪咪通身纯黑，毛色沉沉如一匹玄缎，不见杂色。一双眼睛却是金黄的，金光内蕴，望人时静静有神。黑与金相映，一深一明，相貌自有一种端凝的气度。\n\n《猫苑》云：〔引:maoyuan-maose-050〕这一条与咪咪通身纯黑的毛色相合，其相可取铁色之雅号。\n\n《猫苑》云：〔引:maoyuan-maose-052〕这一条同样落在纯黑毛色上，四时好之名，亦可为咪咪一记。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕这一条与咪咪金黄色的眼色相合，目色之相，于此可见一斑。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条所记，与咪咪的纯黑毛色相应。\n\n《猫乘》云：〔引:maocheng-xingti-012〕此条称许之意，也与纯黑毛色相合。\n\n《猫乘》云：〔引:maocheng-xingti-019〕这一条与咪咪的金色眼色相合，可作为观察目色的参照。\n\n相处之道，宜顺其端凝之性，多静少扰，陪伴时以温和相待，不必强求亲昵，日久自见亲近。",
   "usage": {
     "promptTokens": 966,
-    "completionTokens": 309,
+    "completionTokens": 308,
     "reasoningTokens": 0,
-    "totalTokens": 1275
+    "totalTokens": 1274
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

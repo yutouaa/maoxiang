@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月庚子，食神之气当令，栗子胃口与心绪都见舒展，宜定时定量，莫因疼爱而多喂。流支与日支相冲，心绪易起小波澜，宜多陪伴，少惊扰，安处静室，不与骤变相迎。食神虽佳，亦须有节，方能养其从容。此据五行生克推演。",
+  "text": "本月庚子，食神当令，栗子胃口与心绪皆见舒展，进食添了几分兴致，宜定时定量，莫因疼爱而过喂。然流支与日支相冲，心绪易起波澜，或有一时不安。宜多陪伴，少惊扰，顺其性子，不强行逗弄。此据五行生克推演。",
   "usage": {
     "promptTokens": 652,
-    "completionTokens": 88,
+    "completionTokens": 80,
     "reasoningTokens": 0,
-    "totalTokens": 740
+    "totalTokens": 732
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

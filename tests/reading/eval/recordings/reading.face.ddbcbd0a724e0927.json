@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "花卷通身以黑为主，背黑而腹白，四爪皆白，黑白相间，毛色分明。额头上有横向纹路，正是拦截纹之相。四蹄踏雪，额间横纹，一身之中黑白映衬，自有其可观处。\n\n《猫苑》云：〔引:maoyuan-maose-080〕此条与花卷额上的拦截纹相合，可作参照。\n\n《猫乘》云：〔引:maocheng-xingti-022〕此条所记，与花卷黑白相间的毛色相合。\n\n《猫苑》云：〔引:maoyuan-maose-073〕此条与花卷的毛色部分相合，可作参照，不必尽以相绳。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条与花卷的毛色部分相合，可作参照，未可全以相拟。\n\n至于花卷的性情与相处之道，宜温言缓语，顺其自在，日常抚摩照料之间，留几分从容，不必急切。",
+  "usage": {
+    "promptTokens": 928,
+    "completionTokens": 240,
+    "reasoningTokens": 0,
+    "totalTokens": 1168
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

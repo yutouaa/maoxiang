@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，正印生身，大黄得人庇护，情绪自安，宜多陪伴抚慰，亲近如旧。流支与年支相刑，旧习中略有磨合，耐心调停即可，不必强改。流支又与日支相合，心气相投，易与人亲近，性情舒畅。相处之道，在顺其性而稍加引导，日间多与之周旋，夜来安处一隅，自见从容。此据五行生克推演。",
+  "text": "今年干支丙午，正印生身，大黄得人庇护，情绪自安。多陪它坐坐，轻声抚慰，亲近如旧，它便更愿意偎人。流支与日支相合，心气相投，性情舒畅，易与人亲近，是相处顺遂的一段。\n\n流支与年支相刑，旧习里略有磨合，宜耐心调养，不必强改。它若一时执拗，缓着来便是。此为据五行生克推演。",
   "usage": {
     "promptTokens": 692,
-    "completionTokens": 109,
+    "completionTokens": 107,
     "reasoningTokens": 0,
-    "totalTokens": 801
+    "totalTokens": 799
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

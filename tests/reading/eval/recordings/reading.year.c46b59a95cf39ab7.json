@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，七杀当前。球球会比平日警觉些，反应也快，宜少惊扰，多给它安静的栖身处。流支与年支相冲，旧日习性易被翻动，作息上循旧例为好，稳住日常节律，便少些不安。\n\n相处之道，在顺其性而不扰其心：动静之间留些余地，让它自在来去。此为据五行生克推演。",
+  "text": "今年丙午七杀当前，球球警觉性高，反应也敏捷，宜少惊扰，多予它安静的栖身处。流支与年支相冲，旧日习性易被翻动，宜循旧例，稳住作息，不轻改它的日常。相处之道，在于一个静字，人声缓些，动作慢些，让它自寻安处。\n\n以上是据五行生克推演。",
   "usage": {
     "promptTokens": 664,
-    "completionTokens": 94,
+    "completionTokens": 92,
     "reasoningTokens": 0,
-    "totalTokens": 758
+    "totalTokens": 756
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月庚子当令，对阿橘为偏印。偏印之气主静，猫儿或更爱躲藏，常寻角落伏着。宜多备窝洞纸箱，任其自在歇息，不必强唤。待它自出，再温言相伴便是。此据五行生克推演。",
+  "text": "本月流月庚子，偏印当令，阿橘或添几分爱躲爱藏之意，行止较平日更见内敛。宜为它备好窝洞纸箱，任其自在歇息，不必频频唤它出来。偏印之气主静，相处上多留余地、少加搅扰，反倒相安。此乃据五行生克推演。",
   "usage": {
     "promptTokens": 639,
-    "completionTokens": 71,
+    "completionTokens": 83,
     "reasoningTokens": 0,
-    "totalTokens": 710
+    "totalTokens": 722
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

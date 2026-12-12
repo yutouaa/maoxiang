@@ -186,7 +186,8 @@ export function buildSectionMaterial(
       for (const [feature, atoms] of values) {
         for (const atom of atoms) {
           if (atom === faces.vocab.residual) continue;
-          const gloss = faces.vocab.atom(feature, atom)?.gloss;
+          const spec = faces.vocab.atom(feature, atom);
+          const gloss = spec?.brief ?? spec?.gloss;
           lines.push(`- ${feature}：${atom}${gloss ? `（${gloss}）` : ""}`);
         }
       }
