@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
 import { deleteReading, getRecord, putFeatures, streamReading, uploadPhoto } from "../api/client";
 import { ApiError } from "../api/errors";
@@ -26,6 +26,9 @@ import { INITIAL_STREAM, reduceStream } from "./state";
 import type { FeatureVocab } from "./vocab";
 
 type Load = { kind: "loading" } | { kind: "ready"; record: ReadingRecord } | { kind: "missing" } | { kind: "failed"; message: string };
+
+/** 结果页各块依次浮现：每块间隔 70 ms */
+const stagger = (i: number): CSSProperties => ({ "--i": i }) as CSSProperties;
 
 const errorMessage = (err: unknown) => (err instanceof ApiError ? err.message : "请稍后再试。");
 
@@ -121,6 +124,11 @@ export default function ResultView({
     const ctl = new AbortController();
     abortRef.current = ctl;
     dispatch({ type: "start" });
+    // 点完按钮，把解读那一块带到眼前：手机上按钮在屏幕下半，文字出来的地方不该在视野外
+    requestAnimationFrame(() => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("reading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
     try {
       for await (const event of streamReading(species, id, ctl.signal)) dispatch(event);
     } catch (err) {
@@ -188,24 +196,30 @@ export default function ResultView({
         <h1 className="font-kai text-4xl tracking-[0.1em] text-paper">{fill(t.title, { name: record.input.name })}</h1>
       </header>
 
-      <ChartPanel chart={record.chart} copy={t.chart} />
-      <FlowCards chart={record.chart} copy={t.flow} />
+      <div className="reveal" style={stagger(1)}>
+        <ChartPanel chart={record.chart} copy={t.chart} />
+      </div>
+      <div className="reveal" style={stagger(2)}>
+        <FlowCards chart={record.chart} copy={t.flow} />
+      </div>
 
-      <FeaturePanel
-        copy={t.features}
-        photoCopy={copy.input.photo}
-        photoErrors={copy.input.photoErrors}
-        features={features}
-        recognizing={recognizing}
-        uploadError={uploadError}
-        vocab={vocab}
-        loreCount={loreCount}
-        busy={streaming}
-        onUpload={(p) => void recognize(p)}
-        onSave={saveFeatures}
-      />
+      <div className="reveal" style={stagger(3)}>
+        <FeaturePanel
+          copy={t.features}
+          photoCopy={copy.input.photo}
+          photoErrors={copy.input.photoErrors}
+          features={features}
+          recognizing={recognizing}
+          uploadError={uploadError}
+          vocab={vocab}
+          loreCount={loreCount}
+          busy={streaming}
+          onUpload={(p) => void recognize(p)}
+          onSave={saveFeatures}
+        />
+      </div>
 
-      <Card id="reading" title={t.reading.title}>
+      <Card id="reading" title={t.reading.title} className="reveal" style={stagger(4)}>
         {!hasReading && !streaming && (
           <>
             <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>

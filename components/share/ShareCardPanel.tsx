@@ -121,8 +121,11 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
             {L.loadFailed}
           </p>
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- 动态生成的 PNG 与 blob 地址，不适合 next/image
-          <img src={src} alt={L.imageAlt} width={1080} height={1440} className="h-auto w-full rounded border border-line" data-testid="share-card-image" data-composed={current ? 'true' : 'false'} />
+          // 图没到之前先占好 3:4 的底色；到了像一张牌落下来
+          <div className="aspect-[3/4] w-full rounded bg-ink-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 动态生成的 PNG 与 blob 地址，不适合 next/image */}
+            <img src={src} alt={L.imageAlt} width={1080} height={1440} className="card-drop h-auto w-full rounded border border-line" data-testid="share-card-image" data-composed={current ? 'true' : 'false'} />
+          </div>
         )}
         <p className="mt-2 min-h-5 text-center text-sm text-paper-dim" role="status" aria-live="polite">
           {!templateImg && !loadFailed ? L.loading : composing ? L.composing : failed ? L.composeFailed : ''}

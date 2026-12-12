@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { ChartJSON, FlowItem } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -6,9 +7,9 @@ import { formatDate } from "./format";
 
 type FlowCopy = SpeciesCopy["result"]["flow"];
 
-function FlowCard({ label, item, copy }: { label: string; item: FlowItem; copy: FlowCopy }) {
+function FlowCard({ label, item, copy, index }: { label: string; item: FlowItem; copy: FlowCopy; index: number }) {
   return (
-    <div className="rounded-sm border border-(--color-line) bg-ink-3 p-4">
+    <div className="reveal rounded-sm border border-(--color-line) bg-ink-3 p-4" style={{ "--i": index + 4 } as CSSProperties}>
       <h3 className="text-sm tracking-[0.2em] text-gold">{label}</h3>
       <p className="font-kai mt-2 text-3xl text-paper">{item.ganzhi}</p>
       <p className="mt-1 text-sm">
@@ -32,8 +33,8 @@ export default function FlowCards({ chart, copy }: { chart: ChartJSON; copy: Flo
   return (
     <Card id="flow" title={copy.title}>
       <div className="grid gap-3 min-[30rem]:grid-cols-2">
-        <FlowCard label={copy.year} item={chart.flow.year} copy={copy} />
-        <FlowCard label={copy.month} item={chart.flow.month} copy={copy} />
+        <FlowCard label={copy.year} item={chart.flow.year} copy={copy} index={0} />
+        <FlowCard label={copy.month} item={chart.flow.month} copy={copy} index={1} />
       </div>
       <p className="mt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
     </Card>
