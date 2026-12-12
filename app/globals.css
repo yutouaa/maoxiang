@@ -684,6 +684,28 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
 }
 
+/* 页面切换（见 app/template.tsx）：旧页快速淡出，新页浮入。页头单独成组，切换时留在原地不闪 */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition-old(.page-out) {
+  animation: 140ms var(--ease-ink) both page-fade-out;
+}
+::view-transition-new(.page-in) {
+  animation: 360ms var(--ease-ink) 80ms both page-fade-in;
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
 /* 减少动效：系统设置里选了「减少动效」的用户，所有动画与过渡一律收成瞬间完成，滚动驱动的入场直接显示 */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -708,5 +730,11 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
   .caret::after {
     animation: none;
+  }
+  /* 页面切换的伪元素 * 选不到，要单独关：减少动效时直接换页，不淡入淡出 */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

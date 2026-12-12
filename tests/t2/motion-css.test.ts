@@ -32,6 +32,11 @@ describe("动效样式", () => {
     expect(block).toMatch(/animation:\s*none\s*!important/);
   });
 
+  it("页面切换的伪元素 * 选不到，减少动效时要单独关掉", () => {
+    expect(block).toMatch(/::view-transition-old\(\*\)/);
+    expect(block).toMatch(/::view-transition-new\(\*\)/);
+  });
+
   it("用到滚动驱动动画的地方都包在 @supports 里，不支持的浏览器直接显示内容", () => {
     expect(css).toMatch(/@supports \(animation-timeline: view\(\)\)\s*\{\s*\.scroll-reveal/);
     expect(css).toMatch(/@supports \(animation-timeline: scroll\(\)\)\s*\{\s*\.site-header/);
