@@ -1,5 +1,5 @@
 import type { BirthMode, PetInput, Sex } from "@/lib/contracts";
-import { MIN_BIRTH_YEAR, NAME_MAX_LENGTH } from "@/lib/contracts/pet";
+import { MIN_BIRTH_YEAR, NAME_MAX_LENGTH } from "@/lib/contracts/pet-limits";
 import { todayInShanghai as contractToday } from "@/lib/contracts/input-rules";
 
 /**
