@@ -1,23 +1,20 @@
 /**
  * 前端到编排接口的调用（契约见 docs/contracts.md 第 2 节）。页面只通过这里发请求，请求只发往本域名。
- * 类型与路径都来自 lib/contracts；响应体在边界处不再二次校验（服务端已按契约产出），
- * 只有事件流因为是增量解析，由契约的 readEventStream 负责校验每一行。
+ * 路径与常量取自 lib/contracts/api-paths，类型只用 import type：这个文件不依赖 zod，输入页引它不会把校验器带进浏览器。
+ * 响应体在边界处不再二次校验（服务端已按契约产出）；事件流要逐行校验，放在 ./stream（只有结果页用）。
  */
-import {
-  API_PATHS,
-  DELETE_TOKEN_HEADER,
-  PHOTO_FIELD,
-  readEventStream,
-  type CreateReadingResponse,
-  type FeaturesEditResponse,
-  type FeaturesJSON,
-  type PetInput,
-  type ReadingRecord,
-  type StreamEvent,
+import { API_PATHS, DELETE_TOKEN_HEADER, PHOTO_FIELD } from "@/lib/contracts/api-paths";
+import type {
+  CreateReadingResponse,
+  FeaturesEditResponse,
+  FeaturesJSON,
+  PetInput,
+  ReadingRecord,
 } from "@/lib/contracts";
-import { ApiError, asApiError, readApiError } from "./errors";
+import { asApiError, readApiError } from "./errors";
 
-async function request(input: string, init?: RequestInit): Promise<Response> {
+/** 供 ./stream 复用；页面代码不直接用，请用下面具名的函数。 */
+export async function request(input: string, init?: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(input, init);
@@ -62,26 +59,6 @@ export async function putFeatures(
 ): Promise<FeaturesEditResponse> {
   const res = await request(API_PATHS.features(species, id), { method: "PUT", ...json({ features }), signal });
   return (await res.json()) as FeaturesEditResponse;
-}
-
-/**
- * 4 生成解读：异步迭代事件。HTTP 层面的错误（404、409、429）在迭代开始前抛 ApiError；
- * 流中的 error 事件原样作为事件交给调用方。流在 done 或 error 之前断开，抛 ApiError("stream_interrupted")。
- */
-export async function* streamReading(species: string, id: string, signal?: AbortSignal): AsyncGenerator<StreamEvent> {
-  const res = await request(API_PATHS.reading(species, id), { method: "POST", signal });
-  if (!res.body) throw new ApiError("stream_interrupted", "解读中断了，请重试。", 0);
-  let ended = false;
-  try {
-    for await (const event of readEventStream(res.body)) {
-      if (event.type === "done" || event.type === "error") ended = true;
-      yield event;
-    }
-  } catch (err) {
-    if (signal?.aborted) throw err;
-    throw new ApiError("stream_interrupted", "解读中断了，请重试。", 0);
-  }
-  if (!ended && !signal?.aborted) throw new ApiError("stream_interrupted", "解读中断了，请重试。", 0);
 }
 
 /** 6 删除（凭创建时返回的删除凭证） */

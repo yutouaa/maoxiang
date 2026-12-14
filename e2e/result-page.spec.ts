@@ -48,6 +48,38 @@ test.describe("结果页：盘面就绪", () => {
     expect(reading2.y, "窄屏解读在盘面下面").toBeGreaterThan(chart2.y + chart2.height);
   });
 
+  test("宽屏左栏吸顶：读解读时盘面不离开视野；装不下就栏内滚动，并且能用键盘滚；窄屏不吸顶", async ({ page }) => {
+    await mockApi(page, exact, { record: exact.record }); // 已有解读，右栏足够长
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.locator("#reading [data-basis]").first().waitFor();
+    const aside = page.locator(".result-aside");
+    const top = async () => Math.round((await aside.boundingBox())!.y);
+
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect.poll(top, "滚动后左栏停在页头下面").toBe(88);
+    const { sh, ch } = await aside.evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }));
+    expect(sh, "左栏比视口高，所以封顶").toBeGreaterThan(ch);
+    expect(ch, "封顶高度在视口以内").toBeLessThanOrEqual(800 - 88);
+    // 栏内滚动必须能用键盘：有 tabindex，并且用两张卡的标题命名
+    await expect(aside).toHaveAttribute("tabindex", "0");
+    await expect(page.getByRole("region", { name: /盘面.*流年流月/ })).toBeVisible();
+    await aside.focus();
+    await page.keyboard.press("PageDown");
+    await expect.poll(() => aside.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+    // 视口高到装得下：不出滚动条，也不多一个没用的 Tab 停靠点
+    await page.setViewportSize({ width: 1280, height: 1500 });
+    await expect(aside).not.toHaveAttribute("tabindex", /.*/);
+    await expect.poll(() => aside.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+
+    // 窄屏单列：不吸顶，不封顶
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(() => aside.evaluate((el) => getComputedStyle(el).position)).toBe("static");
+    await expect(aside).not.toHaveAttribute("tabindex", /.*/);
+    expect(await aside.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
   test("记录不存在（已删除或过期）：给出说明与重新起盘入口", async ({ page }) => {
     await mockApi(page, exact, { record: "missing" });
     await page.goto(`/cat/r/${exact.id}`);

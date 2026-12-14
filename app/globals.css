@@ -513,6 +513,22 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   max-width: 64rem;
 }
 
+/* 结果页宽屏的左栏（盘面与流年流月）：读右边的解读时，盘面一直在眼前。
+   左栏有 1000 多 px，比多数笔记本的视口还高，所以不能只写 sticky（下半截会被卡住够不着）：
+   高度封顶在「视口减页头与留白」，超出的部分在栏内滚动；视口够高时就是一整块，不出滚动条。
+   top 是页头（约 69 px）加一点留白。窄屏（单列）不吸顶，不设高度。与 Tailwind 的 lg 断点一致 */
+@media (min-width: 64rem) {
+  .result-aside {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+    max-height: calc(100svh - 7rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
 /* 骨架：内容还没到时占位，金色微光从左向右扫过 */
 .skeleton {
   border-radius: 2px;

@@ -8,7 +8,7 @@
 | 文件 | 内容 |
 |---|---|
 | `common.ts` | `SCHEMA_VERSION`、物种标识、五行、十神、干支、日期格式、`Clock`、`ModelInfo` |
-| `pet.ts` | `PetInput`（三种生日模式、名字规则、日历日校验） |
+| `pet.ts` | `PetInput`（三种生日模式、名字规则、日历日校验）；年份与名字长度上限在不依赖 zod 的 `pet-limits.ts`，由本文件重新导出 |
 | `input-rules.ts` | 与时钟有关的输入规则：`checkPetInputAgainstClock`、`todayInShanghai` |
 | `chart.ts` | `ChartJSON`、`Pillar`、`FlowItem` |
 | `features.ts` | `FeaturesJSON`、质检原因码 `PHOTO_REASONS`、`featuresEditRequestSchema` |
@@ -16,7 +16,7 @@
 | `reading.ts` | `ReadingJSON`、`checkReadingInvariants`（引文不变式）、`quotedSpans` |
 | `record.ts` | `ReadingRecord`（GET 记录的响应）、`PublicInput`、结果编号 |
 | `events.ts` | 解读流事件、NDJSON 编码与增量解析、`readEventStream`、`checkEventSequence` |
-| `api.ts` | 接口路径、`X-Delete-Token`、照片上限、创建与改特征的响应 |
+| `api.ts` | 接口路径、`X-Delete-Token`、照片上限、创建与改特征的响应；路径与常量在不依赖 zod 的 `api-paths.ts`，由本文件重新导出 |
 | `errors.ts` | 错误码表、HTTP 状态、`{ error: { code, message } }` |
 | `adapters.ts` | 各模块接口：`ChartEngine`、`VisionAdapter`、`LoreMatcher`、`ReadingWriter`、`ContentSafety`、`ModelAdapter`、`ModelError`（判断用 `isModelError`，别用 `instanceof`） |
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { schemaVersionSchema, speciesIdSchema } from "./common";
+import { MAX_BIRTH_YEAR, MIN_BIRTH_YEAR, NAME_MAX_LENGTH } from "./pet-limits";
 
 export const SEXES = ["male", "female", "unknown"] as const;
 export const sexSchema = z.enum(SEXES);
@@ -15,9 +16,8 @@ export const BIRTH_MODES = ["exact", "year_month", "adoption"] as const;
 export const birthModeSchema = z.enum(BIRTH_MODES);
 export type BirthMode = z.infer<typeof birthModeSchema>;
 
-export const MIN_BIRTH_YEAR = 1990;
-export const MAX_BIRTH_YEAR = 2100;
-export const NAME_MAX_LENGTH = 12;
+// 年份与名字长度的上下限放在不依赖 zod 的 pet-limits.ts（输入页的表单校验直接从那里取）；这里重新导出，对外名字不变。
+export * from "./pet-limits";
 
 const yearSchema = z.number().int().min(MIN_BIRTH_YEAR).max(MAX_BIRTH_YEAR);
 const monthSchema = z.number().int().min(1).max(12);

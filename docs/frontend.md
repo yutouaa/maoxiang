@@ -15,7 +15,7 @@
 | `components/input/` | 输入页：校验（`validate.ts`）、日期选择、照片选择、表单 |
 | `components/photo/` | 照片前处理（`prepare.ts`、`exif.ts`）和内存暂存（`store.ts`） |
 | `components/result/` | 结果页各块：盘面、流年流月、识别芯片、解读、依据标签、引文、分享位 |
-| `components/api/` | 编排接口客户端（`client.ts`）、错误翻译、本机结果记录 |
+| `components/api/` | 编排接口客户端（`client.ts`，不依赖 zod）、解读事件流（`stream.ts`，只有结果页用）、错误翻译、本机结果记录 |
 | `components/copy/` | `copy.json` 的 schema、占位符替换、服务端加载 |
 | `species/<id>/copy.json` | 页面文案（含 `result` 与 `info` 两块） |
 
@@ -141,6 +141,18 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 **减少动效**：系统设置里选了「减少动效」时，文件末尾的 `prefers-reduced-motion` 块把所有动画与过渡收成瞬间完成，滚动驱动的入场直接显示。新加动画不用另写这一套，但**不要**依赖 `animationend` 事件。
 
 **写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。
+
+## 客户端体积：输入页不带 zod
+
+契约的校验器（zod，约 130 KB，gzip 后约 36 KB）只有结果页要用（逐行校验解读事件流）。输入页只发请求、做表单校验，不该为此多下载一份。规矩：
+
+- 浏览器端代码对契约**只用 `import type`**；要取运行时常量，从不依赖 zod 的子模块取：路径与请求常量在 `@/lib/contracts/api-paths`，年份与名字长度上限在 `@/lib/contracts/pet-limits`。两者由 `api.ts`、`pet.ts` 重新导出，从 `@/lib/contracts` 取到的名字与值不变。
+- 不要在输入页的组件里写 `from "@/lib/contracts"` 这类值导入：总入口（barrel）会把所有校验器一起拖进来，打包器无法摇掉。
+- `tests/t2/client-bundle.test.ts` 从输入页的客户端入口顺着值导入往下爬，爬到 zod 就红，并打出路径。
+
+## 结果页的两栏
+
+宽屏（`lg` 起）左栏（盘面、流年流月）吸顶，读右边解读时盘面一直在眼前：`.result-aside`（`app/globals.css`，`position: sticky`，`top` 是页头加留白）。左栏有 1000 多 px，比多数笔记本的视口还高，只写 sticky 会让下半截够不着，所以高度封顶在「视口减页头与留白」，超出的部分栏内滚动；视口够高时是一整块，没有滚动条。窄屏单列，不吸顶也不封顶。
 
 ## 测试
 

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
-import { deleteReading, getRecord, putFeatures, streamReading, uploadPhoto } from "../api/client";
+import { deleteReading, getRecord, putFeatures, uploadPhoto } from "../api/client";
+import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
 import { forgetReading, getDeleteToken } from "../api/local";
 import { fill } from "../copy/fill";
@@ -19,6 +20,7 @@ import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
 import ReadingView from "./ReadingView";
+import ResultAside from "./ResultAside";
 import ResultSkeleton from "./ResultSkeleton";
 import { ShareCardPanel } from "../share";
 import ShareSlot from "./ShareSlot";
@@ -191,21 +193,21 @@ export default function ResultView({
   const loreCount = lore ? lore.hits.length : null;
 
   return (
-    // 宽屏（lg 起）分两栏：左边盘面与流年流月，右边面相、解读、分享；窄屏就是一列，顺序不变。
+    // 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
     // wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度
     <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
       <header className="reveal lg:col-span-2">
         <h1 className="font-kai text-4xl tracking-[0.1em] text-paper">{fill(t.title, { name: record.input.name })}</h1>
       </header>
 
-      <div className="min-w-0 space-y-6">
+      <ResultAside labelledBy="chart-title flow-title">
         <div className="reveal" style={stagger(1)}>
           <ChartPanel chart={record.chart} copy={t.chart} />
         </div>
         <div className="reveal" style={stagger(2)}>
           <FlowCards chart={record.chart} copy={t.flow} />
         </div>
-      </div>
+      </ResultAside>
 
       <div className="min-w-0 space-y-6">
         <div className="reveal" style={stagger(3)}>
