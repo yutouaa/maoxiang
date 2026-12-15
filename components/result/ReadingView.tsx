@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { memo, useEffect, useRef } from "react";
 import type { ReadingJSON, SectionKey } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -8,6 +9,28 @@ import { splitQuotes } from "./format";
 import { SECTION_ORDER, type StreamState } from "./state";
 
 type ReadingCopy = SpeciesCopy["result"]["reading"];
+
+/** 小节标题：比卡片标题（解读）低一档、不用金色——金色留给正文里的古籍原文，两者挨着时才不混 */
+const SECTION_TITLE = "font-kai text-lg tracking-[0.15em] text-paper";
+
+/** 日期里的连字符是换行点，「2027-01-」「05」会被拆在两行：整段日期不换行 */
+const DATE = /(\d{4}-\d{2}-\d{2})/;
+
+function PlainText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(DATE).map((s, i) =>
+        i % 2 === 1 ? (
+          <span key={i} className="whitespace-nowrap">
+            {s}
+          </span>
+        ) : (
+          s
+        ),
+      )}
+    </>
+  );
+}
 
 /** 带「」的文本：「」里是代码按编号插入的古籍原文，换楷体与金色，让人一眼看出哪句是原文 */
 function RichText({ text }: { text: string }) {
@@ -19,34 +42,40 @@ function RichText({ text }: { text: string }) {
             {part.text}
           </q>
         ) : (
-          <span key={i}>{part.text}</span>
+          <PlainText key={i} text={part.text} />
         ),
       )}
     </>
   );
 }
 
+/**
+ * 引文：收起时只是一行带箭头的文字（箭头与展开动画见 globals.css 的 .cite），展开后才出现原文面板。
+ * 原文只显示服务端给的 quote，前端不拼接、不改写。
+ */
 function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citations"][number]; copy: ReadingCopy["cite"]; entryHref?: string }) {
   return (
-    <details className="group swap-in mt-2 rounded-sm border border-(--color-line) px-3">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-gold">
+    <details className="cite mt-1">
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 text-sm text-gold">
         <span>{copy.show}</span>
-        <span className="text-paper-dim">· {fill(copy.summary, { book: citation.book, layer: citation.layer })}</span>
+        <span className="text-paper-dim">{fill(copy.summary, { book: citation.book, layer: citation.layer })}</span>
       </summary>
-      <div className="pb-3">
-        <p className="text-xs tracking-[0.2em] text-paper-dim">{copy.quote}</p>
-        <blockquote className="font-kai mt-1 border-l-2 border-cinnabar pl-3 leading-8 text-paper" data-testid="citation-quote">
-          {citation.quote}
-        </blockquote>
-        <p className="mt-2 text-xs leading-6 text-paper-dim">
-          {copy.source}：{citation.book} · {citation.layer}
-          {citation.marker ? ` · ${citation.marker}` : ""}
-        </p>
-        {entryHref && (
-          <Link href={entryHref} className="mt-1 flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
-            {copy.entry}
-          </Link>
-        )}
+      <div className="pb-2">
+        <div className="rounded-sm bg-ink-3 p-3 [overflow-wrap:anywhere]">
+          <p className="text-xs tracking-[0.2em] text-paper-dim">{copy.quote}</p>
+          <blockquote className="font-kai mt-1 border-l-2 border-cinnabar pl-3 leading-8 text-paper" data-testid="citation-quote">
+            {citation.quote}
+          </blockquote>
+          <p className="mt-2 text-xs leading-6 text-paper-dim">
+            {copy.source}：{citation.book} · {citation.layer}
+            {citation.marker ? ` · ${citation.marker}` : ""}
+          </p>
+          {entryHref ? (
+            <Link href={entryHref} className="mt-1 flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
+              {copy.entry}
+            </Link>
+          ) : null}
+        </div>
       </div>
     </details>
   );
@@ -59,14 +88,17 @@ function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy
     <div className="space-y-8">
       {reading.sections.map((section) => (
         <section key={section.key} aria-labelledby={`sec-${section.key}`}>
-          <h3 id={`sec-${section.key}`} className="font-kai text-xl tracking-[0.15em] text-gold">
+          <h3 id={`sec-${section.key}`} className={SECTION_TITLE}>
             {section.title}
           </h3>
           <div className="mt-3 space-y-5">
             {section.blocks.map((block, i) => (
               <div key={i}>
-                <BasisTag basis={block.basis} copy={copy} />
-                <p className="reading mt-1" data-basis={block.basis}>
+                {/* flex 行把标签收成它自己的高度，不吃正文行高留下的一截空白 */}
+                <div className="flex">
+                  <BasisTag basis={block.basis} copy={copy} />
+                </div>
+                <p className="reading mt-1.5" data-basis={block.basis}>
                   <RichText text={block.text} />
                 </p>
                 {block.citeIds.map((id) => {
@@ -99,22 +131,50 @@ function ReadingProgress({ state, copy }: { state: StreamState; copy: ReadingCop
   );
 }
 
-/** 流式中的临时展示：只有文字，没有依据标签（标签随最终的 reading 事件一起到） */
-function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCopy }) {
-  const keys = SECTION_ORDER.filter((k): k is SectionKey => state.deltas[k] !== undefined);
+/**
+ * 流式中的一节。props 都是原始值，memo 之后每个新片段只重渲染正在写的那一节，
+ * 已经写完的几节不再重新切分「」、重建节点。
+ */
+const StreamSection = memo(function StreamSection({ id, title, text, active }: { id: SectionKey; title: string; text: string; active: boolean }) {
   return (
-    <div data-testid="reading-streaming">
+    <section aria-labelledby={`sec-${id}`} className="swap-in">
+      <h3 id={`sec-${id}`} className={SECTION_TITLE}>
+        {title}
+      </h3>
+      <p className={active ? "reading caret mt-3" : "reading mt-3"}>
+        <RichText text={text} />
+      </p>
+    </section>
+  );
+});
+
+/**
+ * 流式中的临时展示：只有文字，没有依据标签（标签随最终的 reading 事件一起到）。
+ * 文字不放进 aria-live：整段刷屏会让读屏软件没法用，进度由 ResultView 的 role=status 只报「推演中」「已完成」；
+ * 这里标 aria-busy，告诉辅助技术这块还在写。
+ */
+function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCopy }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const keys = SECTION_ORDER.filter((k): k is SectionKey => state.deltas[k] !== undefined);
+
+  // reset 与 degraded 会清空已写的文字，页面随之缩短，浏览器会把滚动位置夹到新的底部，视口跳一下。
+  // 让容器的高度只增不减（直到最终版把它整个替换掉），清空重来时页面长度不变
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      el.style.minHeight = `${el.offsetHeight}px`;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} data-testid="reading-streaming" aria-busy="true">
       <ReadingProgress state={state} copy={copy} />
       <div className="space-y-8">
         {keys.map((key) => (
-          <section key={key} aria-labelledby={`sec-${key}`} className="swap-in">
-            <h3 id={`sec-${key}`} className="font-kai text-xl tracking-[0.15em] text-gold">
-              {copy.sections[key]}
-            </h3>
-            <p className={`reading mt-3 ${state.activeKey === key ? "caret" : ""}`}>
-              <RichText text={state.deltas[key] ?? ""} />
-            </p>
-          </section>
+          <StreamSection key={key} id={key} title={copy.sections[key]} text={state.deltas[key] ?? ""} active={state.activeKey === key} />
         ))}
       </div>
     </div>
@@ -126,11 +186,11 @@ export default function ReadingView({ state, copy, entryHref }: { state: StreamS
   const { reading, degraded } = state;
   return (
     <div>
-      {degraded && (
+      {degraded ? (
         <Notice tone="warn" className="mb-5">
           {copy.degraded[degraded] ?? copy.degraded.default}
         </Notice>
-      )}
+      ) : null}
       {reading ? (
         <>
           <p className="mb-5 text-xs tracking-[0.15em] text-paper-dim" data-testid="generated-by">

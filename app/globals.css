@@ -21,7 +21,8 @@
   --color-seal-ink: #f4ead7;
   --color-gold: #c3a265;
   --color-line: rgba(195, 162, 101, 0.22);
-  --color-line-strong: rgba(195, 162, 101, 0.5);
+  /* 控件边界（输入框底线、选项描边）：在 ink、ink-2、ink-3 上都 ≥ 3:1（WCAG 1.4.11）。0.5 时最深的底上只有 2.76 */
+  --color-line-strong: rgba(195, 162, 101, 0.56);
 
   /* 字体：只用系统字体。标题可由 T6 的子集字体接管（在 --font-title 前面插入即可） */
   --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", "STSong", "SimSun", serif;
@@ -43,6 +44,10 @@ html {
   /* 不写 maximum-scale，允许用户缩放；这里只防止横屏时字号被浏览器自行放大 */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* 出现滚动条（经典滚动条，如 Windows）时内容不左右跳：加载态、404 与长页面之间切换也稳 */
+  scrollbar-gutter: stable;
+  /* 点按高亮改成淡金，不用系统默认的灰块 */
+  -webkit-tap-highlight-color: rgba(195, 162, 101, 0.18);
 }
 
 body {
@@ -52,6 +57,22 @@ body {
   line-height: 1.7;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+/* 排版：标题各行长短相近；段落末行避免只剩一两个字 */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* 可点的东西去掉双击缩放的延迟（仍可双指缩放） */
+:where(a, button, summary, label, select, [role="button"]) {
+  touch-action: manipulation;
 }
 
 /* 纸纹颗粒（纯装饰，不拦截点击） */
@@ -90,27 +111,34 @@ body::before {
   color: var(--color-seal-ink);
 }
 
-/* 键盘可达：统一的金色焦点环（不依赖浏览器默认样式） */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* 键盘可达：统一的金色焦点环（不依赖浏览器默认样式）。
+   环沿元素自己的圆角画，不覆盖 border-radius（否则胶囊形的芯片一聚焦就变方）。
+   tabindex="-1" 的容器（正文、错误摘要、分组标题）只在脚本里接收焦点，不在 Tab 序列里，不画环：
+   跳到正文之后整块正文被金框圈住只是噪音。真正能聚焦的 button、a、input 等不受影响。 */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 3px;
-  border-radius: 2px;
 }
 
-/* 跳到正文：平时藏在视口外，聚焦时出现 */
+/* 跳到正文：平时藏在视口外，键盘聚焦时落下来。只动 transform；高度 ≥ 44px；盖在吸顶页头（z-index 40）之上 */
 .skip-link {
   position: absolute;
   left: 0.75rem;
-  top: -4rem;
+  top: 0.75rem;
   z-index: 50;
-  padding: 0.6rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
   background: var(--color-ink-3);
   color: var(--color-paper);
   border: 1px solid var(--color-gold);
-  transition: top 0.15s ease;
+  border-radius: 3px;
+  transform: translateY(calc(-100% - 1.5rem));
+  transition: transform var(--dur-fast) var(--ease-ink);
 }
 .skip-link:focus {
-  top: 0.75rem;
+  transform: none;
 }
 
 /* 竖排汉字 */
@@ -132,8 +160,9 @@ body::before {
 /* 表单 */
 .field-label {
   display: block;
-  font-size: 0.85rem;
-  letter-spacing: 0.2em;
+  /* 这是真正的表单标签，不是装饰性小标题：字号够读，字距只留一点，别拉成「眉题」 */
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
   color: var(--color-gold);
   margin-bottom: 0.5rem;
 }
@@ -152,6 +181,8 @@ body::before {
   outline: none;
   transition: border-color var(--dur-base) var(--ease-ink);
   border-radius: 0;
+  /* 去掉双击缩放的延迟，点选下拉与输入框立刻响应 */
+  touch-action: manipulation;
 }
 .field-input:focus {
   border-bottom-color: var(--color-gold);
@@ -159,10 +190,13 @@ body::before {
 .field-input:focus-visible {
   outline: none;
   border-bottom-width: 2px;
+  /* 下边线加粗 1px，内边距同步少 1px：聚焦时控件高度不变，下面的内容不会跳 */
+  padding-bottom: calc(0.55rem - 1px);
 }
 .field-input::placeholder {
+  /* 不再降不透明度：paper-dim 在墨底上 ≥5.99:1，降到 0.7 只剩 3.7 到 3.9:1（WCAG 1.4.3 对占位文字同样适用） */
   color: var(--color-paper-dim);
-  opacity: 0.7;
+  opacity: 1;
 }
 .field-input[aria-invalid="true"] {
   border-bottom-color: var(--color-cinnabar-text);
@@ -204,10 +238,14 @@ select.field-input option {
     border-color var(--dur-base) var(--ease-ink),
     box-shadow var(--dur-base) var(--ease-ink);
 }
+/* 禁用与加载中：加载中的按钮用 aria-disabled（保留键盘焦点），外观与 :disabled 一致，鼠标指针换成「忙」 */
 .btn:disabled,
 .btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
+}
+.btn[aria-busy="true"] {
+  cursor: progress;
 }
 .btn:active:not(:disabled):not([aria-disabled="true"]) {
   transform: translateY(1px) scale(0.99);
@@ -240,6 +278,9 @@ select.field-input option {
 .btn-primary[data-sheen="idle"]:not(:disabled)::after {
   animation: btn-sheen-idle 6s var(--ease-ink) 1.5s infinite;
 }
+.btn-primary[data-sheen="idle"][aria-disabled="true"]::after {
+  animation: none;
+}
 @keyframes btn-sheen {
   to {
     transform: translateX(400%) skewX(-18deg);
@@ -271,7 +312,7 @@ select.field-input option {
   font-size: 0.95rem;
   padding: 0.5rem 0.8rem;
 }
-.btn-ghost:hover:not(:disabled) {
+.btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   color: var(--color-paper);
 }
 
@@ -291,9 +332,12 @@ select.field-input option {
   border-radius: 2px;
   background: transparent;
 }
-.choice:hover:not([data-active="true"]) {
-  border-color: var(--color-gold);
-  color: var(--color-paper);
+/* 悬停只给有悬停能力的设备：触屏点完不会留一格金边 */
+@media (hover: hover) {
+  .choice:hover:not([data-active="true"]) {
+    border-color: var(--color-gold);
+    color: var(--color-paper);
+  }
 }
 .choice:active {
   transform: scale(0.98);
@@ -310,20 +354,45 @@ select.field-input option {
   border-top: 1px solid var(--color-line);
 }
 
-/* 解读正文排版：段落之间留白，行距宽松 */
+/* 解读正文排版：手机每行约 16 到 18 字，宽屏两栏约 28 字；单栏的平板宽度（约 768 到 1023）卡片很宽，
+   所以封顶 38 字（38em），免得一行读到 50 多字。行距 1.9；pretty 避免末行只剩一两个字，anywhere 防止长串撑出屏宽 */
 .reading {
   font-family: var(--font-song);
   font-size: 1.06rem;
-  line-height: 2;
+  line-height: 1.9;
   color: var(--color-paper);
-}
-.reading p {
-  margin: 0.85em 0;
+  max-inline-size: 38em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
-/* 打字光标 */
+/* 引文展开（ReadingView 的 details）：收起时是一行带箭头的文字，展开后才出现原文面板。
+   箭头是画出来的角（只转角度，不占文字、不进读屏）；展开的高度动画在上面的 ::details-content 规则里 */
+.cite > summary {
+  list-style: none;
+}
+.cite > summary::-webkit-details-marker {
+  display: none;
+}
+.cite > summary::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-inline: 0.2rem 0.1rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(0) rotate(-45deg);
+  transition: transform var(--dur-base) var(--ease-ink);
+}
+.cite[open] > summary::before {
+  transform: translateY(-0.12rem) rotate(45deg);
+}
+
+/* 打字光标。第二行的 / "" 是替代文字：光标是装饰，别让读屏把「▍」念出来；不认这个写法的浏览器沿用上一行 */
 .caret::after {
   content: "▍";
+  content: "▍" / "";
   color: var(--color-cinnabar-text);
   animation: caret-blink 0.9s steps(2) infinite;
   margin-left: 1px;
@@ -529,19 +598,29 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
 }
 
-/* 骨架：内容还没到时占位，金色微光从左向右扫过 */
+/* 骨架：内容还没到时占位，金色微光从左向右扫过。
+   微光画在伪元素上、只动 transform（走合成层）；原来动 background-position，每帧都要重绘。
+   微光只在没声明「减少动效」时才有（写在 no-preference 里，减少动效的总开关块不用再列它）；
+   底色带一点金，不然 ink-3 与卡片底只差 1.07:1，静止时占位条几乎看不见 */
 .skeleton {
+  position: relative;
+  overflow: hidden;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-ink-3) 20%, rgba(195, 162, 101, 0.14) 50%, var(--color-ink-3) 80%);
-  background-size: 240% 100%;
-  animation: skeleton-shimmer 1.8s linear infinite;
+  background: color-mix(in srgb, var(--color-gold) 8%, var(--color-ink-3));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(195, 162, 101, 0.14), transparent);
+    transform: translateX(-100%);
+    animation: skeleton-shimmer 1.8s linear infinite;
+  }
 }
 @keyframes skeleton-shimmer {
-  from {
-    background-position: 120% 0;
-  }
   to {
-    background-position: -120% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -571,7 +650,7 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
 
 /* ---- 首页 ---- */
 
-/* 氛围层：固定在视口里的远山与飘字（装饰，不拦截点击） */
+/* 氛围层：固定在视口里的远山与页边飘字（装饰，不拦截点击）。远山静止，只有飘字在动 */
 .home-backdrop {
   position: fixed;
   inset: 0;
@@ -583,19 +662,10 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   position: absolute;
   left: -5%;
   width: 110%;
-  will-change: transform;
-  animation: hill-bob var(--d, 12s) ease-in-out infinite;
 }
-@keyframes hill-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(var(--amp, 8px));
-  }
-}
+/* 飘字只摆在正文栏两侧的空白里，所以只在宽屏出现（正文栏 42rem，两侧各 ≥ 11rem 才放得下）；窄屏会压在正文上 */
 .drift-glyph {
+  display: none;
   position: absolute;
   left: var(--x);
   top: var(--y);
@@ -604,6 +674,11 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   color: var(--color-gold);
   opacity: 0;
   animation: glyph-float var(--d, 11s) ease-in-out var(--delay, 0s) infinite;
+}
+@media (min-width: 64rem) {
+  .drift-glyph {
+    display: block;
+  }
 }
 @keyframes glyph-float {
   0% {
@@ -625,9 +700,16 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
 }
 
-/* 标题：自下浮起并放大到位，字面是流动的金箔 */
+/* 标题：自下浮起并放大到位，随后金箔的光泽自右向左扫过一次，停在固定的明暗上。
+   不循环：自动播放超过 5 秒的动效要给暂停的办法，标题又是整页最大的一块，只来一次最稳 */
 .hero-title {
   animation: hero-title-in 1.05s var(--ease-ink) both;
+  /* 字距在每个字后面都留空，末字之后的空白让整行视觉上偏左；缩进同样的量补回来（同 .btn） */
+  text-indent: 0.12em;
+}
+/* 首屏的一段介绍：几行长短相近（全局的 p 是 pretty，只防末行孤字，三行时仍会剩两个字） */
+.hero-lede {
+  text-wrap: balance;
 }
 @keyframes hero-title-in {
   from {
@@ -641,19 +723,25 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
 }
 .foil-text {
   color: var(--color-gold); /* 无障碍检查与不支持裁剪的环境按这个颜色算 */
-  background: linear-gradient(100deg, #9c7e43 0%, #ead7a8 30%, #c3a265 48%, #f6ecd2 58%, #a98748 100%);
-  background-size: 260% 100%;
+  /* 上层是一道窄窄的亮光（扫一次），下层是静止的金箔明暗 */
+  background:
+    linear-gradient(105deg, transparent 42%, rgba(255, 249, 232, 0.95) 50%, transparent 58%) no-repeat 250% 0 / 60% 100%,
+    linear-gradient(100deg, #9c7e43 0%, #e4cd98 26%, #bf9d5f 52%, #ecdcae 76%, #a98748 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: foil-sheen 9s linear infinite;
+  animation: foil-sheen 1.8s linear 1s both;
 }
 @keyframes foil-sheen {
   from {
-    background-position: 0% 0;
+    background-position:
+      250% 0,
+      0 0;
   }
   to {
-    background-position: -260% 0;
+    background-position:
+      -150% 0,
+      0 0;
   }
 }
 @media (forced-colors: active) {
@@ -662,19 +750,32 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
     -webkit-text-fill-color: currentColor;
   }
 }
-/* 一行小字：字距由紧到松 */
-.hero-track {
-  animation: hero-track 1.2s var(--ease-ink) both;
-}
-@keyframes hero-track {
-  from {
-    opacity: 0;
-    letter-spacing: 0.1em;
-  }
-}
 
-/* 古籍原文滚动条（两组相同内容首尾相接，走完半条无缝回到起点；悬停时暂停） */
+/* 古籍原文滚动条：两组相同内容首尾相接，走完半条无缝回到起点。
+   能停：悬停（只给有悬停能力的设备，触屏的悬停会粘住）、键盘聚焦、或点一下 / 空格切换盖在上面的
+   「暂停古籍滚动」复选框（透明、铺满整条，见 LoreMarquee）。减少动效时静止，复选框一并收起。 */
 .marquee {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+.marquee__pause {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+}
+/* 复选框本身透明，焦点环画在整条滚动条外面（遮罩会裁掉自己的轮廓，所以不画在 .marquee__viewport 上） */
+.marquee:has(.marquee__pause:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.marquee__viewport {
   overflow: hidden;
   border-block: 1px solid var(--color-line);
   padding-block: 0.9rem;
@@ -686,8 +787,14 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   width: max-content;
   animation: marquee-scroll 90s linear infinite;
 }
-.marquee:hover .marquee__track {
+.marquee__pause:checked ~ .marquee__viewport .marquee__track,
+.marquee__pause:focus-visible ~ .marquee__viewport .marquee__track {
   animation-play-state: paused;
+}
+@media (hover: hover) {
+  .marquee:hover .marquee__track {
+    animation-play-state: paused;
+  }
 }
 .marquee__group {
   display: flex;
@@ -700,9 +807,23 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
 }
 
-/* 页面切换（见 app/template.tsx）：旧页快速淡出，新页浮入。页头单独成组，切换时留在原地不闪 */
+/* 页面切换（见 app/template.tsx 与 app/[species]/template.tsx）：旧内容快速淡出，新内容浮入。
+   页头是常驻元素：单独成组并冻结，切换时不淡出、不位移；它带 backdrop-filter，旧快照要藏掉，否则闪一下。
+   root（页面底色与没参与切换的部分，如页脚）也不做默认的交叉淡化：两页高度不同时，页脚会在新旧两处各重影一次 */
 .site-header {
   view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header),
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(root) {
+  animation: none;
 }
 ::view-transition-old(.page-out) {
   animation: 140ms var(--ease-ink) both page-fade-out;
@@ -720,6 +841,57 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
     opacity: 0;
     transform: translateY(10px);
   }
+}
+
+/* ---- 古籍总表与条目页（长文本） ---- */
+
+/* 总表的一行：整行是一个链接。悬停与聚焦时淡出底色，左缘浮出一道朱砂线（只动 opacity 与底色，不动布局）；
+   按下时底色再深一档，触屏上点下去有反馈。 */
+.lore-row {
+  position: relative;
+  display: block;
+  padding: 0.75rem 0.25rem 0.75rem 0.75rem;
+  text-underline-offset: 4px;
+  transition: background-color var(--dur-base) var(--ease-ink);
+}
+.lore-row::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 2px;
+  background: var(--color-cinnabar);
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-ink);
+}
+.lore-row:focus-visible {
+  background: var(--color-ink-2);
+}
+.lore-row:focus-visible::before {
+  opacity: 1;
+}
+.lore-row:active {
+  background: var(--color-ink-3);
+}
+@media (hover: hover) {
+  .lore-row:hover {
+    background: var(--color-ink-2);
+  }
+  .lore-row:hover::before {
+    opacity: 1;
+  }
+}
+
+/* 条目页面包屑的分隔：用伪元素画斜杠，朗读时跳过（content 的第二段是替代文本，空串即不读） */
+.crumbs > li {
+  display: flex;
+  align-items: center;
+}
+.crumbs > li + li::before {
+  content: "/";
+  content: "/" / "";
+  margin-inline: 0.6rem;
+  color: var(--color-line-strong);
 }
 
 /* 减少动效：系统设置里选了「减少动效」的用户，所有动画与过渡一律收成瞬间完成，滚动驱动的入场直接显示 */
@@ -743,6 +915,14 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
   .drift-glyph {
     opacity: 0.08;
+  }
+  /* 滚动条静止时，左端的第一句从边上起头，不再淡出；复选框没有东西可暂停，收起 */
+  .marquee__viewport {
+    mask-image: linear-gradient(90deg, #000 90%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
+  }
+  .marquee__pause {
+    display: none;
   }
   .caret::after {
     animation: none;

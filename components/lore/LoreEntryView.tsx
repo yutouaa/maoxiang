@@ -3,7 +3,7 @@ import type { LoreEntry, LoreIndex } from "@/lib/lore";
 import type { SpeciesCopy } from "../copy/schema";
 import Chip from "../ui/Chip";
 import Divider from "../ui/Divider";
-import { entryTitle } from "./load";
+import { bookAnchor, entryTitle, menAnchor } from "./load";
 
 type LoreCopy = SpeciesCopy["lore"];
 
@@ -23,18 +23,34 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
   if (entry.source_marker) rows.push([f.marker, entry.source_marker]);
   if (entry.cited_book) rows.push([f.cited, `《${entry.cited_book}》`]);
 
+  const crumbs: Array<[label: string, href: string]> = [
+    [copy.title, `/${species}/lore`],
+    [`《${entry.book}》`, `/${species}/lore#${bookAnchor(entry.book)}`],
+    [entry.men, `/${species}/lore#${menAnchor(entry.book, entry.men)}`],
+  ];
+
   return (
     <article>
-      <header className="reveal pt-6">
-        <p className="text-sm tracking-[0.15em] text-paper-dim">
-          《{entry.book}》 · {entry.men}
-        </p>
-        <h1 className="font-kai mt-2 text-4xl tracking-[0.12em] text-paper">{entryTitle(entry)}</h1>
+      <header className="reveal pt-2">
+        {/* 面包屑：古籍条文 / 书 / 门类，后两级跳到总表里对应的分组 */}
+        <nav aria-label="面包屑">
+          <ol className="crumbs flex flex-wrap items-center text-sm tracking-[0.1em]">
+            {crumbs.map(([label, href]) => (
+              <li key={href}>
+                <Link href={href} className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline">
+                  {label}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        {/* 标题多半带顿号逗号：keep-all 让它按语段断行（衔花朵、/麝香騟妲己），不在词中间断；wrap-anywhere 兜底，没有标点的长标题照样能折 */}
+        <h1 className="font-kai mt-1 text-3xl tracking-[0.12em] break-keep wrap-anywhere text-balance text-paper sm:text-4xl">{entryTitle(entry)}</h1>
       </header>
 
       <figure className="mt-8">
         <figcaption className="text-sm text-paper-dim">{f.quote}</figcaption>
-        <blockquote data-testid="lore-quote" className="font-kai mt-2 border-l-2 border-cinnabar pl-4 text-xl leading-9 text-paper">
+        <blockquote data-testid="lore-quote" className="font-kai mt-2 border-l-2 border-cinnabar pl-4 text-xl leading-9 text-balance text-paper">
           {entry.quote}
         </blockquote>
       </figure>

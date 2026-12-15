@@ -31,13 +31,13 @@ export default function InfoPage({
   return (
     <article>
       <header className="reveal pt-6">
-        <h1 className="font-kai text-4xl tracking-[0.15em] text-paper">{title}</h1>
-        <p className="mt-4 leading-8 text-paper-dim">{lead}</p>
+        <h1 className="font-kai text-4xl tracking-[0.15em] text-balance text-paper">{title}</h1>
+        <p className="mt-4 leading-8 text-pretty text-paper-dim">{lead}</p>
       </header>
 
       {showToc && (
         <nav aria-label={tocLabel} className="mt-6">
-          <ol className="flex flex-wrap gap-x-5 text-[0.95rem]">
+          <ol className="grid grid-cols-2 gap-x-5 text-[0.95rem] sm:grid-cols-3">
             {sections.map((s) => (
               <li key={s.id}>
                 <a href={`#${s.id}`} className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline">
@@ -56,10 +56,10 @@ export default function InfoPage({
           const headingId = `${s.id ?? `s${i + 1}`}-title`;
           return (
             <section key={s.id ?? i} id={s.id} aria-labelledby={headingId} className="scroll-mt-6">
-              <h2 id={headingId} className="font-kai text-xl tracking-[0.12em] text-gold">
+              <h2 id={headingId} className="font-kai text-xl tracking-[0.12em] text-balance text-gold">
                 {s.heading}
               </h2>
-              <div className="mt-3 space-y-3 leading-8 text-paper-dim">
+              <div className="mt-3 space-y-3 leading-8 text-pretty text-paper">
                 {s.paragraphs.map((p, j) => (
                   <p key={j}>{p}</p>
                 ))}

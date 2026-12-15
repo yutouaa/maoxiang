@@ -11,12 +11,19 @@ export class ApiError extends Error {
 }
 
 export const NETWORK_ERROR_MESSAGE = "网络不通，请检查网络后再试。";
+export const TIMEOUT_ERROR_MESSAGE = "请求超时了，请检查网络后再试。";
 export const UNKNOWN_ERROR_MESSAGE = "出了点问题，请稍后再试。";
+
+/** 响应体不是我们的错误 JSON（比如前面的代理直接回了 HTML）时，按状态码给一句能看懂的话 */
+const STATUS_FALLBACK_MESSAGES: Record<number, string> = {
+  413: "内容太大了，请压缩后再试。",
+  429: "请求有点频繁，请稍后再试。",
+};
 
 /** 从响应里取 { error: { code, message } }；取不到就用状态码兜底 */
 export async function readApiError(res: Response): Promise<ApiError> {
   let code = `http_${res.status}`;
-  let message = res.status >= 500 ? "服务暂时不可用，请稍后再试。" : UNKNOWN_ERROR_MESSAGE;
+  let message = STATUS_FALLBACK_MESSAGES[res.status] ?? (res.status >= 500 ? "服务暂时不可用，请稍后再试。" : UNKNOWN_ERROR_MESSAGE);
   try {
     const body = (await res.json()) as { error?: { code?: unknown; message?: unknown } };
     if (typeof body.error?.code === "string") code = body.error.code;

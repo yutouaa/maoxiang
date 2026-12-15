@@ -3,7 +3,6 @@ import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 import InputForm from "@/components/input/InputForm";
 import { loadCopy } from "@/components/copy/load";
-import Divider from "@/components/ui/Divider";
 
 type Props = { params: Promise<{ species: string }> };
 
@@ -24,7 +23,7 @@ export default async function InputPage({ params }: Props) {
     <>
       <header className="reveal pt-6">
         <h1 className="font-kai text-4xl tracking-[0.15em] text-paper">{input.title}</h1>
-        <p className="mt-4 leading-8 text-paper-dim">{input.intro}</p>
+        <p className="mt-4 text-pretty leading-8 text-paper-dim">{input.intro}</p>
       </header>
 
       {/* 三步说明收成一行：手机上只留序号与标题，宽一点的屏再带上一句话；表单不被它推到屏幕下面 */}
@@ -40,9 +39,9 @@ export default async function InputPage({ params }: Props) {
         ))}
       </ol>
 
-      <Divider glyph="◆" className="my-7" />
-
-      <InputForm species={species} copy={input} />
+      <div className="mt-10">
+        <InputForm species={species} copy={input} />
+      </div>
     </>
   );
 }

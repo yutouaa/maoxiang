@@ -60,5 +60,10 @@ export function reduceStream(state: StreamState, action: StreamAction): StreamSt
   }
 }
 
+/** useReducer 的惰性初始化：记录里已有解读就直接是最终版（等同于一次 restore），没有就是 idle。省掉挂载后再 dispatch 一次 */
+export function initStream(reading: ReadingJSON | null): StreamState {
+  return reading ? reduceStream(INITIAL_STREAM, { type: "restore", reading }) : INITIAL_STREAM;
+}
+
 /** 流式展示的节顺序与契约一致 */
 export const SECTION_ORDER: readonly SectionKey[] = ["overview", "face", "year", "month"];

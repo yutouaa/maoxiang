@@ -199,6 +199,17 @@ describe("面相芯片", () => {
     for (const f of catFixtures.exact.features.features) expect(text(out)).toContain(`${f.feature}：${f.value}`);
     expect(out).toContain("<button");
     expect(out).toContain("补选一项");
+    // 展开收起按钮：有 aria-expanded，没有「弹出层」语义（展开的是行内表单，不是对话框）；名字与来源说明分开挂
+    expect(out).toContain('aria-expanded="false"');
+    expect(out).not.toContain("aria-haspopup");
+    expect(out).toContain("aria-describedby");
+  });
+
+  it("识别状态挂在一直存在的 role=status 里：识别中有进度文字，识别完有状态文字，读屏才会播报", () => {
+    const busyOut = html(<FeaturePanel {...baseProps} features={null} recognizing />);
+    expect(busyOut).toMatch(/<div role="status"><span[^>]*>.*正在识别照片…/);
+    const doneOut = html(<FeaturePanel {...baseProps} features={catFixtures.exact.features} recognizing={false} />);
+    expect(doneOut).toMatch(/<div role="status"><p[^>]*data-testid="feature-status"/);
   });
 
   it("识别中：只显示进度，不显示旧芯片", () => {
@@ -245,7 +256,7 @@ describe("面相芯片", () => {
   it("没有词表时芯片只展示、不可点，也没有「补选」", () => {
     const out = html(<FeaturePanel {...baseProps} vocab={null} features={catFixtures.exact.features} recognizing={false} />);
     expect(out).not.toContain("补选一项");
-    expect(out).not.toMatch(/<button[^>]*aria-haspopup/);
+    expect(out).not.toMatch(/<button[^>]*aria-expanded/);
   });
 
   it("命中条文数", () => {

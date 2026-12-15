@@ -1,17 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
-import { deleteReading, getRecord, putFeatures, uploadPhoto } from "../api/client";
+import { getRecord, putFeatures, uploadPhoto } from "../api/client";
 import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
-import { forgetReading, getDeleteToken } from "../api/local";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import type { PreparedPhoto } from "../photo/prepare";
-import { dropPhoto, peekPhoto, stashPhoto } from "../photo/store";
+import { peekPhoto, stashPhoto } from "../photo/store";
 import { Button, LinkButton } from "../ui/Button";
 import Card from "../ui/Card";
 import InkLoader from "../ui/InkLoader";
@@ -19,148 +16,52 @@ import Notice from "../ui/Notice";
 import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
+import { errorMessage } from "./format";
 import ReadingView from "./ReadingView";
+import ResultActions from "./ResultActions";
 import ResultAside from "./ResultAside";
 import ResultSkeleton from "./ResultSkeleton";
 import { ShareCardPanel } from "../share";
 import ShareSlot from "./ShareSlot";
-import { INITIAL_STREAM, reduceStream } from "./state";
+import { initStream, reduceStream, type StreamState } from "./state";
 import type { FeatureVocab } from "./vocab";
 
 type Load = { kind: "loading" } | { kind: "ready"; record: ReadingRecord } | { kind: "missing" } | { kind: "failed"; message: string };
+type ResultCopy = SpeciesCopy["result"];
 
-/** 结果页各块依次浮现：每块间隔 70 ms */
-const stagger = (i: number): CSSProperties => ({ "--i": i }) as CSSProperties;
-
-const errorMessage = (err: unknown) => (err instanceof ApiError ? err.message : "请稍后再试。");
+/** 结果页各块依次浮现：每块间隔 70 ms。样式对象放在模块里，重渲染时不再新建 */
+const STAGGER = Array.from({ length: 5 }, (_, i) => ({ "--i": i }) as CSSProperties);
 
 /**
- * 结果页的编排：取记录 → 盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
- * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
+ * 解读流式输出时，每收到一段文字 ResultBody 就重渲染一次。下面这些块与文字无关，属性不变，用 memo 跳过：
+ * 盘面、流年流月、底部操作在各自文件里已经是 memo；面相面板不是本文件的，在这里包一层。
  */
-export default function ResultView({
-  species,
-  id,
-  copy,
-  vocab,
-}: {
-  species: string;
-  id: string;
-  copy: SpeciesCopy;
-  vocab: FeatureVocab | null;
-}) {
-  const router = useRouter();
+const MemoFeaturePanel = memo(FeaturePanel);
+
+/**
+ * 结果页的编排，分两层：这一层只管取记录（取回中、找不到、取失败、就绪）；
+ * 就绪后交给 ResultBody，它的状态（识别、特征、解读流）都以记录为初值，不用挂载后再补一次 dispatch。
+ */
+export default function ResultView({ species, id, copy, vocab }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
   const t = copy.result;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
-  const [features, setFeatures] = useState<FeaturesJSON | null>(null);
-  const [lore, setLore] = useState<LoreResult | null>(null);
-  const [recognizing, setRecognizing] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [stream, dispatch] = useReducer(reduceStream, INITIAL_STREAM);
-  const abortRef = useRef<AbortController | null>(null);
-  const uploadedRef = useRef(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
 
-  // ---- 识别：输入页暂存了照片、记录里还没有识别结果时，自动上传一次 ----
-  const recognize = useCallback(
-    async (photo: PreparedPhoto) => {
-      setRecognizing(true);
-      setUploadError(null);
-      stashPhoto(id, photo); // 留着给分享卡在浏览器里合成；不上传以外的任何去处
-      try {
-        setFeatures(await uploadPhoto(species, id, photo.blob));
-      } catch (err) {
-        setUploadError(errorMessage(err));
-      } finally {
-        setRecognizing(false);
-      }
-    },
-    [species, id],
-  );
-
-  // ---- 取记录 ----
   const fetchRecord = useCallback(async () => {
     setLoad({ kind: "loading" });
     try {
-      const record = await getRecord(species, id);
-      setFeatures(record.features);
-      setLore(record.lore);
-      if (record.reading) dispatch({ type: "restore", reading: record.reading });
-      setLoad({ kind: "ready", record });
-      // 输入页暂存了照片、记录里还没有识别结果：自动上传识别一次
-      const photo = peekPhoto(id);
-      if (photo && !record.features && !uploadedRef.current) {
-        uploadedRef.current = true;
-        void recognize(photo);
-      }
+      setLoad({ kind: "ready", record: await getRecord(species, id) });
     } catch (err) {
       if (err instanceof ApiError && (err.code === "not_found" || err.status === 404)) setLoad({ kind: "missing" });
       else setLoad({ kind: "failed", message: errorMessage(err) });
     }
-  }, [species, id, recognize]);
+  }, [species, id]);
 
   useEffect(() => {
     // 首次渲染后取记录；fetchRecord 内部的 setState 发生在异步之后
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 加载态是这次取数的一部分
     void fetchRecord();
-    return () => abortRef.current?.abort();
   }, [fetchRecord]);
 
-  // ---- 手改特征 ----
-  async function saveFeatures(selections: Selection[]): Promise<string | null> {
-    try {
-      const res = await putFeatures(species, id, selections);
-      setFeatures(res.features);
-      setLore(res.lore);
-      return null;
-    } catch (err) {
-      return errorMessage(err);
-    }
-  }
-
-  // ---- 生成解读 ----
-  async function generate() {
-    abortRef.current?.abort();
-    const ctl = new AbortController();
-    abortRef.current = ctl;
-    dispatch({ type: "start" });
-    // 点完按钮，把解读那一块带到眼前：手机上按钮在屏幕下半，文字出来的地方不该在视野外
-    requestAnimationFrame(() => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById("reading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    });
-    try {
-      for await (const event of streamReading(species, id, ctl.signal)) dispatch(event);
-    } catch (err) {
-      if (ctl.signal.aborted) return;
-      dispatch({ type: "fail", code: err instanceof ApiError ? err.code : "internal", message: errorMessage(err) });
-    }
-  }
-
-  // ---- 删除 ----
-  async function remove() {
-    const token = getDeleteToken(id);
-    if (!token) {
-      setDeleteMsg(t.actions.noToken);
-      setConfirmDelete(false);
-      return;
-    }
-    setDeleting(true);
-    setDeleteMsg(null);
-    try {
-      await deleteReading(species, id, token);
-      forgetReading(id);
-      dropPhoto(id);
-      router.push("/");
-    } catch (err) {
-      setDeleting(false);
-      setDeleteMsg(fill(t.actions.deleteFailed, { message: errorMessage(err) }));
-    }
-  }
-
-  // ---- 渲染 ----
   if (load.kind === "loading") return <ResultSkeleton label={t.loading} />;
   if (load.kind === "missing") {
     return (
@@ -184,34 +85,113 @@ export default function ResultView({
       </div>
     );
   }
+  return <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} />;
+}
 
-  const { record } = load;
+/**
+ * 记录到手之后：盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
+ * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
+ */
+function ResultBody({ species, id, record, copy, vocab }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
+  const t = copy.result;
+  const [features, setFeatures] = useState<FeaturesJSON | null>(record.features);
+  const [lore, setLore] = useState<LoreResult | null>(record.lore);
+  // 输入页暂存了照片、记录里还没有识别结果：挂载后自动上传识别一次。「识别中」第一帧就点亮，生成按钮不会先亮后灭
+  const [recognizing, setRecognizing] = useState(() => !record.features && peekPhoto(id) !== undefined);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [stream, dispatch] = useReducer(reduceStream, record.reading, initStream);
+  const abortRef = useRef<AbortController | null>(null);
+  const uploadedRef = useRef(false);
+
+  // ---- 识别 ----
+  const recognize = useCallback(
+    async (photo: PreparedPhoto) => {
+      setRecognizing(true);
+      setUploadError(null);
+      stashPhoto(id, photo); // 留着给分享卡在浏览器里合成；不上传以外的任何去处
+      try {
+        setFeatures(await uploadPhoto(species, id, photo.blob));
+      } catch (err) {
+        setUploadError(errorMessage(err));
+      } finally {
+        setRecognizing(false);
+      }
+    },
+    [species, id],
+  );
+
+  useEffect(() => {
+    const photo = peekPhoto(id);
+    if (photo && !record.features && !uploadedRef.current) {
+      uploadedRef.current = true;
+      void recognize(photo);
+    }
+    return () => abortRef.current?.abort();
+  }, [id, record.features, recognize]);
+
+  // ---- 手改特征（稳定的引用，面相面板才能被 memo 跳过） ----
+  const saveFeatures = useCallback(
+    async (selections: Selection[]): Promise<string | null> => {
+      try {
+        const res = await putFeatures(species, id, selections);
+        setFeatures(res.features);
+        setLore(res.lore);
+        return null;
+      } catch (err) {
+        return errorMessage(err);
+      }
+    },
+    [species, id],
+  );
+  const uploadPicked = useCallback((photo: PreparedPhoto) => void recognize(photo), [recognize]);
+
+  // ---- 生成解读 ----
+  async function generate() {
+    abortRef.current?.abort();
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    dispatch({ type: "start" });
+    // 点完按钮，按钮就从页面上消失了：焦点交给「解读」标题（读屏念出它，键盘用户接着往下 Tab 就是解读内容），
+    // 再把这一块带到眼前——手机上按钮在屏幕下半，文字出来的地方不该在视野外
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("reading-title");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("reading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+    try {
+      for await (const event of streamReading(species, id, ctl.signal)) dispatch(event);
+    } catch (err) {
+      if (ctl.signal.aborted) return;
+      dispatch({ type: "fail", code: err instanceof ApiError ? err.code : "internal", message: errorMessage(err) });
+    }
+  }
+
   const streaming = stream.phase === "streaming";
-  const hasReading = stream.reading !== null;
-  const showReading = streaming || hasReading || stream.phase === "error";
-  const blockGenerate = recognizing || streaming;
-  const loreCount = lore ? lore.hits.length : null;
 
   return (
     // 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
     // wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度
     <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
-      <header className="reveal lg:col-span-2">
-        <h1 className="font-kai text-4xl tracking-[0.1em] text-paper">{fill(t.title, { name: record.input.name })}</h1>
+      <header className="reveal min-w-0 lg:col-span-2">
+        <h1 className="font-kai text-4xl tracking-[0.1em] break-words text-paper">{fill(t.title, { name: record.input.name })}</h1>
       </header>
 
       <ResultAside labelledBy="chart-title flow-title">
-        <div className="reveal" style={stagger(1)}>
+        <div className="reveal" style={STAGGER[1]}>
           <ChartPanel chart={record.chart} copy={t.chart} />
         </div>
-        <div className="reveal" style={stagger(2)}>
+        <div className="reveal" style={STAGGER[2]}>
           <FlowCards chart={record.chart} copy={t.flow} />
         </div>
       </ResultAside>
 
       <div className="min-w-0 space-y-6">
-        <div className="reveal" style={stagger(3)}>
-          <FeaturePanel
+        <div className="reveal" style={STAGGER[3]}>
+          <MemoFeaturePanel
             copy={t.features}
             photoCopy={copy.input.photo}
             photoErrors={copy.input.photoErrors}
@@ -219,39 +199,20 @@ export default function ResultView({
             recognizing={recognizing}
             uploadError={uploadError}
             vocab={vocab}
-            loreCount={loreCount}
+            loreCount={lore ? lore.hits.length : null}
             busy={streaming}
-            onUpload={(p) => void recognize(p)}
+            onUpload={uploadPicked}
             onSave={saveFeatures}
           />
         </div>
 
-        <Card id="reading" title={t.reading.title} className="reveal" style={stagger(4)}>
-          {!hasReading && !streaming && (
-            <>
-              <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
-              <Button className="mt-5 w-full" loading={streaming} disabled={blockGenerate} onClick={() => void generate()}>
-                {t.reading.generate}
-              </Button>
-              {recognizing && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
-            </>
-          )}
-          {streaming && <InkLoader label={t.reading.generating} className="mb-5" />}
-          <p role="status" className="sr-only">
-            {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
-          </p>
-
-          {showReading && <ReadingView state={stream} copy={t.reading} entryHref={(id) => `/${species}/lore/${id}`} />}
-
-          {stream.phase === "error" && stream.error && (
-            <div className="mt-5">
-              <Notice tone="error">{fill(t.reading.failed, { message: stream.error.message })}</Notice>
-              <Button variant="secondary" className="mt-4" onClick={() => void generate()}>
-                {t.retry}
-              </Button>
-            </div>
-          )}
-        </Card>
+        <ReadingCard
+          species={species}
+          stream={stream}
+          copy={t}
+          generateDisabled={recognizing}
+          onGenerate={() => void generate()}
+        />
 
         <ShareSlot title={t.actions.share}>
           {stream.phase === "done" && stream.reading ? (
@@ -261,32 +222,65 @@ export default function ResultView({
         </ShareSlot>
       </div>
 
-      <footer className="flex flex-col gap-3 border-t border-(--color-line) pt-6 lg:col-span-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href={`/${species}`} className="btn btn-secondary">
-            {t.actions.again}
-          </Link>
-          {!confirmDelete && (
-            <Button variant="ghost" onClick={() => setConfirmDelete(true)}>
-              {t.actions.delete}
-            </Button>
-          )}
-        </div>
-        {confirmDelete && (
-          <div role="alertdialog" aria-label={t.actions.delete} className="rounded-sm border border-cinnabar-text bg-ink-3 p-4">
-            <p className="leading-7">{t.actions.deleteConfirm}</p>
-            <div className="mt-3 flex gap-3">
-              <Button loading={deleting} onClick={() => void remove()} className="px-6!">
-                {deleting ? t.actions.deleting : t.actions.deleteYes}
-              </Button>
-              <Button variant="ghost" onClick={() => setConfirmDelete(false)} disabled={deleting}>
-                {t.actions.deleteNo}
-              </Button>
-            </div>
-          </div>
-        )}
-        {deleteMsg && <Notice tone="error">{deleteMsg}</Notice>}
-      </footer>
+      <ResultActions species={species} id={id} copy={t.actions} className="lg:col-span-2" />
     </div>
+  );
+}
+
+/**
+ * 「解读」卡：生成按钮 → 推演中 → 逐段出现的文字 → 完成版；失败带重试。
+ * 播报：卡里常驻一个 role=status（空着挂上，之后文字才会被播报），只在「开始写」与「写完」两处变化，不随每段文字刷屏；
+ * 视觉上的「推演中…」墨滴对读屏隐藏，免得与它重复播报。错误用 Notice 自带的 role=alert。
+ */
+function ReadingCard({
+  species,
+  stream,
+  copy: t,
+  generateDisabled,
+  onGenerate,
+}: {
+  species: string;
+  stream: StreamState;
+  copy: ResultCopy;
+  generateDisabled: boolean;
+  onGenerate: () => void;
+}) {
+  const streaming = stream.phase === "streaming";
+  const hasReading = stream.reading !== null;
+  const showReading = streaming || hasReading || stream.phase === "error";
+  // 稳定引用：ReadingView 的流式重渲染不会因为每次新建的箭头函数而多重画一遍引文
+  const entryHref = useCallback((entryId: string) => `/${species}/lore/${entryId}`, [species]);
+
+  return (
+    <Card id="reading" title={t.reading.title} className="reveal" style={STAGGER[4]}>
+      {!hasReading && !streaming && (
+        <>
+          <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
+          <Button className="mt-5 w-full" disabled={generateDisabled} onClick={onGenerate}>
+            {t.reading.generate}
+          </Button>
+          {generateDisabled && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
+        </>
+      )}
+      {streaming && (
+        <div aria-hidden="true">
+          <InkLoader label={t.reading.generating} className="mb-5" />
+        </div>
+      )}
+      <p role="status" className="sr-only">
+        {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
+      </p>
+
+      {showReading && <ReadingView state={stream} copy={t.reading} entryHref={entryHref} />}
+
+      {stream.phase === "error" && stream.error && (
+        <div className="mt-5">
+          <Notice tone="error">{fill(t.reading.failed, { message: stream.error.message })}</Notice>
+          <Button variant="secondary" className="mt-4" onClick={onGenerate}>
+            {t.retry}
+          </Button>
+        </div>
+      )}
+    </Card>
   );
 }

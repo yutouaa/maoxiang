@@ -8,8 +8,10 @@ import { handle } from "@/lib/platform/route";
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
   return handle(async (rt) => {
     const { species, id } = await params;
+    // 客户端断开（或已经断开）就中止：上游模型调用随之取消，不再为没人看的解读花钱
     const abort = new AbortController();
-    req.signal.addEventListener("abort", () => abort.abort(), { once: true });
+    if (req.signal.aborted) abort.abort();
+    else req.signal.addEventListener("abort", () => abort.abort(), { once: true });
     const opened = await rt.orchestrator.openReading(species, id, { client: clientKey(req), signal: abort.signal });
     return ndjsonResponse(opened, abort);
   });

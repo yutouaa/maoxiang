@@ -23,6 +23,11 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 结果页的分享预览（og:title、og:image）要写在 <head> 里，爬虫才读得到。
+  // Next 默认只对名单里的爬虫（Google、Bing、Twitter、Slack 等）阻塞出 head，其余 UA（微信、QQ、飞书、钉钉、微博……）
+  // 会被流式推迟到 <body>。这里元数据只读本地文案，几乎没有等待，所以对所有请求都阻塞出完整的 head。
+  // 前提：任何页面的 generateMetadata 都不做 I/O（读库、取远程）；哪天要做，就把这里改成只匹配分享爬虫的 UA。
+  htmlLimitedBots: /.*/,
   // 含原生依赖或 wasm 的包不进打包，运行时直接 require
   serverExternalPackages: ["sharp", "@resvg/resvg-js"],
   async headers() {
@@ -33,7 +38,15 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "same-origin" },
+          // 站内没有用到这些能力，显式关掉（相机不在其列：照片选择用的是系统相机，不走网页权限）
+          { key: "Permissions-Policy", value: "geolocation=(), microphone=(), payment=(), usb=()" },
         ],
+      },
+      {
+        // 自托管的标题字体（约 1 MB）文件名不带哈希，Next 默认 max-age=0，每次访问都要回源核对。
+        // 一天内直接用缓存，之后先用旧的、后台更新：字体重新子集化后，最多晚一天生效。
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
     ];
   },
