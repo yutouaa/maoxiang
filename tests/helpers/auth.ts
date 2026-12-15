@@ -12,7 +12,7 @@ export const PHONE_E164 = "+8613800138000";
 
 const url = (p: string) => `http://localhost${p}`;
 const json = (method: string, p: string, body: unknown, headers: Record<string, string> = {}) =>
-  new Request(url(p), { method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  new Request(url(p), { method, headers: { "content-type": "application/json", host: "localhost", ...headers }, body: JSON.stringify(body) });
 
 export interface AuthHarness extends Harness {
   outbox: SmsMessage[];

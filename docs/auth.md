@@ -34,7 +34,7 @@
 
 ## 安全约定
 
-- 写操作（发码、校验、退出）要求 `Content-Type: application/json`、请求体不超过 2 KB，并检查来源：`Origin` 必须是站点自己（`SITE_URL` 或本次请求的地址），没有 `Origin` 时 `Sec-Fetch-Site: cross-site` 也拒绝（`lib/platform/auth-http.ts`）。
+- 写操作（发码、校验、退出）要求 `Content-Type: application/json`、请求体不超过 2 KB，并检查来源：`Origin` 的主机必须是站点自己（`SITE_URL`，或请求头里的 `Host` / `X-Forwarded-Host`；不拿 Next 拼出的请求地址比，`next start -H 127.0.0.1` 时它是 localhost），没有 `Origin` 时 `Sec-Fetch-Site: cross-site` 也拒绝（`lib/platform/auth-http.ts`）。
 - Better Auth 自带的限流关掉了：限流用我们自己的同一套可信代理地址（`TRUSTED_PROXY_HOPS`）与同一个库，不另开一套。**发验证码的防刷见「短信防刷」（下一个 PR）；在它合入之前，不要接真实短信通道。**
 - `AUTH_SECRET` 显式配置时优先；换了密钥，旧 cookie 全部失效。
 

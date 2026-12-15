@@ -41,19 +41,32 @@ export function requireString(body: Record<string, unknown>, key: string, maxLen
  * 带 cookie 的写操作只认同源：浏览器对跨站的 POST 一定会带上 Origin，对不上就拒绝。
  * 没有 Origin 的（curl、服务端调用）再看 Sec-Fetch-Site：写着 cross-site 也拒绝；两个头都没有说明不是浏览器发的，
  * 而 CSRF 只发生在浏览器里（要靠浏览器自动带上 cookie），放行。
- * 同源的判断：与站点地址（SITE_URL）一致，或与本次请求自己的 Origin（取请求地址）一致。
+ * 同源的判断：Origin 的主机（含端口）与站点地址（SITE_URL）一致，或与请求头里的 Host、X-Forwarded-Host 一致。
+ * 不拿请求地址（req.url）比：Next 在服务端拼出来的主机名不一定是浏览器访问的那个（`next start -H 127.0.0.1` 时是 localhost），
+ * 拿它比会把正常的同源请求拒掉。浏览器自己写 Origin 与 Host，别的网站改不了；X-Forwarded-Host 是自定义头，
+ * 跨站的页面带它会先触发预检，而这里不回应跨域预检，所以伪造不了。
  */
 export function assertSameOrigin(req: Request, siteUrl: string | null): void {
   const origin = req.headers.get("origin");
   if (origin !== null) {
+    const hostOf = (value: string): string | null => {
+      try {
+        return new URL(value).host.toLowerCase();
+      } catch {
+        return null; // Origin: null（沙箱 iframe 等）或写坏了
+      }
+    };
+    const from = hostOf(origin);
     const allowed = new Set<string>();
-    if (siteUrl) allowed.add(siteUrl);
-    try {
-      allowed.add(new URL(req.url).origin);
-    } catch {
-      // 请求地址解析不了就只认 SITE_URL
+    if (siteUrl) {
+      const site = hostOf(siteUrl);
+      if (site) allowed.add(site);
     }
-    if (!allowed.has(origin)) throw new AuthError("forbidden");
+    const host = req.headers.get("host")?.trim().toLowerCase();
+    if (host) allowed.add(host);
+    const forwarded = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase();
+    if (forwarded) allowed.add(forwarded);
+    if (from === null || !allowed.has(from)) throw new AuthError("forbidden");
     return;
   }
   if (req.headers.get("sec-fetch-site") === "cross-site") throw new AuthError("forbidden");

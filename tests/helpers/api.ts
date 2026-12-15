@@ -64,7 +64,8 @@ export const api = {
     createRoute.POST(
       new Request(url(`/api/${species}/readings`), {
         method: "POST",
-        headers: { "content-type": "application/json", ...headers },
+        // 真实请求一定带 Host；同源检查拿它与 Origin 比
+        headers: { "content-type": "application/json", host: "localhost", ...headers },
         body: typeof body === "string" ? body : JSON.stringify(body),
       }),
       ctx({ species }),
