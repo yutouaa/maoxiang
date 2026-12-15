@@ -154,6 +154,21 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 宽屏（`lg` 起）左栏（盘面、流年流月）吸顶，读右边解读时盘面一直在眼前：`.result-aside`（`app/globals.css`，`position: sticky`，`top` 是页头加留白）。左栏有 1000 多 px，比多数笔记本的视口还高，只写 sticky 会让下半截够不着，所以高度封顶在「视口减页头与留白」，超出的部分栏内滚动；视口够高时是一整块，没有滚动条。窄屏单列，不吸顶也不封顶。
 
+## skill 审查后的约定（12-15）
+
+用 `docs/skills.md` 里的 skill 把前端从头审了一遍，留下这些约定，新代码照着写：
+
+- **芯片两档外形**：`Chip` 的 `variant` 是 `pill`（药丸：陈列的值，传 `onClick` 时是可点的按钮）或 `tag`（小方标：依据标签、来源徽标这类只读提示）。尺寸由变体一次写定，**不要用 `className` 去覆盖内边距**：同一属性的两个工具类谁赢取决于样式表里的顺序。
+- **展开与焦点**：可点芯片用 `aria-expanded` + `aria-controls`（不写 `aria-haspopup="dialog"`）；Esc 取消，取消、保存成功、收起之后焦点回到触发它的芯片；保存失败焦点落到 `role=alert` 的错误提示。
+- **播报要克制**：流式文字不进 live region，常驻一个 `role=status`，只在「开始写」与「写完」两处变化；视觉上的「推演中」墨滴对读屏隐藏，免得重复。识别状态（`feature-status`）外面也有一个常驻的 `role=status`。
+- **按钮加载态用 `aria-disabled`**，不用 `disabled`：焦点不会因为按钮变灰而丢失（Playwright 仍把它当作不可用，`toBeEnabled` 能等）。
+- **表单**：校验失败后焦点进错误摘要，摘要里的链接把焦点送进对应字段；同步 `useRef` 锁防重复提交；照片处理中提交按钮转圈而不是悄悄丢掉照片；生日下拉带 `autoComplete="off"`，免得浏览器填用户自己的生日。「拍照」按钮只在粗指针设备（`any-pointer: coarse`）上显示，电脑上它只会弹一个同样的文件框。照片前处理（`prepare`、`exif`）是动态 `import()`，悬停、聚焦、点击时预取。
+- **结果页的拆分**：`ResultView` 只管取记录，`ResultBody` 持有识别、特征、解读流的状态；解读卡 `ReadingCard`、底部操作 `ResultActions` 各自 `memo`，流式生成期间盘面、流年流月、底部操作都不重渲染（用 DevTools hook 数过）。`FeaturePanel` 拆成 `FeatureChips`、`FeatureEditor`、`FeatureAdd`，四个本地状态合成一个 reducer。往结果页加东西，先想它会不会被每个 token 的更新拖着重画。
+- **物种页之间的转场**：`app/[species]/template.tsx` 让物种内部的切换只有 `main` 淡入淡出，页头固定不动（`app/template.tsx` 管首页与物种页之间）。
+- **首页跑马灯能暂停**：滚动内容仍是 `aria-hidden`，上面盖一个透明复选框（点击、轻点、聚焦后按空格切换），悬停只在有悬停能力的设备上暂停；减少动效时静止。
+- **古籍总表不用 `content-visibility: auto`**：整页约 505 个节点，实测页内强制重排从约 1.1 ms 到约 0.1 ms，没有可感知的收益，却带来 paint containment 裁掉焦点环、滚动抖动的风险。总表顶部是「按书与门类跳转」目录，条目页顶部是真面包屑（`nav` + `ol`），两处的锚点由 `components/lore/load.ts` 的 `bookAnchor`、`menAnchor` 共用。
+- **占位文字不降不透明度**：`.field-input::placeholder` 用 `paper-dim` 原色，降到 0.7 只剩 3.7 到 3.9:1，不过 WCAG 1.4.3。
+
 ## 测试
 
 ```

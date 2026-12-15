@@ -6,7 +6,8 @@ export interface ChoiceOption<T extends string> {
 }
 
 /**
- * 单选组：原生 radio（键盘方向键、读屏都是现成的），外观是并排的「印格」。
+ * 单选组：原生 radio（Tab 进组、方向键切换、读屏报「第几个，共几个」都是浏览器现成的），外观是并排的「印格」。
+ * fieldset 补 role="radiogroup"（HTML 允许），legend 就是组名；不手写 aria-checked，原生 checked 已经是唯一来源。
  * 选中项用朱砂边与底色，不只靠颜色：选中项另有加粗的 ✓ 前缀。
  */
 export default function ChoiceGroup<T extends string>({
@@ -36,7 +37,7 @@ export default function ChoiceGroup<T extends string>({
           ? "grid-cols-1 min-[30rem]:grid-cols-3"
           : "grid-cols-3";
   return (
-    <fieldset aria-describedby={describedBy} className="min-w-0 border-0 p-0">
+    <fieldset role="radiogroup" aria-describedby={describedBy} className="min-w-0 border-0 p-0">
       <legend className="field-label">{legend}</legend>
       <div className={cx("grid gap-2", columns ? grid : "grid-flow-col auto-cols-fr")}>
         {options.map((o) => {

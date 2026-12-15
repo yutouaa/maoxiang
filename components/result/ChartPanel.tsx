@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import type { ChartJSON, Pillar } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -24,8 +24,14 @@ function sourceLabel(p: Pillar, copy: ChartCopy): string | null {
   return p.source === "birth" ? null : copy.source[p.source];
 }
 
-/** 盘面：三柱表、日主一句、五行分布、模式与交节说明。无时柱的列固定显示「无」 */
-export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: ChartCopy }) {
+/** 条长占最大值的百分比，保留一位小数（样式里不需要更细） */
+const barWidth = (value: number, max: number) => `${Math.round((value / max) * 1000) / 10}%`;
+
+/**
+ * 盘面：三柱表、日主一句、五行分布、模式与交节说明。无时柱的列固定显示「无」。
+ * memo：解读流式输出时结果页每收到一段文字都会重渲染，盘面的属性（记录里的 chart 与文案）不变，直接跳过。
+ */
+export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: ChartCopy }) {
   const { pillars } = chart;
   const allAdoption = COLUMNS.every((k) => pillars[k].source === "adoption");
   const anySource = !allAdoption && COLUMNS.some((k) => sourceLabel(pillars[k], copy));
@@ -43,7 +49,7 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
         <caption className="sr-only">{copy.title}</caption>
         <thead>
           <tr>
-            <td className="w-[3.2rem]" />
+            <td className="w-[2.75rem] xs:w-[3.2rem]" />
             {COLUMNS.map((k) => (
               <th key={k} scope="col" className="pb-2 text-xs font-normal tracking-[0.2em] text-paper-dim">
                 {copy.pillarNames[k]}
@@ -83,35 +89,35 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
               {copy.rows.element}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="py-1.5 text-sm">
+              <td key={k} className="py-1.5 text-[0.8125rem] xs:text-sm">
                 {pillars[k].stemElement}
                 <span className="text-paper-dim"> · </span>
                 {pillars[k].branchElement}
               </td>
             ))}
-            <td className="py-1.5 text-sm text-paper-dim">{copy.hourNone}</td>
+            <td className="py-1.5 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           <tr>
             <th scope="row" className="py-1.5 text-left text-xs font-normal text-paper-dim">
               {copy.rows.tenGod}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="py-1.5 text-sm">
+              <td key={k} className="py-1.5 text-[0.8125rem] xs:text-sm">
                 {pillars[k].tenGod ?? <span className="text-gold">{copy.dayIsSelf}</span>}
               </td>
             ))}
-            <td className="py-1.5 text-sm text-paper-dim">{copy.hourNone}</td>
+            <td className="py-1.5 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           <tr>
             <th scope="row" className="py-1.5 text-left text-xs font-normal text-paper-dim">
               {copy.rows.nayin}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="py-1.5 text-sm">
+              <td key={k} className="py-1.5 text-[0.8125rem] xs:text-sm">
                 {pillars[k].nayin}
               </td>
             ))}
-            <td className="py-1.5 text-sm text-paper-dim">{copy.hourNone}</td>
+            <td className="py-1.5 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           {anySource && (
             <tr>
@@ -122,7 +128,7 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
                 const label = sourceLabel(pillars[k], copy);
                 return (
                   <td key={k} className="pt-2">
-                    {label && <Chip tone="cinnabar" className="px-2 py-0 text-xs">{label}</Chip>}
+                    {label && <Chip tone="cinnabar" variant="tag">{label}</Chip>}
                   </td>
                 );
               })}
@@ -144,23 +150,29 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
       </p>
 
       <h3 className="mt-6 text-sm tracking-[0.2em] text-gold">{copy.elements.title}</h3>
-      <ul
+      {/*
+        五行条整体是一张图：读屏只念一遍「五行分布：木2，火0……」（role=img 让里面的行不再重复念，也不会因为
+        list-style: none 在 Safari 里丢掉列表角色）。名称与数字都写在行里，颜色只是装饰，色盲也读得出；
+        0 的行字调暗，条本身不画（轨道用金线色，比墨底看得清）。
+      */}
+      <div
+        role="img"
         className="mt-3 space-y-2"
         aria-label={fill(copy.elements.aria, { list: ELEMENTS.map((e) => `${copy.elements.names[e]}${chart.elements[e]}`).join("，") })}
       >
         {ELEMENTS.map((e, i) => (
-          <li key={e} className="flex items-center gap-3 text-sm">
+          <div key={e} className={`flex items-center gap-3 text-sm ${chart.elements[e] === 0 ? "text-paper-dim" : ""}`}>
             <span className="w-6 shrink-0 font-kai text-base">{copy.elements.names[e]}</span>
-            <span aria-hidden="true" className="h-2 flex-1 bg-ink-3">
+            <span className="h-2 flex-1 bg-(--color-line)">
               <span
                 className="bar-grow block h-full"
-                style={{ width: `${(chart.elements[e] / max) * 100}%`, background: ELEMENT_COLOR[e], "--i": i } as CSSProperties}
+                style={{ width: barWidth(chart.elements[e], max), background: ELEMENT_COLOR[e], "--i": i } as CSSProperties}
               />
             </span>
             <span className="w-8 shrink-0 text-right tabular-nums">{chart.elements[e]}</span>
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
 
       <div className="mt-6 space-y-1 text-sm leading-7 text-paper-dim">
         <p>{copy.mode[chart.mode]}</p>
@@ -180,4 +192,4 @@ export default function ChartPanel({ chart, copy }: { chart: ChartJSON; copy: Ch
       </div>
     </Card>
   );
-}
+});

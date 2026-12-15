@@ -1,4 +1,8 @@
 /** 展示用的小格式化函数（纯函数，可单测） */
+import { ApiError } from "../api/errors";
+
+/** 接口错误的中文提示；不是 ApiError（比如代码里抛的）就给一句兜底 */
+export const errorMessage = (err: unknown): string => (err instanceof ApiError ? err.message : "请稍后再试。");
 
 /** 「2024-02-04T16:27:00+08:00」→「2月4日 16:27」；格式不对原样返回 */
 export function formatTermTime(iso: string): string {

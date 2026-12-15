@@ -1,5 +1,5 @@
 import satori from 'satori'
-import { Resvg } from '@resvg/resvg-js'
+import { renderAsync } from '@resvg/resvg-js'
 import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, QR_SIZE, REGIONS } from './geometry'
 import { FONT_FAMILY_BODY, FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
 import { fitBlock, fitSingleLine } from './measure'
@@ -84,7 +84,8 @@ export async function renderCard(model: CardModel, variant: CardVariant = 'card'
   const svg = await satori(tree as never, { width, height, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
   const t2 = performance.now()
   // 文字在 SVG 里已是路径，不需要系统字体；关掉系统字体扫描，冷启动快很多
-  const png = new Resvg(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }).render().asPng()
+  // 异步出图：同步 render() 每张卡会堵住事件循环约 100 到 150 毫秒，流式解读的响应也跟着卡；输出的 PNG 字节不变
+  const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
   const t3 = performance.now()
 
   return {

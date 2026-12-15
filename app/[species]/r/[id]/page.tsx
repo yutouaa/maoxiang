@@ -35,5 +35,6 @@ export default async function ResultPage({ params }: Props) {
   if (!copy || !pack) notFound();
   // 特征词表给「识别芯片可改」用；T5 的 features.json 还没有时，芯片只展示、不可改
   const vocab = pack.parts.features ? parseVocab(pack.readJson("features.json")) : null;
-  return <ResultView species={species} id={id} copy={copy} vocab={vocab} />;
+  // key={id}：站内从一条结果跳到另一条时整棵客户端状态重来，不会拿着旧记录的状态去对新编号操作
+  return <ResultView key={id} species={species} id={id} copy={copy} vocab={vocab} />;
 }

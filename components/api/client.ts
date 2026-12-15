@@ -11,15 +11,38 @@ import type {
   PetInput,
   ReadingRecord,
 } from "@/lib/contracts";
-import { asApiError, readApiError } from "./errors";
+import { ApiError, TIMEOUT_ERROR_MESSAGE, asApiError, readApiError } from "./errors";
+
+/**
+ * 「很快就该回来」的请求（起盘、取记录、改特征、删除）等响应头的时间：超过就报超时，
+ * 不让弱网下卡住的连接把按钮一直锁在「处理中」。照片识别与解读流可能要很久，调用时传 null 不设限。
+ */
+const RESPONSE_HEADER_TIMEOUT_MS = 30_000;
+
+/** 把调用方的取消与超时合成一个信号。只在响应头到达前计时（stop 只停计时器），之后调用方取消仍然通到响应体。 */
+function withTimeout(caller: AbortSignal | null | undefined, ms: number) {
+  const ctl = new AbortController();
+  let timedOut = false;
+  if (caller?.aborted) ctl.abort();
+  else caller?.addEventListener("abort", () => ctl.abort(), { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctl.abort();
+  }, ms);
+  return { signal: ctl.signal, timedOut: () => timedOut, stop: () => clearTimeout(timer) };
+}
 
 /** 供 ./stream 复用；页面代码不直接用，请用下面具名的函数。 */
-export async function request(input: string, init?: RequestInit): Promise<Response> {
+export async function request(input: string, init?: RequestInit, timeoutMs: number | null = RESPONSE_HEADER_TIMEOUT_MS): Promise<Response> {
+  const guard = timeoutMs === null ? null : withTimeout(init?.signal, timeoutMs);
   let res: Response;
   try {
-    res = await fetch(input, init);
+    res = await fetch(input, guard ? { ...init, signal: guard.signal } : init);
   } catch (err) {
+    if (guard?.timedOut()) throw new ApiError("timeout", TIMEOUT_ERROR_MESSAGE, 0);
     throw asApiError(err);
+  } finally {
+    guard?.stop();
   }
   if (!res.ok) throw await readApiError(res);
   return res;
@@ -46,7 +69,8 @@ export async function getRecord(species: string, id: string, signal?: AbortSigna
 export async function uploadPhoto(species: string, id: string, photo: Blob, signal?: AbortSignal): Promise<FeaturesJSON> {
   const form = new FormData();
   form.append(PHOTO_FIELD, photo, "photo.jpg");
-  const res = await request(API_PATHS.photo(species, id), { method: "POST", body: form, signal });
+  // 识别要等模型，服务端自有超时与重试，这里不另设上限
+  const res = await request(API_PATHS.photo(species, id), { method: "POST", body: form, signal }, null);
   return (await res.json()) as FeaturesJSON;
 }
 

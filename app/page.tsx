@@ -8,6 +8,18 @@ import { SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site
 import { LinkButton } from "@/components/ui/Button";
 import PageShell from "@/components/ui/PageShell";
 
+/** 首屏介绍 */
+const INTRO = "为你的宠物排年、月、日三柱，观面相毛色，再引古籍为据写成解读。每一句都注明依据，仅供娱乐。";
+
+/** 中文没有词间空格：按标点断成子句，换行只发生在子句之间，不把「古籍」「面相」从中间劈开。文字本身一字不改 */
+function Clauses({ text }: { text: string }) {
+  return text.split(/(?<=[，。])/).map((c) => (
+    <span key={c} className="inline-block">
+      {c}
+    </span>
+  ));
+}
+
 const MARQUEE_MAX = 10;
 const MARQUEE_QUOTE_MAX_CHARS = 26;
 
@@ -34,51 +46,70 @@ export default function Home() {
   const quotes = pickQuotes(entries.map((e) => e.id));
   const only = entries.length === 1 ? entries[0] : null;
 
+  const slogan = SITE_SLOGAN.split(" · ");
+
   return (
     <PageShell>
       <HomeBackdrop />
 
-      <section className="pt-8 text-center">
-        <p className="hero-track text-xs tracking-[0.5em] text-gold">{SITE_SLOGAN}</p>
-        <h1 className="hero-title font-kai mt-7 text-7xl leading-tight tracking-[0.12em] sm:text-8xl">
+      <section className="pt-10 text-center">
+        <h1 className="hero-title font-kai text-7xl leading-tight tracking-[0.12em] sm:text-8xl">
           <span className="foil-text">{SITE_NAME}</span>
         </h1>
-        <p className="reveal mx-auto mt-7 max-w-md leading-9 text-paper-dim" style={{ "--i": 4 } as CSSProperties}>
-          为你的宠物排年、月、日三柱，观面相毛色，再引古籍为据写成解读。每一句都注明依据，仅供娱乐。
-        </p>
-        <div className="reveal mt-9 flex flex-col items-center gap-4" style={{ "--i": 6 } as CSSProperties}>
-          <LinkButton href={only ? `/${only.id}` : "#species"} sheen className="min-w-56">
-            {only ? only.copy.home.enter : SITE_PICK}
-          </LinkButton>
-          {only && <p className="max-w-sm text-sm leading-7 text-paper-dim">{only.copy.home.desc}</p>}
+        <div className="reveal" style={{ "--i": 4 } as CSSProperties}>
+          <p className="font-kai mt-5 flex flex-wrap justify-center gap-x-7 pl-[0.3em] text-lg tracking-[0.3em] text-gold">
+            {slogan.map((clause) => (
+              <span key={clause}>{clause}</span>
+            ))}
+          </p>
+          <p className="hero-lede mx-auto mt-6 max-w-md leading-8 text-paper-dim">
+            <Clauses text={INTRO} />
+          </p>
+          <div className="mt-8 flex justify-center">
+            <LinkButton href={only ? `/${only.id}` : "#species"} className="min-w-56">
+              {only ? only.copy.home.enter : SITE_PICK}
+            </LinkButton>
+          </div>
         </div>
       </section>
 
-      <section className="reveal mt-12" style={{ "--i": 8 } as CSSProperties} aria-label="古籍为据">
+      <div className="reveal mt-12" style={{ "--i": 7 } as CSSProperties}>
         <LoreMarquee quotes={quotes} />
-        {sources.length > 0 && (
-          <p className="mt-4 text-center text-sm tracking-[0.15em] text-paper-dim">
-            <span className="text-gold">古籍为据</span>
-            <span className="mx-3" aria-hidden="true">
-              ·
-            </span>
-            {sources.join("　")}
-          </p>
-        )}
-      </section>
+        {sources.length > 0 &&
+          (only ? (
+            <Link
+              href={`/${only.id}/lore`}
+              className="mx-auto mt-2 flex min-h-11 w-fit items-center gap-4 text-sm tracking-[0.15em] underline decoration-(--color-line-strong) underline-offset-[6px] transition-colors hover:decoration-gold"
+            >
+              <span className="text-gold">古籍为据</span>
+              <span className="text-paper-dim">{sources.join("　")}</span>
+              <span className="sr-only">，查看古籍条文</span>
+            </Link>
+          ) : (
+            <p className="mt-4 flex justify-center gap-4 text-sm tracking-[0.15em]">
+              <span className="text-gold">古籍为据</span>
+              <span className="text-paper-dim">{sources.join("　")}</span>
+            </p>
+          ))}
+      </div>
 
-      <section className="mt-14" aria-labelledby="how-title">
-        <h2 id="how-title" className="font-kai text-center text-sm tracking-[0.5em] text-gold">
+      <section className="mt-16" aria-labelledby="how-title">
+        <h2 id="how-title" className="font-kai text-center text-xl tracking-[0.3em] text-paper">
           三步成盘
         </h2>
-        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+        <ol className="mt-6 border-b border-(--color-line)">
           {SITE_STEPS.map((s) => (
-            <li key={s.n} className="scroll-reveal card-hover rounded-sm border border-(--color-line) bg-ink-2/80 p-5">
-              <span aria-hidden="true" className="font-kai block text-3xl text-cinnabar-text">
+            <li
+              key={s.n}
+              className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-(--color-line) py-5 sm:grid-cols-[2rem_8.5rem_1fr] sm:items-baseline sm:gap-x-5"
+            >
+              <span aria-hidden="true" className="font-kai text-2xl text-cinnabar-text">
                 {s.n}
               </span>
-              <strong className="font-kai mt-2 block text-lg font-normal tracking-[0.1em] text-paper">{s.title}</strong>
-              <span className="mt-2 block text-sm leading-7 text-paper-dim">{s.body}</span>
+              <h3 className="font-kai text-lg tracking-[0.1em] text-paper">{s.title}</h3>
+              <p className="col-start-2 text-sm leading-7 text-paper-dim sm:col-start-3">
+                <Clauses text={s.body} />
+              </p>
             </li>
           ))}
         </ol>
@@ -87,24 +118,13 @@ export default function Home() {
       {!only && (
         <nav id="species" aria-label="选择物种" className="mt-14">
           <ul className="space-y-4">
-            {entries.map(({ id, copy }, i) => (
-              <li key={id} className="scroll-reveal">
-                <Link
-                  href={`/${id}`}
-                  className="group card-hover flex items-baseline gap-5 rounded-sm border border-(--color-line) bg-ink-2/80 p-6"
-                >
-                  <span aria-hidden="true" className="font-kai text-2xl text-cinnabar-text">
-                    {["壹", "贰", "叁", "肆"][i] ?? "·"}
+            {entries.map(({ id, copy }) => (
+              <li key={id}>
+                <Link href={`/${id}`} className="group card-hover block rounded-sm border border-(--color-line) bg-ink-2/80 p-6">
+                  <span className="font-kai block text-3xl text-paper transition-transform duration-300 ease-ink group-hover:translate-x-1">
+                    {copy.home.enter}
                   </span>
-                  <span className="flex-1">
-                    <span className="font-kai block text-3xl text-paper transition-transform duration-300 ease-ink group-hover:translate-x-1">
-                      {copy.home.enter}
-                    </span>
-                    <span className="mt-2 block text-sm leading-7 text-paper-dim">{copy.home.desc}</span>
-                  </span>
-                  <span aria-hidden="true" className="font-kai text-lg text-paper-dim transition-colors group-hover:text-cinnabar-text">
-                    →
-                  </span>
+                  <span className="mt-2 block text-sm leading-7 text-paper-dim">{copy.home.desc}</span>
                 </Link>
               </li>
             ))}

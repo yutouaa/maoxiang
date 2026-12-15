@@ -26,7 +26,16 @@ interface Composed {
 
 const subscribeNothing = () => () => {}
 const isWeChat = () => /MicroMessenger/i.test(navigator.userAgent)
-const canShareFiles = () => typeof navigator.canShare === 'function' && typeof navigator.share === 'function'
+// 渐进增强：只有浏览器真能分享图片文件时才显示「分享」按钮。光有 navigator.share 不够（例如只能分享链接的桌面浏览器），
+// 所以拿一个空的 PNG 文件问 canShare；不支持、抛错都当作没有，页面照常用「保存卡片」
+const canShareFiles = () => {
+  if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') return false
+  try {
+    return navigator.canShare({ files: [new File([], 'probe.png', { type: 'image/png' })] })
+  } catch {
+    return false
+  }
+}
 
 export function ShareCardPanel({ species, id, photo = null, labels, className }: ShareCardPanelProps) {
   const L = { ...DEFAULT_SHARE_LABELS, ...labels }
@@ -38,6 +47,8 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
   const [wantPhoto, setWantPhoto] = useState(true)
   const [composed, setComposed] = useState<Composed | null>(null)
   const [failedPhoto, setFailedPhoto] = useState<Blob | null>(null)
+  const [sharing, setSharing] = useState(false)
+  const [shareFailed, setShareFailed] = useState(false)
   const urlRef = useRef<string | null>(null)
   const composedRef = useRef<Composed | null>(null)
 
@@ -101,20 +112,30 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
   const src = current?.url ?? cardUrl
 
   async function onShare() {
-    if (!templateImg) return
-    const blob = current?.blob ?? (await templateToBlob(templateImg))
-    const file = new File([blob], fileName, { type: 'image/png' })
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: L.title })
-      } catch {
-        // 用户取消分享不算错误
-      }
+    if (!templateImg || sharing) return
+    setSharing(true)
+    setShareFailed(false)
+    try {
+      const blob = current?.blob ?? (await templateToBlob(templateImg))
+      const file = new File([blob], fileName, { type: 'image/png' })
+      if (!navigator.canShare?.({ files: [file] })) throw new Error('当前环境不能分享图片文件')
+      await navigator.share({ files: [file], title: L.title })
+    } catch (err) {
+      // 用户在系统分享面板里取消（AbortError）不算错误；其余情况在状态行提示，「保存卡片」仍然可用
+      if (!(err instanceof DOMException && err.name === 'AbortError')) setShareFailed(true)
+    } finally {
+      setSharing(false)
     }
   }
 
+  // 切换时清掉上次的失败：换回「放上照片」就是重试，重试期间要能看到「正在合成」
+  function onToggle() {
+    setFailedPhoto(null)
+    setWantPhoto((v) => !v)
+  }
+
   return (
-    <section className={className} aria-label={L.title} data-testid="share-card-panel">
+    <div role="group" className={className} aria-label={L.title} data-testid="share-card-panel">
       <div className="mx-auto w-full max-w-sm">
         {loadFailed ? (
           <p role="alert" className="rounded border border-line p-4 text-center text-paper-dim">
@@ -124,39 +145,53 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
           // 图没到之前先占好 3:4 的底色；到了像一张牌落下来
           <div className="aspect-[3/4] w-full rounded bg-ink-3">
             {/* eslint-disable-next-line @next/next/no-img-element -- 动态生成的 PNG 与 blob 地址，不适合 next/image */}
-            <img src={src} alt={L.imageAlt} width={1080} height={1440} className="card-drop h-auto w-full rounded border border-line" data-testid="share-card-image" data-composed={current ? 'true' : 'false'} />
+            <img
+              src={src}
+              alt={L.imageAlt}
+              width={1080}
+              height={1440}
+              decoding="async"
+              className="card-drop h-auto w-full rounded border border-line"
+              data-testid="share-card-image"
+              data-composed={current ? 'true' : 'false'}
+            />
           </div>
         )}
-        <p className="mt-2 min-h-5 text-center text-sm text-paper-dim" role="status" aria-live="polite">
-          {!templateImg && !loadFailed ? L.loading : composing ? L.composing : failed ? L.composeFailed : ''}
+        <p className="mt-2 min-h-6 text-center text-sm leading-6 text-paper-dim" role="status" aria-live="polite">
+          {!templateImg && !loadFailed ? L.loading : composing ? L.composing : failed ? L.composeFailed : shareFailed ? L.loadFailed : ''}
         </p>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
+      <div className="mt-3 flex flex-wrap items-stretch justify-center gap-3">
         <a
           href={src}
           download={fileName}
           aria-disabled={!templateImg}
-          className="rounded border border-gold px-4 py-2 text-gold hover:bg-gold/10 aria-disabled:pointer-events-none aria-disabled:opacity-40"
+          onClick={(e) => {
+            // aria-disabled 只是声明；卡片没就绪时回车也不该触发下载
+            if (!templateImg) e.preventDefault()
+          }}
+          className="btn btn-primary"
         >
           {L.save}
         </a>
-        {shareable && (
-          <button type="button" onClick={onShare} disabled={!templateImg} className="rounded border border-line px-4 py-2 text-paper hover:bg-paper/10 disabled:opacity-40">
+        {shareable ? (
+          <button type="button" onClick={onShare} disabled={!templateImg || sharing} className="btn btn-secondary">
             {L.share}
           </button>
-        )}
-        {photo && (
-          <button type="button" onClick={() => setWantPhoto((v) => !v)} aria-pressed={wantPhoto} className="rounded border border-line px-4 py-2 text-paper hover:bg-paper/10">
+        ) : null}
+        {photo ? (
+          // 按钮文字本身就写明了动作（「用剪影」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
+          <button type="button" onClick={onToggle} className="btn btn-secondary">
             {wantPhoto ? L.silhouetteOnly : L.withPhoto}
           </button>
-        )}
+        ) : null}
       </div>
 
       <p className="mt-3 text-center text-xs text-paper-dim">
         {photo ? `${L.privacy} ` : ''}
         {wechat ? L.wechatHint : ''}
       </p>
-    </section>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "../api/errors";
 import { createReading } from "../api/client";
 import { rememberReading } from "../api/local";
@@ -16,16 +16,26 @@ import DateSelects from "./DateSelects";
 import PhotoPicker from "./PhotoPicker";
 import {
   EMPTY_DRAFT,
+  NAME_MAX,
+  nameLength,
   todayInShanghai,
   validateDraft,
   yearOptions,
   type BirthMode,
+  type DateFields,
   type ErrorCode,
   type FieldKey,
   type InputDraft,
   type Sex,
   type Ymd,
 } from "./validate";
+
+type Errors = Partial<Record<FieldKey, ErrorCode>>;
+
+const FIELD_ANCHOR: Record<FieldKey, string> = { name: "field-name", birth: "field-birth", home: "field-home" };
+
+/** 名字框每敲一个字，整张表单都会重渲染；单选组包一层 memo，属性不变就不重画 */
+const Choices = memo(ChoiceGroup) as typeof ChoiceGroup;
 
 /** 今天的日期键。服务端与水合时返回 null（静态页不能把构建当天写进 HTML），挂载后才有值 */
 function subscribeNever(): () => void {
@@ -37,9 +47,11 @@ function clientTodayKey(): string {
 }
 function useToday(): Ymd | null {
   const key = useSyncExternalStore(subscribeNever, clientTodayKey, () => null);
-  if (!key) return null;
-  const [year, month, day] = key.split("-").map(Number);
-  return { year, month, day };
+  return useMemo(() => {
+    if (!key) return null;
+    const [year, month, day] = key.split("-").map(Number);
+    return { year, month, day };
+  }, [key]);
 }
 
 export default function InputForm({ species, copy }: { species: string; copy: SpeciesCopy["input"] }) {
@@ -47,51 +59,101 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const today = useToday();
   const [draft, setDraft] = useState<InputDraft>(EMPTY_DRAFT);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<FieldKey, ErrorCode>>>({});
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  /** 校验失败的次数：每失败一次，焦点就回到错误摘要一次（同样的错误连点两次也一样） */
+  const [failedAttempts, setFailedAttempts] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const submitErrorRef = useRef<HTMLDivElement>(null);
+  /** 同步的防重复提交锁：state 要等重渲染才变，两次点击挤在同一帧里它拦不住 */
+  const inFlight = useRef(false);
+  /** 还归本组件管的照片副本；移交给结果页之后置空 */
+  const ownedPhoto = useRef<PreparedPhoto | null>(null);
 
-  const years = today ? yearOptions(today) : [];
+  const years = useMemo(() => (today ? yearOptions(today) : []), [today]);
 
-  function patch(p: Partial<InputDraft>, clear?: FieldKey[]) {
+  const patch = useCallback((p: Partial<InputDraft>, clear?: FieldKey[]) => {
     setDraft((d) => ({ ...d, ...p }));
     if (clear?.length) setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !clear.includes(k as FieldKey))));
-  }
+  }, []);
+  const onSex = useCallback((sex: Sex) => patch({ sex }), [patch]);
+  const onMode = useCallback((mode: BirthMode) => patch({ mode }, ["birth", "home"]), [patch]);
+  const onExactBirth = useCallback((birth: DateFields) => patch({ birth }, ["birth"]), [patch]);
+  // 出生年月一变，「到家日不能早于出生年月」的判断也跟着变，两处的错误一起收
+  const onYearMonthBirth = useCallback((birth: DateFields) => patch({ birth }, ["birth", "home"]), [patch]);
+  const onHome = useCallback((home: DateFields) => patch({ home }, ["home"]), [patch]);
 
-  async function onSubmit(e: React.FormEvent) {
+  /** 换图或移除：旧副本的 blob: 地址立即回收 */
+  const changePhoto = useCallback((next: PreparedPhoto | null) => {
+    ownedPhoto.current?.release();
+    ownedPhoto.current = next;
+    setPhoto(next);
+  }, []);
+  // 离开输入页而没起盘：把还持有的副本回收掉
+  useEffect(
+    () => () => {
+      ownedPhoto.current?.release();
+      ownedPhoto.current = null;
+    },
+    [],
+  );
+
+  // 校验失败：等错误摘要渲染出来，把焦点送过去，读屏与键盘用户才能直接到达
+  useEffect(() => {
+    if (failedAttempts > 0) summaryRef.current?.focus();
+  }, [failedAttempts]);
+  // 提交被服务端拒绝：按钮在请求期间是禁用的，焦点早已掉了，把它送到错误提示上（提示紧挨着按钮，Tab 一下就到）
+  useEffect(() => {
+    if (submitError) submitErrorRef.current?.focus();
+  }, [submitError]);
+
+  async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    if (submitting) return;
+    // 照片还在处理时不提交，否则选了图却被悄悄丢掉
+    if (inFlight.current || photoBusy) return;
     setSubmitError(null);
     const result = validateDraft(draft, species, today ?? todayInShanghai());
     if (!result.ok) {
       setErrors(result.errors);
-      // 等错误摘要渲染出来再聚焦，读屏与键盘用户才能直接到达
-      setTimeout(() => summaryRef.current?.focus(), 0);
+      setFailedAttempts((n) => n + 1);
       return;
     }
     setErrors({});
+    inFlight.current = true;
     setSubmitting(true);
     try {
       const created = await createReading(result.input);
       rememberReading({ id: created.id, species, name: result.input.name, deleteToken: created.deleteToken });
       // 照片交给结果页上传识别；这里移交所有权，本组件卸载时不再回收
-      if (photo) stashPhoto(created.id, photo);
+      if (photo) {
+        stashPhoto(created.id, photo);
+        ownedPhoto.current = null;
+      }
       router.push(`/${encodeURIComponent(species)}/r/${encodeURIComponent(created.id)}`);
     } catch (err) {
+      inFlight.current = false;
       setSubmitting(false);
       setSubmitError(fill(copy.submitFailed, { message: err instanceof ApiError ? err.message : "请稍后再试。" }));
     }
   }
 
-  const message = (code?: ErrorCode) => (code ? copy.errors[code] : undefined);
+  /** 摘要里的链接：把焦点直接送进对应字段（日期是一组下拉，落在第一个上；单靠 #锚点 只会滚过去） */
+  function jumpTo(e: MouseEvent<HTMLAnchorElement>, field: FieldKey) {
+    const anchor = document.getElementById(FIELD_ANCHOR[field]);
+    const target = anchor?.matches("input, select") ? anchor : anchor?.querySelector<HTMLElement>("select, input");
+    if (!target) return; // 找不到就交给浏览器按 #锚点 处理
+    e.preventDefault();
+    target.focus();
+  }
+
+  // 名字的长度限制边敲边提示（不设 maxLength：它会静默吞字）；提交后才有的其他错误仍走摘要
+  const nameError: ErrorCode | undefined = errors.name ?? (nameLength(draft.name) > NAME_MAX ? "name_too_long" : undefined);
   const errorList = (Object.entries(errors) as Array<[FieldKey, ErrorCode]>).map(([field, code]) => ({ field, text: copy.errors[code] }));
   const dateLabels = copy.birth;
-  const modeOptions = (Object.keys(copy.birth.modes) as BirthMode[]).map((m) => ({ value: m, label: copy.birth.modes[m].label }));
-  const sexOptions = (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] }));
-  const FIELD_ANCHOR: Record<FieldKey, string> = { name: "field-name", birth: "field-birth", home: "field-home" };
-  /** 表单各块依次浮现，每块间隔 70 ms */
-  const step = (i: number, extra = "") => ({ className: `reveal ${extra}`.trim(), style: { "--i": i + 2 } as CSSProperties });
+  const modeOptions = useMemo(() => (Object.keys(copy.birth.modes) as BirthMode[]).map((m) => ({ value: m, label: copy.birth.modes[m].label })), [copy.birth.modes]);
+  const sexOptions = useMemo(() => (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] })), [copy.sex.options]);
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-8" aria-label={copy.title}>
@@ -101,7 +163,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
             <ul className="list-disc pl-5">
               {errorList.map((e) => (
                 <li key={e.field}>
-                  <a href={`#${FIELD_ANCHOR[e.field]}`} className="underline underline-offset-4">
+                  <a href={`#${FIELD_ANCHOR[e.field]}`} onClick={(ev) => jumpTo(ev, e.field)} className="underline underline-offset-4">
                     {e.text}
                   </a>
                 </li>
@@ -111,43 +173,47 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
         </div>
       )}
 
-      <div {...step(0)}>
+      <div>
         <label className="field-label" htmlFor="field-name">
           {copy.name.label}
         </label>
         <input
           id="field-name"
-          name="name"
+          // 别叫 name：浏览器会当成「姓名」去自动填充人的名字
+          name="pet-name"
           className="field-input"
           value={draft.name}
           onChange={(e) => patch({ name: e.target.value }, ["name"])}
           placeholder={copy.name.placeholder}
           autoComplete="off"
-          // 名字最长 12 个字；不设 maxLength，超长交给校验给出明确提示（maxLength 会静默吞掉输入）
-          aria-invalid={errors.name ? true : undefined}
-          aria-describedby={errors.name ? "name-error name-hint" : "name-hint"}
+          spellCheck={false}
+          enterKeyHint="go"
+          required
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? "name-error name-hint" : "name-hint"}
         />
         <p id="name-hint" className="mt-2 text-sm text-paper-dim">
           {copy.name.hint}
         </p>
-        {errors.name && (
-          <p id="name-error" className="mt-1 text-sm text-cinnabar-text">
-            {message(errors.name)}
-          </p>
-        )}
+        {/* 常驻的播报区：超长提示是边敲边出现的，读屏要靠它才听得到 */}
+        <div aria-live="polite">
+          {nameError && (
+            <p id="name-error" className="mt-1 text-sm text-cinnabar-text">
+              {copy.errors[nameError]}
+            </p>
+          )}
+        </div>
       </div>
 
-      <div {...step(1)}>
-        <ChoiceGroup name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={(sex) => patch({ sex })} />
-      </div>
+      <Choices name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={onSex} />
 
-      <div {...step(2, "space-y-5")}>
-        <ChoiceGroup
+      <div className="space-y-5">
+        <Choices
           name="birth-mode"
           legend={copy.birth.label}
           options={modeOptions}
           value={draft.mode}
-          onChange={(mode) => patch({ mode }, ["birth", "home"])}
+          onChange={onMode}
           columns="stack"
           describedBy="mode-hint"
         />
@@ -155,18 +221,18 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
           {copy.birth.modes[draft.mode].hint}
         </p>
 
-        {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉 */}
+        {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉；已填的值都留在 draft 里，换回来还在 */}
         <div key={draft.mode} className="swap-in space-y-5">
           {draft.mode === "exact" && (
             <DateSelects
               id="field-birth"
               legend={dateLabels.birthDate}
               value={draft.birth}
-              onChange={(birth) => patch({ birth }, ["birth"])}
+              onChange={onExactBirth}
               years={years}
               parts="ymd"
               labels={dateLabels}
-              error={message(errors.birth)}
+              error={errors.birth && copy.errors[errors.birth]}
             />
           )}
           {draft.mode === "year_month" && (
@@ -175,21 +241,21 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
                 id="field-birth"
                 legend={dateLabels.birthYearMonth}
                 value={draft.birth}
-                onChange={(birth) => patch({ birth }, ["birth", "home"])}
+                onChange={onYearMonthBirth}
                 years={years}
                 parts="ym"
                 labels={dateLabels}
-                error={message(errors.birth)}
+                error={errors.birth && copy.errors[errors.birth]}
               />
               <DateSelects
                 id="field-home"
                 legend={dateLabels.homeDate}
                 value={draft.home}
-                onChange={(home) => patch({ home }, ["home"])}
+                onChange={onHome}
                 years={years}
                 parts="ymd"
                 labels={dateLabels}
-                error={message(errors.home)}
+                error={errors.home && copy.errors[errors.home]}
               />
             </>
           )}
@@ -198,11 +264,11 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
               id="field-home"
               legend={dateLabels.homeDate}
               value={draft.home}
-              onChange={(home) => patch({ home }, ["home"])}
+              onChange={onHome}
               years={years}
               parts="ymd"
               labels={dateLabels}
-              error={message(errors.home)}
+              error={errors.home && copy.errors[errors.home]}
             />
           )}
         </div>
@@ -213,17 +279,18 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
         </details>
       </div>
 
-      <div {...step(3)}>
-        <PhotoPicker value={photo} onChange={setPhoto} copy={copy.photo} errors={copy.photoErrors} />
-      </div>
+      <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
 
-      {submitError && <Notice tone="error">{submitError}</Notice>}
+      {submitError && (
+        <div ref={submitErrorRef} tabIndex={-1} className="outline-none">
+          <Notice tone="error">{submitError}</Notice>
+        </div>
+      )}
 
-      <div {...step(4)}>
-        <Button type="submit" loading={submitting} sheen={!submitting} className="w-full">
-          {submitting ? copy.submitting : copy.submit}
-        </Button>
-      </div>
+      {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
+      <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="w-full">
+        {submitting ? copy.submitting : copy.submit}
+      </Button>
     </form>
   );
 }

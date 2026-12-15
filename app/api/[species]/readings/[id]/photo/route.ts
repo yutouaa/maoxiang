@@ -1,19 +1,25 @@
 import { MAX_PHOTO_BYTES, PHOTO_FIELD } from "@/lib/contracts";
-import { clientKey, errorBody, jsonResponse } from "@/lib/platform/http";
+import { clientKey, errorBody, jsonResponse, readBodyCapped } from "@/lib/platform/http";
 import { handle } from "@/lib/platform/route";
+
+/** 表单边界与字段头等开销，留在照片上限之外。 */
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 /** POST /api/{species}/readings/{id}/photo：multipart 字段 photo，≤ 2 MB；质检不过也是 200（status 为 rejected）。 */
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
   return handle(async (rt) => {
     const { species, id } = await params;
-    // 先看声明的长度，超大的请求不读进内存（留出表单边界等开销）
-    const declared = Number(req.headers.get("content-length") ?? "0");
-    if (declared > MAX_PHOTO_BYTES + 64 * 1024) {
-      return jsonResponse(errorBody("photo_too_large", "照片太大了，请压缩到 2 MB 以内再试"), 413);
+    // 超大的请求不读进内存：声明的长度超限直接拒绝，分块传输（没有 Content-Length）读到上限就停
+    const body = await readBodyCapped(req, MAX_PHOTO_BYTES + MULTIPART_OVERHEAD_BYTES);
+    if (!body.ok) {
+      return body.reason === "too_large"
+        ? jsonResponse(errorBody("photo_too_large", "照片太大了，请压缩到 2 MB 以内再试"), 413)
+        : jsonResponse(errorBody("invalid_input", "请求内容不是合法的表单"), 400);
     }
     let file: FormDataEntryValue | null = null;
     try {
-      file = (await req.formData()).get(PHOTO_FIELD);
+      const form = await new Response(body.bytes as BodyInit, { headers: { "content-type": req.headers.get("content-type") ?? "" } }).formData();
+      file = form.get(PHOTO_FIELD);
     } catch {
       return jsonResponse(errorBody("invalid_input", "请求内容不是合法的表单"), 400);
     }

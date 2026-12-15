@@ -22,15 +22,13 @@ export default async function LorePage({ params }: Props) {
   return (
     <>
       <header className="reveal pt-6">
-        <h1 className="font-kai text-4xl tracking-[0.15em] text-paper">{copy.lore.title}</h1>
-        <p className="mt-4 leading-8 text-paper-dim">{copy.lore.intro}</p>
+        <h1 className="font-kai text-4xl tracking-[0.15em] text-balance text-paper">{copy.lore.title}</h1>
+        <p className="mt-4 leading-8 text-pretty text-paper-dim">{copy.lore.intro}</p>
         <p className="mt-2 text-sm text-paper-dim" data-testid="lore-count">
           {fill(copy.lore.count, { count: index.entries.length })}
         </p>
       </header>
-      <div className="mt-10">
-        <LoreList species={species} index={index} copy={copy.lore} />
-      </div>
+      <LoreList species={species} index={index} copy={copy.lore} />
     </>
   );
 }

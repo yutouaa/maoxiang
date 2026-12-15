@@ -103,6 +103,15 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 | 准入被拒（限流） | 429 加 `Retry-After` |
 | 排盘引擎抛异常 | 500 `internal`（确定性代码的缺陷，不是外部故障），不泄露细节 |
 
+## 请求体上限、超时与响应头
+
+- JSON 请求体上限 64 KB（`lib/platform/http.ts` 的 `readBodyCapped`），超限回 400 `invalid_input`。照片上限 2 MB 加 64 KB 的表单开销，分块传输（没有 `Content-Length`）也不会整段读进内存，仍回 413 `photo_too_large`。
+- 浏览器端 JSON 类请求等响应头最多 30 秒，超时提示「请求超时」；照片识别与解读流不设限（它们本来就慢）。
+- 解读流：客户端流结束、事件校验失败或不再迭代时，会取消响应体，服务端随即中止模型调用（省模型费用）。
+- 分享卡路由取数出意外时回中文纯文本 500 并记日志，不漏出 Next 默认的英文页。
+- `next.config.ts`：`htmlLimitedBots: /.*/` 让所有请求（包括微信、QQ、飞书、钉钉、微博的爬虫）都在 `<head>` 里拿到 `og:title`、`og:image`，否则 Next 默认只对名单里的爬虫阻塞出 head，其余 UA 的元数据被流式推迟到 `<body>`，分享预览读不到。元数据只读本地文案，阻塞开销几乎为零。`/fonts/*` 的标题字体文件名不带哈希，缓存 1 天并允许后台更新 7 天。`Permissions-Policy` 只关掉地理位置、麦克风、支付、USB（相机不在其列）。
+- 分享卡出图用 `renderAsync`，不堵事件循环（同步 `render()` 每张约 100 到 150 毫秒）；输出的 PNG 字节与同步版一致。
+
 ## mock 看图的测试钩子
 
 图片开头 128 字节里含 ASCII `MOCK-REJECT:<原因码>`（原因码须在 `PHOTO_REASONS` 里）时，mock 看图返回对应原因的 `rejected`。测试里用 `fakeJpeg("MOCK-REJECT:blurry")`（`tests/helpers/api.ts`）造图。

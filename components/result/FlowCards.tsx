@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo } from "react";
 import type { ChartJSON, FlowItem } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -7,16 +7,17 @@ import { formatDate } from "./format";
 
 type FlowCopy = SpeciesCopy["result"]["flow"];
 
-function FlowCard({ label, item, copy, index }: { label: string; item: FlowItem; copy: FlowCopy; index: number }) {
+/** 一格：不再套第二层带框的小卡（卡里套卡，边框与圆角和外层一模一样）；靠分隔线隔开，字重与字号区分层级 */
+function FlowCell({ label, item, copy }: { label: string; item: FlowItem; copy: FlowCopy }) {
   return (
-    <div className="reveal rounded-sm border border-(--color-line) bg-ink-3 p-4" style={{ "--i": index + 4 } as CSSProperties}>
+    <div className="min-w-0 py-5 first:pt-0 last:pb-0 min-[30rem]:px-5 min-[30rem]:py-0 min-[30rem]:first:pl-0 min-[30rem]:last:pr-0">
       <h3 className="text-sm tracking-[0.2em] text-gold">{label}</h3>
       <p className="font-kai mt-2 text-3xl text-paper">{item.ganzhi}</p>
       <p className="mt-1 text-sm">
         <span className="text-paper-dim">{copy.tenGodLabel}</span>
         {item.tenGod}
       </p>
-      <p className="mt-1 text-xs leading-6 text-paper-dim">{fill(copy.range, { from: formatDate(item.from), to: formatDate(item.to) })}</p>
+      <p className="mt-1 text-xs leading-6 text-balance text-paper-dim">{fill(copy.range, { from: formatDate(item.from), to: formatDate(item.to) })}</p>
       <p className="mt-2 text-sm leading-7">
         {item.relations.length === 0
           ? copy.none
@@ -28,15 +29,19 @@ function FlowCard({ label, item, copy, index }: { label: string; item: FlowItem;
   );
 }
 
-/** 流年、流月两张卡：干支、对日主的十神、起止日、与原局三柱的冲合刑害（只显示键对应的文字，文案由短语库在解读里给） */
-export default function FlowCards({ chart, copy }: { chart: ChartJSON; copy: FlowCopy }) {
+/**
+ * 流年、流月：干支、对日主的十神、起止日、与原局三柱的冲合刑害（只显示键对应的文字，文案由短语库在解读里给）。
+ * 两格并排（窄屏上下叠），中间一条金线；外层 Card 已经是整块的入场，格子自己不再各浮一次。
+ * memo 理由同 ChartPanel：解读流式输出时不随每段文字重渲染。
+ */
+export default memo(function FlowCards({ chart, copy }: { chart: ChartJSON; copy: FlowCopy }) {
   return (
     <Card id="flow" title={copy.title}>
-      <div className="grid gap-3 min-[30rem]:grid-cols-2">
-        <FlowCard label={copy.year} item={chart.flow.year} copy={copy} index={0} />
-        <FlowCard label={copy.month} item={chart.flow.month} copy={copy} index={1} />
+      <div className="grid divide-y divide-(--color-line) min-[30rem]:grid-cols-2 min-[30rem]:divide-x min-[30rem]:divide-y-0">
+        <FlowCell label={copy.year} item={chart.flow.year} copy={copy} />
+        <FlowCell label={copy.month} item={chart.flow.month} copy={copy} />
       </div>
-      <p className="mt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
+      <p className="mt-4 border-t border-(--color-line) pt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
     </Card>
   );
-}
+});

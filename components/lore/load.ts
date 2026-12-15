@@ -40,6 +40,10 @@ export function groupLore(index: LoreIndex): LoreGroup[] {
   return [...groups.values()].filter((g) => g.count > 0);
 }
 
+/** 总表里「书」与「门类」两级分组的锚点（总表的目录、条目页的面包屑共用，两边对得上） */
+export const bookAnchor = (book: string) => `book-${book}`;
+export const menAnchor = (book: string, men: string) => `men-${book}-${men}`;
+
 /** 条目标题：有名号用名号，没有就取原文开头几个字（只作标题，不改动原文） */
 export function entryTitle(e: LoreEntry): string {
   if (e.entry_name) return e.entry_name;

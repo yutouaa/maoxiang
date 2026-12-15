@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
+import { ContractError, ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
 import { retryAfterOf } from "./errors";
 import { nullLogger, type Logger } from "./log";
 import type { OpenedReading } from "./orchestrator";
@@ -79,10 +79,58 @@ export function clientKey(req: Request, salt = process.env.CLIENT_KEY_SALT ?? "m
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 16);
 }
 
-/** 读取 JSON 请求体：不是合法 JSON 当作空对象，交给 schema 报「格式不对」。 */
-export async function readJsonBody(req: Request): Promise<unknown> {
+/** JSON 接口请求体的字节上限：真实请求只有几百字节（创建约 200 B，改特征不到 2 KB），留足余量即可。 */
+export const MAX_JSON_BODY_BYTES = 64 * 1024;
+
+export type BodyRead = { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" | "unreadable" };
+
+/**
+ * 把请求体读成字节，超过上限就停止读取（不再往内存里攒）。
+ * 不能只信 Content-Length：分块传输没有它。超限时不去取消请求流（那会掐断连接，413 就发不出去），
+ * 读到这里为止，余下的由服务器在响应结束后丢弃。
+ */
+export async function readBodyCapped(req: Request, maxBytes: number): Promise<BodyRead> {
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false, reason: "too_large" };
+  if (!req.body) return { ok: true, bytes: new Uint8Array(0) };
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
   try {
-    return await req.json();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) return { ok: false, reason: "too_large" };
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, reason: "unreadable" };
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const c of chunks) {
+    bytes.set(c, offset);
+    offset += c.byteLength;
+  }
+  return { ok: true, bytes };
+}
+
+/**
+ * 读取 JSON 请求体：不是合法 JSON 返回 undefined，由路由报「不是合法的 JSON」；
+ * 超过 MAX_JSON_BODY_BYTES 抛 invalid_input（400），交给路由外壳翻成统一错误体。
+ */
+export async function readJsonBody(req: Request, maxBytes = MAX_JSON_BODY_BYTES): Promise<unknown> {
+  const body = await readBodyCapped(req, maxBytes);
+  if (!body.ok) {
+    if (body.reason === "too_large") throw new ContractError("invalid_input", "请求内容太大了");
+    return undefined;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(body.bytes));
   } catch {
     return undefined;
   }

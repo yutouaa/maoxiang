@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { SITE_DISCLAIMER_SHORT } from "../site";
 
+/** 信息页入口：路径段与链接文字。三个入口共用同一套样式，触控区高 44px */
+const INFO_LINKS = [
+  { path: "lore", label: "古籍条文" },
+  { path: "about", label: "关于本站" },
+  { path: "legal", label: "免责声明与隐私说明" },
+] as const;
+
 /** 页脚：免责短句加信息页入口。信息页按物种取文案，故需要 species 才显示链接 */
 export default function SiteFooter({ species }: { species?: string }) {
   return (
@@ -8,15 +15,11 @@ export default function SiteFooter({ species }: { species?: string }) {
       <p className="tracking-[0.1em]">{SITE_DISCLAIMER_SHORT}</p>
       {species && (
         <nav aria-label="站点信息" className="mt-2 flex flex-wrap gap-x-6">
-          <Link href={`/${species}/lore`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
-            古籍条文
-          </Link>
-          <Link href={`/${species}/about`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
-            关于本站
-          </Link>
-          <Link href={`/${species}/legal`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
-            免责声明与隐私说明
-          </Link>
+          {INFO_LINKS.map(({ path, label }) => (
+            <Link key={path} href={`/${species}/${path}`} className="flex min-h-11 items-center underline-offset-4 hover:text-paper hover:underline">
+              {label}
+            </Link>
+          ))}
         </nav>
       )}
     </footer>

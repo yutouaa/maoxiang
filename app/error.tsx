@@ -1,21 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button, LinkButton } from "@/components/ui/Button";
 import PageShell from "@/components/ui/PageShell";
 
-/** 页面渲染中途出错时的兜底：说一句人话，给重试与回首页，不展示堆栈 */
+/**
+ * 页面渲染中途出错时的兜底：说一句人话，给重试与回首页，不展示堆栈。
+ * 焦点：出错时原来聚焦的元素已经被换掉，焦点会掉回页面顶部。这里把焦点放到标题上（标题用 aria-describedby 带上说明），
+ * 读屏用户直接听到发生了什么，键盘用户再按一下 Tab 就是「重试」。不再叠一层 role="alert"，免得同一段话读两遍。
+ */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
   useEffect(() => {
     // 只留在浏览器控制台；不上报、不外发
     console.error(error);
   }, [error]);
 
+  useEffect(() => {
+    titleRef.current?.focus();
+  }, []);
+
   return (
     <PageShell>
-      <section className="pt-10" role="alert">
-        <h1 className="font-kai text-3xl text-paper">页面出了点问题</h1>
-        <p className="mt-4 leading-8 text-paper-dim">不是你的操作有误，请重试一次；还不行的话，稍后再来。</p>
+      <section className="pt-10">
+        <h1 ref={titleRef} tabIndex={-1} aria-describedby="error-hint" className="font-kai text-3xl text-paper outline-none">
+          页面出了点问题
+        </h1>
+        <p id="error-hint" className="mt-4 leading-8 text-paper-dim">
+          不是你的操作有误，请重试一次；还不行的话，稍后再来。
+        </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button onClick={() => retry()}>重试</Button>
           <LinkButton href="/" variant="secondary">
