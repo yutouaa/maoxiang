@@ -9,7 +9,7 @@ type Props = { params: Promise<{ species: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { species } = await params;
   const copy = loadCopy(species);
-  return copy ? { title: copy.input.title, description: copy.input.intro } : {};
+  return copy ? { title: copy.input.title, description: copy.input.description } : {};
 }
 
 /** 输入页：猫名、性别、三种生日模式、照片 */

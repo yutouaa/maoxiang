@@ -93,8 +93,9 @@ describe("盘面（三种生日模式各一）", () => {
   it("只知年月：日柱标「代用」，并解释日柱借用到家日与月初交节", () => {
     const plain = text(html(<ChartPanel chart={catFixtures.yearMonth.chart} copy={copy.result.chart} />));
     expect(plain).toContain("代用");
-    expect(plain).toContain("日柱借用到家日");
-    expect(plain).toContain("月初交节前出生者的月柱可能不同");
+    // 解释由各柱的 note 与引擎的 warnings 给出（面板自己不再另写一段）
+    expect(plain).toContain("日柱用到家日代用");
+    expect(plain).toContain("出生在此之前的话，月柱会不同");
     expect(plain).not.toContain("到家日盘");
   });
 
@@ -107,9 +108,26 @@ describe("盘面（三种生日模式各一）", () => {
     expect(plain).toContain("三柱均按到家日起盘");
     expect(plain).not.toContain("与真正的生日盘不同");
     expect(plain.match(/按到家日起盘/g)).toHaveLength(1);
-    expect(catFixtures.adoption.chart.boundary.jieDay).toBe(true);
-    expect(plain).toContain(`交「${catFixtures.adoption.chart.boundary.term}」`);
-    expect(plain).toMatch(/交节时刻 \d+月\d+日 \d{2}:\d{2}/);
+    // 交节日：节名与时刻由各柱的 note 和引擎的 warnings 给出，面板自己不再另写一行「本日交…」（三处各说一遍就重复了）
+    const { jieDay, term } = catFixtures.adoption.chart.boundary;
+    expect(jieDay).toBe(true);
+    expect(plain).toContain(`当天${term}交节`); // 各柱的 note：带交节前后各是什么柱
+    expect(plain).toContain(`是交节日（${term} `); // 引擎的 warnings
+    expect(plain).not.toContain("本日交");
+    expect(plain).not.toContain("交节时刻");
+  });
+
+  it("只知年月：面板不另写「按出生当月 15 日计」那一段，起算依据只由各柱 note 与引擎 warnings 说", () => {
+    const chart = catFixtures.yearMonth.chart;
+    const plain = text(html(<ChartPanel chart={chart} copy={copy.result.chart} />));
+    expect(plain).not.toContain("按出生当月 15 日计");
+    expect(plain).not.toContain("按出生日期起盘");
+    expect(plain).toContain("只知出生年月");
+    for (const w of chart.warnings) expect(plain).toContain(w);
+  });
+
+  it("按出生日期起盘：保留面板自己的那一句", () => {
+    expect(text(html(<ChartPanel chart={catFixtures.exact.chart} copy={copy.result.chart} />))).toContain("按出生日期起盘。");
   });
 });
 
