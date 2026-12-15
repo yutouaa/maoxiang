@@ -6,6 +6,9 @@ npm 依赖由 `package-lock.json` 锁版本，许可由 `npm run check:licenses`
 | 名称 | 许可 | 来源 | 固定提交 | 取用范围 |
 |---|---|---|---|---|
 | ZhiMing（知命 · AI 算命） | MIT | 用户的 fork：<https://github.com/yutouaa/zhiming>（上游 <https://github.com/JinMXu/ZhiMing>） | `470558e`（fork 的 main，上游 v0.1.0 之后一次文档提交） | 构建配置的思路（`tsconfig.json`、`eslint.config.mjs`、`postcss.config.mjs`、`vitest.config.ts`）；`app/globals.css` 的古风主题（墨、宣纸、朱砂、金线）；`app/layout.tsx` 的骨架。**没有**导入塔罗、周易、姻缘、每日运势、八字（lunar-javascript 版）的任何代码，也没有导入 `lib/llm.ts`、`useReading`、`records` 等，毛相的模型适配、事件流、落库均重写。 |
+| Anthropic skills：`frontend-design`、`webapp-testing` | Apache-2.0 | <https://github.com/anthropics/skills> | `c82f95bc9d46711013adb11f692bcd915f559ce0` | 整个 skill 目录原样放进 `.claude/skills/`，许可文本在各目录的 `LICENSE.txt`。开发期参考资料，不进构建产物。见 `docs/skills.md` |
+| Vercel agent-skills：`react-best-practices`、`composition-patterns`、`react-view-transitions`、`web-design-guidelines` | MIT | <https://github.com/vercel-labs/agent-skills> | `18e8440f8e9eebe072fe1617bf19af957e942a97` | 同上放进 `.claude/skills/`。上游仓库没有单独的许可文件，许可以其 README（`MIT`）和各 skill 的 `license: MIT` 为准 |
+| UI UX Pro Max：`ui-ux-pro-max` | MIT | <https://github.com/nextlevelbuilder/ui-ux-pro-max-skill> | `8b1c52645dde6310ec1e2635b26ee59cd54a28c1` | 取 `.claude/skills/ui-ux-pro-max/` 的 `SKILL.md`、`data/`、`references/` 和 `scripts/*.py`（不含 `scripts/tests/`），许可文本在 `.claude/skills/ui-ux-pro-max/LICENSE`。数据里的字体与图标目录只是检索用的元数据，不会被复制进站点 |
 
 ## ZhiMing 的许可全文
 

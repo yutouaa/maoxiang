@@ -15,6 +15,7 @@
 - 契约与事件流：`docs/contracts.md`（以 `lib/contracts` 的代码为准）
 - 目录归属、分支与 PR 规则：`docs/architecture.md`
 - 古籍数据：`species/cat/lore/README.md`
+- 开发 skill（设计、React/Next 性能、Web 规范、Playwright 调试）：`docs/skills.md`。skill 的建议不能越过本文件的硬规则，比如不引入外域字体。
 
 ## 硬规则
 
