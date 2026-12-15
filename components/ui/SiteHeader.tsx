@@ -6,7 +6,7 @@ import Seal from "./Seal";
 /**
  * 页头（吸顶）：印章加站名，右侧小字标出当前物种；站名链接回品牌页。
  * 不另加 aria-label：可见文字就是名字（WCAG 2.5.3），印章是装饰。
- * 两个链接放在 nav 里，读屏的地标列表里能直接跳到；物种链接的点击区至少 44px 宽（物种名常只有一个字）。
+ * 链接放在 nav 里，读屏的地标列表里能直接跳到；右侧的物种链接与「账号」点击区都至少 44px 宽（物种名常只有一个字），两者之间靠各自的点击区隔开。
  *
  * ViewTransition 只为给页头起名：页面切换时（app/template.tsx 把整页包进了过渡里）页头要留在原地，
  * 不能跟着正文一起淡出再淡入。起名靠它而不是 CSS 里的 view-transition-name：React 在过渡期间会给页面最外层的
@@ -24,14 +24,22 @@ export default function SiteHeader({ species, speciesLabel }: { species?: string
               <Seal char="相" size="sm" className="transition-transform duration-300 ease-ink group-hover:-rotate-6 group-hover:scale-105" />
               <span className="font-kai text-xl tracking-[0.3em] text-paper">{SITE_NAME}</span>
             </Link>
-            {species && speciesLabel ? (
+            <div className="flex items-center">
+              {species && speciesLabel ? (
+                <Link
+                  href={`/${species}`}
+                  className="flex min-h-11 min-w-11 items-center justify-end text-sm tracking-[0.2em] text-paper-dim transition-colors hover:text-paper"
+                >
+                  {speciesLabel}
+                </Link>
+              ) : null}
               <Link
-                href={`/${species}`}
+                href="/account"
                 className="flex min-h-11 min-w-11 items-center justify-end text-sm tracking-[0.2em] text-paper-dim transition-colors hover:text-paper"
               >
-                {speciesLabel}
+                账号
               </Link>
-            ) : null}
+            </div>
           </nav>
         </div>
       </header>

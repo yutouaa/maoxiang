@@ -181,3 +181,46 @@ describe("认领匿名结果", () => {
     expect(created.id).toBeTruthy();
   });
 });
+
+describe("注销账号", () => {
+  it("账号、会话、名下的结果一起删；匿名的与别人的不动；同一个号码再登录是全新的账号", async () => {
+    const h = installAuthRuntime();
+    const { cookie, res } = await h.signIn("13800138000");
+    const oldId = ((await res.json()) as { user: { id: string } }).user.id;
+    const { cookie: other } = await h.signIn("13900139000");
+    const mine = await createAs(cookie);
+    const theirs = await createAs(other);
+    const anon = await createAs(undefined);
+
+    const out = await authApi.deleteAccount(cookie);
+    expect(out.status).toBe(200);
+    expect(out.headers.getSetCookie().join("\n")).toMatch(/maoxiang\.session_token=;/);
+    expect(((await (await authApi.session(cookie)).json()) as { user: unknown }).user).toBeNull();
+    expect((await api.get("cat", mine.id)).status).toBe(404);
+    expect((await api.get("cat", theirs.id)).status).toBe(200);
+    expect((await api.get("cat", anon.id)).status).toBe(200);
+    expect(await listed(other)).toHaveLength(1);
+
+    const again = await h.signIn("13800138000");
+    const newId = ((await again.res.json()) as { user: { id: string } }).user.id;
+    expect(newId).not.toBe(oldId);
+    expect(await listed(again.cookie)).toHaveLength(0);
+  });
+
+  it("要登录、要明确写 confirm: true、只认同源；账号功能关闭是 404", async () => {
+    const h = installAuthRuntime();
+    expect((await authApi.deleteAccount(undefined)).status).toBe(401);
+    const { cookie } = await h.signIn();
+    for (const bad of [{}, { confirm: "true" }, { confirm: false }, []]) {
+      const res = await authApi.deleteAccount(cookie, bad);
+      expect(res.status, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await authApi.deleteAccount(cookie, { confirm: true }, { origin: "https://evil.example" })).status).toBe(403);
+    // 被拒的请求没有删掉账号
+    expect(((await (await authApi.session(cookie)).json()) as { user: unknown }).user).not.toBeNull();
+    resetRuntime();
+
+    installAuthRuntime({ env: { AUTH_METHODS: "" } });
+    expect((await authApi.deleteAccount(cookie)).status).toBe(404);
+  });
+});
