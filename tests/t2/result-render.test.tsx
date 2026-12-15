@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { allCatFixtures, catFixtures, featuresEmptyFixture, featuresRejectedFixture } from "@/fixtures";
 import { loadCopy } from "@/components/copy/load";
 import ChartPanel from "@/components/result/ChartPanel";
+import { FeatureAddPicker } from "@/components/result/FeatureAdd";
+import FeatureEditor from "@/components/result/FeatureEditor";
 import FeaturePanel from "@/components/result/FeaturePanel";
 import FlowCards from "@/components/result/FlowCards";
 import ReadingView from "@/components/result/ReadingView";
@@ -73,6 +75,21 @@ describe("盘面（三种生日模式各一）", () => {
     expect(plain).toContain("按出生日期起盘");
   });
 
+  it("十神、纳音的说明收在一个原生 details 里（触屏、键盘、读屏都能展开），收起时只占一行，说明文字中立", () => {
+    const out = html(<ChartPanel chart={catFixtures.exact.chart} copy={copy.result.chart} />);
+    const g = copy.result.chart.glossary;
+    const details = out.match(/<details[^>]*>([\s\S]*?)<\/details>/)?.[1] ?? "";
+    expect(out).not.toMatch(/<details[^>]*\sopen/);
+    expect(details).toMatch(/^<summary[^>]*min-h-11[^>]*>十神、纳音是什么？<\/summary>/);
+    const plain = text(details);
+    expect(plain).toContain(`十神：${g.tenGod}`);
+    expect(plain).toContain(`纳音：${g.nayin}`);
+    // 不靠悬停：没有 title 属性
+    expect(out).not.toContain("title=");
+    // 说明只讲是什么，不夸大
+    expect(plain).not.toMatch(/决定|注定|命运|吉凶/);
+  });
+
   it("只知年月：日柱标「代用」，并解释日柱借用到家日与月初交节", () => {
     const plain = text(html(<ChartPanel chart={catFixtures.yearMonth.chart} copy={copy.result.chart} />));
     expect(plain).toContain("代用");
@@ -86,10 +103,38 @@ describe("盘面（三种生日模式各一）", () => {
     const plain = text(out);
     // 徽标只出现一次（正文说明里另会提到这个名字）
     expect(out.match(/>到家日盘<\/span>/g)).toHaveLength(1);
-    expect(plain).toContain("三柱都按到家日起盘");
+    // 「按到家日起盘」只说一遍：盘面角标加引擎的 warnings 已经够了，不再另写一段 chart.mode 的重复
+    expect(plain).toContain("三柱均按到家日起盘");
+    expect(plain).not.toContain("与真正的生日盘不同");
+    expect(plain.match(/按到家日起盘/g)).toHaveLength(1);
     expect(catFixtures.adoption.chart.boundary.jieDay).toBe(true);
     expect(plain).toContain(`交「${catFixtures.adoption.chart.boundary.term}」`);
     expect(plain).toMatch(/交节时刻 \d+月\d+日 \d{2}:\d{2}/);
+  });
+});
+
+describe("补选", () => {
+  it("选择器里的确认按钮叫 addConfirm（补选这一项），与入口的「补选一项」不是同一个名字", () => {
+    const f = copy.result.features;
+    const out = html(<FeatureAddPicker options={[{ id: "毛色" }]} copy={f} onPick={() => {}} onCancel={() => {}} />);
+    expect(f.addConfirm).toBe("补选这一项");
+    expect(f.addConfirm).not.toBe(f.add);
+    expect(out).toMatch(new RegExp(`<button[^>]*type="submit"[^>]*>${f.addConfirm}</button>`));
+    expect(out).not.toContain(`>${f.add}<`);
+  });
+});
+
+describe("补选的表单标题", () => {
+  const f = copy.result.features;
+  const def = vocab!.features.find((x) => x.id === "毛色")!;
+  const editor = (current: string[]) =>
+    text(html(<FeatureEditor id="e" feature={def} residual={vocab!.residual} current={current} copy={f} busy={false} error={null} onSave={() => {}} onCancel={() => {}} />));
+
+  it("这一项原先没有值（从补选进来）叫「补选」，已有值的叫「修改」", () => {
+    expect(editor([])).toContain("补选「毛色」");
+    expect(editor([])).not.toContain("修改「毛色」");
+    expect(editor(["纯白"])).toContain("修改「毛色」");
+    expect(editor(["纯白"])).not.toContain("补选「毛色」");
   });
 });
 

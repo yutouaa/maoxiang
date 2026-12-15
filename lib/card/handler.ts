@@ -2,13 +2,14 @@
 // 路由文件（app/api/[species]/card/[id]/route.ts）只是把真实依赖传进来，
 // 这里的依赖都可注入，所以不起服务就能测。
 import type { ReadingRecord } from '@/lib/contracts'
-import { PngCache, cardFingerprint } from './cache'
+import { PngCache, cardFingerprint, type CachedPng } from './cache'
 import { renderCard, type CardVariant } from './render'
 import { loadCardFonts } from './fonts'
 import { loadTheme } from './theme'
 import { buildCardModel } from './model'
 import { Semaphore, WindowLimiter } from './limit'
 import { resolveOrigin, shareUrlFor } from './origin'
+import { clientAddress } from '@/lib/platform/client-address'
 
 /** 取数结果：结果记录（契约 ReadingRecord）。里面没有照片，也没有生日。 */
 export type CardRecord = ReadingRecord
@@ -18,6 +19,8 @@ export interface CardDeps {
   cache: PngCache
   limiter: WindowLimiter
   semaphore: Semaphore
+  /** 正在渲染的图，按指纹登记：同一张图的并发请求共用一次渲染，不各自再渲一遍。 */
+  inflight: Map<string, Promise<CachedPng>>
   render?: typeof renderCard
   env?: Record<string, string | undefined>
 }
@@ -29,8 +32,8 @@ const text = (status: number, message: string, headers: Record<string, string> =
   new Response(message, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', ...headers } })
 
 function clientKey(request: Request): string {
-  const xff = request.headers.get('x-forwarded-for')
-  return xff?.split(',')[0]?.trim() || 'local'
+  // 与接口层同一取法（从右往左数可信代理跳数），最左一项是客户端自己写的，不能当作限流依据
+  return clientAddress(request.headers) ?? 'local'
 }
 
 export function createDeps(partial: Pick<CardDeps, 'loadRecord'> & Partial<CardDeps>): CardDeps {
@@ -39,6 +42,7 @@ export function createDeps(partial: Pick<CardDeps, 'loadRecord'> & Partial<CardD
     // 每个 IP 每分钟最多 30 次真渲染；全局最多同时 2 个渲染
     limiter: new WindowLimiter(30, 60_000),
     semaphore: new Semaphore(2),
+    inflight: new Map(),
     ...partial,
   }
 }
@@ -78,13 +82,24 @@ export async function handleCardRequest(request: Request, params: { species: str
   let hit = deps.cache.get(fingerprint)
   const cacheState = hit ? 'HIT' : 'MISS'
   if (!hit) {
-    const wait = deps.limiter.take(clientKey(request))
-    if (wait !== null) return text(429, '请求太频繁了，请稍后再试。', { 'Retry-After': String(wait) })
+    // 同一张图已经有人在渲了：等它的结果，不占限流额度、不再排一次渲染
+    let pending = deps.inflight.get(fingerprint)
+    if (!pending) {
+      const wait = deps.limiter.take(clientKey(request))
+      if (wait !== null) return text(429, '请求太频繁了，请稍后再试。', { 'Retry-After': String(wait) })
+      pending = deps.semaphore
+        .run(() => render(model, variant))
+        .then((result) => {
+          const done: CachedPng = { png: result.png, etag }
+          deps.cache.set(fingerprint, done)
+          if (result.overflows.length > 0) console.warn(`[card] 版面溢出 ${result.overflows.map((o) => o.region).join(',')}（species=${params.species}）`)
+          return done
+        })
+        .finally(() => deps.inflight.delete(fingerprint))
+      deps.inflight.set(fingerprint, pending)
+    }
     try {
-      const result = await deps.semaphore.run(() => render(model, variant))
-      hit = { png: result.png, etag }
-      deps.cache.set(fingerprint, hit)
-      if (result.overflows.length > 0) console.warn(`[card] 版面溢出 ${result.overflows.map((o) => o.region).join(',')}（species=${params.species}）`)
+      hit = await pending
     } catch (e) {
       // 只记错误类型，不记名字、引文等内容
       console.error(`[card] 渲染失败：${(e as Error).name}`)

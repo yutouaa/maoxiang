@@ -79,6 +79,25 @@ describe("请求准入（每日限额与并发上限）", () => {
     expect(guard.admit("reading", { client: "B" }).ok).toBe(true); // 名额没被泄漏
   });
 
+  it("被并发限拒绝的请求不烧日配额：名额放出来之后同一个请求方还能用满日限", () => {
+    const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), {
+      dailyLimits: { create: 0, photo: 0, reading: 2 },
+      concurrency: { photo: 0, reading: 1 },
+    });
+    const holder = guard.admit("reading", { client: "B" }); // 占满唯一的并发名额
+    expect(holder.ok).toBe(true);
+    // A 连续被并发限拒绝很多次，不应该消耗 A 的每日 2 次
+    for (let i = 0; i < 5; i++) expect(guard.admit("reading", { client: "A" })).toEqual({ ok: false, retryAfterSec: 5 });
+    if (holder.ok) holder.release();
+    const a1 = guard.admit("reading", { client: "A" });
+    expect(a1.ok).toBe(true);
+    if (a1.ok) a1.release();
+    const a2 = guard.admit("reading", { client: "A" });
+    expect(a2.ok).toBe(true);
+    if (a2.ok) a2.release();
+    expect(guard.admit("reading", { client: "A" }).ok).toBe(false); // 真用了两次，第三次才被日限拒绝
+  });
+
   it("计数落在库里：重开后仍然有效", () => {
     const db = openDatabase(":memory:");
     const clock = mutableClock("2026-12-10T10:00:00Z");

@@ -80,6 +80,25 @@ test.describe("结果页：盘面就绪", () => {
     expect(await aside.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   });
 
+  test("取回命盘后，常驻的播报区才写进「命盘已取回。」：区域先于文字存在，前后是同一个元素", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord() });
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    // 后注册的先生效：只把取记录的 GET 拖住，其余请求原样放行
+    await page.route(`**/api/cat/readings/${exact.id}`, async (route) => {
+      if (route.request().method() === "GET") await gate;
+      await route.fallback();
+    });
+    await page.goto(`/cat/r/${exact.id}`, { waitUntil: "domcontentloaded" });
+    const status = main(page).locator("p.sr-only[role=status]").first();
+    await expect(status).toBeAttached();
+    await expect(status).toHaveText("");
+    await status.evaluate((el) => ((window as unknown as { __ready: Element }).__ready = el));
+    release();
+    await expect(status).toHaveText("命盘已取回。");
+    expect(await status.evaluate((el) => el === (window as unknown as { __ready: Element }).__ready)).toBe(true);
+  });
+
   test("记录不存在（已删除或过期）：给出说明与重新起盘入口", async ({ page }) => {
     await mockApi(page, exact, { record: "missing" });
     await page.goto(`/cat/r/${exact.id}`);
@@ -150,6 +169,28 @@ test.describe("结果页：识别可改", () => {
     // 上传的是前端处理后的副本：不含 EXIF 与 GPS 字样
     expect(upload?.body ?? "").not.toContain("Exif");
     expect(upload?.body ?? "").not.toContain("GPS");
+  });
+
+  test("识别还在上传时站内跳走：浏览器里这次上传被取消（不为没人看的结果继续占模型）", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord() });
+    // 上传永远不返回：只有页面主动取消，请求才会结束
+    await page.route("**/api/cat/readings/*/photo", () => new Promise<void>(() => {}));
+    await page.clock.setFixedTime(new Date("2026-12-10T04:00:00Z"));
+    await page.goto("/cat");
+    await page.getByLabel("猫名").fill("雪团");
+    await page.getByLabel("出生日期：年").selectOption("2021");
+    await page.getByLabel("出生日期：月").selectOption("6");
+    await page.getByLabel("出生日期：日").selectOption("15");
+    await page.getByTestId("photo-input").setInputFiles(await makeJpeg(page, { width: 800, height: 600 }));
+    await expect(page.getByTestId("photo-size")).toBeVisible();
+    await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
+    const sent = page.waitForRequest((r) => r.url().endsWith("/photo") && r.method() === "POST");
+    await page.waitForURL(`**/cat/r/${exact.id}`);
+    const upload = await sent;
+    await expect(page.locator("#features")).toContainText("正在识别");
+    const cancelled = page.waitForEvent("requestfailed", (r) => r === upload);
+    await page.locator(".site-header > div a").first().click(); // 站内跳转：页面没有整体刷新，只有 AbortSignal 能让请求结束
+    await cancelled;
   });
 
   test("识别上传失败：给出原因，仍可手选与解读，可重新上传", async ({ page }) => {

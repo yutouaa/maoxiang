@@ -4,14 +4,14 @@ import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, PHOTO_WINDOW, QR_SIZE, RE
 import { FONT_FAMILY_BODY, FONT_FAMILY_TITLE } from './fonts'
 import type { CardModel, CardTheme } from './types'
 
-type Style = Record<string, string | number>
-interface El {
+export type Style = Record<string, string | number>
+export interface El {
   type: string
   key?: string
   props: { style?: Style; children?: unknown; src?: string; width?: number; height?: number }
 }
 
-const el = (style: Style, children?: unknown, key?: string): El => ({ type: 'div', ...(key ? { key } : {}), props: { style: { display: 'flex', ...style }, children } })
+export const el = (style: Style, children?: unknown, key?: string): El => ({ type: 'div', ...(key ? { key } : {}), props: { style: { display: 'flex', ...style }, children } })
 const img = (src: string, width: number, height: number): El => ({ type: 'img', props: { src, width, height, style: { display: 'flex' } } })
 const text = (style: Style, s: string, key?: string): El => el(style, s, key)
 
@@ -42,7 +42,7 @@ function seal(theme: CardTheme, title: string, box: number, glyph: number, style
   )
 }
 
-function frame(theme: CardTheme, w: number, h: number, inset: number): El[] {
+export function frame(theme: { palette: Pick<CardTheme['palette'], 'gold' | 'goldDim'> }, w: number, h: number, inset: number): El[] {
   const { palette } = theme
   return [
     el({ position: 'absolute', left: inset, top: inset, width: w - inset * 2 - 4, height: h - inset * 2 - 4, border: `2px solid ${palette.gold}` }),

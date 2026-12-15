@@ -63,9 +63,24 @@ export function openDatabase(file: string, migrations: Migration[] = MIGRATIONS)
   const db = new DatabaseSync(file);
   // 删除时把页内容抹零：用户删除结果后不在文件里留残片
   db.exec("PRAGMA secure_delete = ON; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
-  if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL;");
+  // WAL 下 NORMAL 提交不逐次 fsync（写入快得多）：进程崩溃不丢数据，整机断电最多丢最近几次提交。
+  // 结果记录丢几条无碍（用户可以重新生成），计数也只是限流依据；删除要落实，由 withDurableWrites 在删除时临时升到 FULL。
+  if (file !== ":memory:") db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
   migrate(db, migrations);
   return db;
+}
+
+/**
+ * 在 fn 执行期间把 synchronous 升到 FULL，让这一次提交落盘后才返回；结束后恢复 NORMAL。
+ * 只能在事务之外用（SQLite 不允许事务里改这个设置）。用于删除：用户点了删除，就不能因为断电又出现。
+ */
+export function withDurableWrites<T>(db: DatabaseSync, fn: () => T): T {
+  db.exec("PRAGMA synchronous = FULL;");
+  try {
+    return fn();
+  } finally {
+    db.exec("PRAGMA synchronous = NORMAL;");
+  }
 }
 
 export function migrate(db: DatabaseSync, migrations: Migration[] = MIGRATIONS): number[] {

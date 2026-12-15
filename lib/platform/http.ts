@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ContractError, ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
+import { clientAddress } from "./client-address";
 import { retryAfterOf } from "./errors";
 import { nullLogger, type Logger } from "./log";
 import type { OpenedReading } from "./orchestrator";
@@ -72,10 +73,9 @@ export function ndjsonResponse(opened: OpenedReading, abort: AbortController): R
   });
 }
 
-/** 请求方标识：取代理头里的第一个地址，加盐哈希，只用于限流计数，不记原文。 */
+/** 请求方标识：取可信代理追加的那一项地址（见 client-address.ts），加盐哈希，只用于限流计数，不记原文。 */
 export function clientKey(req: Request, salt = process.env.CLIENT_KEY_SALT ?? "maoxiang"): string {
-  const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || req.headers.get("x-real-ip")?.trim() || "unknown";
+  const ip = clientAddress(req.headers) ?? "unknown";
   return createHash("sha256").update(`${salt}:${ip}`).digest("hex").slice(0, 16);
 }
 

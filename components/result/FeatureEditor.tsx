@@ -70,6 +70,8 @@ export default function FeatureEditor({
   const errorRef = useRef<HTMLDivElement>(null);
   const name = `edit-${feature.id}`;
   const type = feature.many ? "checkbox" : "radio";
+  // 原先没有值的那一项就是在补选（从「补选一项」进来的），标题跟着叫「补选」；改已有的芯片叫「修改」
+  const adding = current.length === 0;
 
   useEffect(() => headingRef.current?.focus(), []);
   // 保存按钮在保存中被禁用，焦点会丢；失败后把焦点交给错误提示，读屏读出原因
@@ -100,7 +102,7 @@ export default function FeatureEditor({
     >
       <fieldset className="min-w-0 border-0 p-0" disabled={busy}>
         <legend ref={headingRef} tabIndex={-1} className="font-kai text-lg tracking-[0.1em] text-gold outline-none">
-          {fill(copy.editTitle, { feature: feature.id })}
+          {fill(adding ? copy.addTitle : copy.editTitle, { feature: feature.id })}
         </legend>
         <p className="mt-1 text-sm text-paper-dim">{copy.pickOne}</p>
         <div className="-mx-2 mt-3 flex flex-col gap-2">

@@ -4,7 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { catFixtures } from "@/fixtures";
-import { MIGRATIONS, migrate, openDatabase } from "@/lib/platform/sqlite";
+import { MIGRATIONS, migrate, openDatabase, withDurableWrites } from "@/lib/platform/sqlite";
 import { createSqliteStore } from "@/lib/platform/sqlite-store";
 import { createMemoryStore, type ReadingStore, type StoredReading } from "@/lib/platform/store";
 
@@ -99,6 +99,36 @@ describe("SQLite 细节", () => {
     expect(got?.status).toBe("ready");
     expect(got?.reading).toEqual(fx.reading);
     b.close();
+  });
+
+  it("文件库用 WAL + synchronous=NORMAL；删除时临时升到 FULL，之后恢复；内存库不动", () => {
+    const sync = (db: DatabaseSync) => (db.prepare("PRAGMA synchronous").get() as { synchronous: number }).synchronous;
+    const NORMAL = 1;
+    const FULL = 2;
+    const file = path.join(tmp(), "sync.db");
+    const db = openDatabase(file);
+    expect((db.prepare("PRAGMA journal_mode").get() as { journal_mode: string }).journal_mode).toBe("wal");
+    expect(sync(db)).toBe(NORMAL);
+
+    const s = createSqliteStore(db);
+    s.insert(row());
+    expect(sync(db)).toBe(NORMAL); // 普通写入不升级
+
+    // 删除执行时确实是 FULL：用 withDurableWrites 在里面读一次
+    expect(withDurableWrites(db, () => sync(db))).toBe(FULL);
+    expect(sync(db)).toBe(NORMAL);
+    expect(s.delete("cat", "recordIdForTests0001")).toBe(true);
+    expect(sync(db)).toBe(NORMAL); // 删除完恢复
+    expect(s.get("cat", "recordIdForTests0001", NOW)).toBeNull();
+
+    // fn 抛错也要恢复
+    expect(() =>
+      withDurableWrites(db, () => {
+        throw new Error("boom");
+      }),
+    ).toThrow("boom");
+    expect(sync(db)).toBe(NORMAL);
+    s.close();
   });
 
   it("迁移可重复执行：第二次不再应用，版本不变", () => {

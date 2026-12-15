@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import LoreEntryView from "@/components/lore/LoreEntryView";
-import { entryTitle, loadDisplayLore } from "@/components/lore/load";
+import { loadDisplayLore } from "@/components/lore/load";
+import { entryPageDescription, entryPageTitle } from "@/components/lore/meta";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 
 type Props = { params: Promise<{ species: string; id: string }> };
@@ -16,7 +17,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { species, id } = await params;
   const entry = loadDisplayLore(species)?.byId.get(id);
-  return entry ? { title: entryTitle(entry), description: entry.quote } : {};
+  return entry ? { title: entryPageTitle(entry), description: entryPageDescription(entry) } : {};
 }
 
 export default async function LoreEntryPage({ params }: Props) {

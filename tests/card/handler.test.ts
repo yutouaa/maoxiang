@@ -165,6 +165,50 @@ describe('出图路由逻辑', () => {
     expect((await call(d, `${ids[2]}.png`, hdr('5.6.7.8'))).status).toBe(200) // 别的 IP
   })
 
+  it('同一张图的并发冷请求共用一次渲染，也不多占限流额度；失败不缓存，下一次重新渲', async () => {
+    let calls = 0
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const real = renderCard
+    const slow: typeof renderCard = async (model, variant) => {
+      calls++
+      await gate
+      return real(model, variant)
+    }
+    const d = deps({ render: slow, limiter: new WindowLimiter(1, 60_000) })
+    const hdr = { headers: { 'x-forwarded-for': '1.2.3.4' } }
+    // 限流额度只有 1 次：若每个请求各渲一遍，后两个会被 429
+    const pending = [call(d, `${ID}.png`, hdr), call(d, `${ID}.png`, hdr), call(d, `${ID}.png`, hdr)]
+    await vi.waitFor(() => expect(calls).toBe(1))
+    expect(d.inflight.size).toBe(1)
+    release()
+    const rs = await Promise.all(pending)
+    expect(rs.map((r) => r.status)).toEqual([200, 200, 200])
+    expect(calls).toBe(1)
+    expect(d.inflight.size).toBe(0)
+    const bodies = await Promise.all(rs.map(bytesOf))
+    expect(bodies[1].equals(bodies[0]) && bodies[2].equals(bodies[0])).toBe(true)
+    expect((await call(d, `${ID}.png`, hdr)).headers.get('x-card-cache')).toBe('HIT')
+
+    // 失败：同时等着的请求都拿到 500，登记被清掉，没有缓存坏结果；之后重试会重新渲
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    let boom = true
+    const flaky: typeof renderCard = async (model, variant) => {
+      calls++
+      if (boom) throw new Error('boom')
+      return real(model, variant)
+    }
+    const f = deps({ render: flaky })
+    const before = calls
+    const failed = await Promise.all([call(f, `${ID}.png`), call(f, `${ID}.png`)])
+    expect(failed.map((r) => r.status)).toEqual([500, 500])
+    expect(calls - before).toBe(1)
+    expect(f.inflight.size).toBe(0)
+    spy.mockRestore()
+    boom = false
+    expect((await call(f, `${ID}.png`)).status).toBe(200)
+  })
+
   it('渲染抛错返回 500 中文提示，且日志里不出现宠物名', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const res = await call(deps({ render: async () => { throw new Error(`boom ${exact.input.name}`) } }))

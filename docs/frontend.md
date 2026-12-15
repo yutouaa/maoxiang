@@ -167,6 +167,11 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 - **物种页之间的转场**：`app/[species]/template.tsx` 让物种内部的切换只有 `main` 淡入淡出，页头固定不动（`app/template.tsx` 管首页与物种页之间）。
 - **首页跑马灯能暂停**：滚动内容仍是 `aria-hidden`，上面盖一个透明复选框（点击、轻点、聚焦后按空格切换），悬停只在有悬停能力的设备上暂停；减少动效时静止。
 - **古籍总表不用 `content-visibility: auto`**：整页约 505 个节点，实测页内强制重排从约 1.1 ms 到约 0.1 ms，没有可感知的收益，却带来 paint containment 裁掉焦点环、滚动抖动的风险。总表顶部是「按书与门类跳转」目录，条目页顶部是真面包屑（`nav` + `ol`），两处的锚点由 `components/lore/load.ts` 的 `bookAnchor`、`menAnchor` 共用。
+- **取回命盘的播报**：`ResultView` 外层常驻一个 `role=status`，一开始是空的，记录取回后才写进 `copy.result.ready`（「命盘已取回。」）；live region 要先存在、文字后变化才会被念出来，所以它和骨架、各状态的内容是兄弟，不随状态换掉。
+- **离开页面取消请求**：取记录、识别上传、解读流都带 `AbortSignal`，卸载或被新请求取代时取消，晚到的结果不写状态。识别自动上传晚一个宏任务再发（`setTimeout 0`）：开发模式 StrictMode 的「先卸载再挂载」在同一个任务里，第一次的定时器被清理撤掉，只发一次请求，不会为同一张照片烧两次名额。**手改特征的保存不取消**：那是用户明确的操作，离开页面也让它写完。
+- **术语说明**：盘面表下的「十神、纳音是什么？」是原生 `<details>`（文案在 `result.chart.glossary`），不用脚本；补选特征的确认按钮写「补选这一项」，不再叫含糊的「添加」。
+- **404 页列出物种入口**：每个物种用自己的 `home.enter` 文案做入口，不写死「猫」。古籍条目页的 `title` 带书名（「喉珠腹镜（《猫苑》）」），`description` 是原文引文的前 80 字（逐字取自数据，不改写）。
+- **开发时改了 `copy.json` 或它的 schema，要重启 dev**：`lib/species/registry.ts` 在进程内缓存物种包，热更新不会让它重读，页面会 500。
 - **占位文字不降不透明度**：`.field-input::placeholder` 用 `paper-dim` 原色，降到 0.7 只剩 3.7 到 3.9:1，不过 WCAG 1.4.3。
 
 ## 测试

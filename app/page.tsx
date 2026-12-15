@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import type { Metadata, ResolvingMetadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import HomeBackdrop from "@/components/home/HomeBackdrop";
@@ -7,6 +9,24 @@ import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
 import PageShell from "@/components/ui/PageShell";
+import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
+import { resolveOrigin } from "@/lib/card/origin";
+
+/**
+ * 分享预览（微信、飞书等读 og:image 的爬虫）：图是品牌图，不属于任何物种。
+ * 绝对地址与结果页同一套（SITE_URL 优先，否则取请求的 Host），所以要读请求头：首页因此由静态变成按请求渲染，这是有意的取舍。
+ * title、description、siteName、locale 从根布局解析后的元数据里取，不在这里重复写一遍。
+ */
+export async function generateMetadata(_props: unknown, parent: ResolvingMetadata): Promise<Metadata> {
+  const { openGraph } = await parent;
+  return buildBrandShareMetadata({
+    origin: resolveOrigin(await headers()),
+    title: openGraph?.title.absolute ?? SITE_NAME,
+    description: openGraph?.description,
+    siteName: openGraph?.siteName,
+    locale: openGraph?.locale,
+  });
+}
 
 /** 首屏介绍 */
 const INTRO = "为你的宠物排年、月、日三柱，观面相毛色，再引古籍为据写成解读。每一句都注明依据，仅供娱乐。";

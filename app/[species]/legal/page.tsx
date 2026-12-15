@@ -9,7 +9,7 @@ type Props = { params: Promise<{ species: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { species } = await params;
   const copy = loadCopy(species);
-  return copy ? { title: copy.info.legal.title, description: copy.info.legal.lead } : {};
+  return copy ? { title: copy.info.legal.title, description: copy.info.legal.description } : {};
 }
 
 /** 免责声明与隐私说明（一页）：纯静态文本，不放运营方信息字段 */

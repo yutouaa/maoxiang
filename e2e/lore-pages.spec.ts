@@ -69,7 +69,7 @@ test.describe("古籍条目页", () => {
     await page.goto(`/cat/r/${s.id}`);
     const cite = s.reading.citations[0];
     const first = page.locator("main").getByTestId("citation-quote").first();
-    await page.locator("main details").first().locator("summary").click();
+    await page.locator("#reading details").first().locator("summary").click(); // 盘面表下另有「十神、纳音是什么？」的 details，引文的只在解读卡里
     await expect(first).toHaveText(cite.quote);
     await page.locator("main").getByRole("link", { name: "查看条目页" }).first().click();
     await expect(page).toHaveURL(new RegExp(`/cat/lore/${cite.id}$`));
