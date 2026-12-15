@@ -5,3 +5,4 @@ export * from "./phone";
 export * from "./schema";
 export * from "./service";
 export * from "./sms";
+export * from "./sms-guard";

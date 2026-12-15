@@ -6,7 +6,7 @@
  * 隐私：手机号是登录必须的，明文存在 user.phoneNumber；session 里的 IP 与 UA 不记（见 service.ts 的钩子），
  * 库里没有生日、照片、IP 原文。注销账号时 user 行连同它的 session、account 一并删除（外键级联）。
  */
-export const AUTH_TABLES = ["user", "session", "account", "verification", "app_secrets"] as const;
+export const AUTH_TABLES = ["user", "session", "account", "verification", "app_secrets", "auth_events"] as const;
 
 export const AUTH_SCHEMA_SQL = `
   CREATE TABLE "user" (
@@ -62,4 +62,22 @@ export const AUTH_SCHEMA_SQL = `
     name TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+`;
+
+/**
+ * 防刷用的事件表（迁移 4）：每发一条验证码、每校验一次记一行，限流、冷却、全局预算都数这张表，落库所以重启不丢。
+ * 号码只存带密钥的哈希（HMAC，密钥是会话密钥），库里没有号码明文；请求方是已哈希的地址摘要。保留两天，过期由 housekeep 清掉。
+ */
+export const AUTH_GUARD_SCHEMA_SQL = `
+  CREATE TABLE auth_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL CHECK (kind IN ('sms', 'verify')),
+    at TEXT NOT NULL,
+    day TEXT NOT NULL,
+    phone_hash TEXT NOT NULL DEFAULT '',
+    client TEXT NOT NULL
+  );
+  CREATE INDEX auth_events_phone ON auth_events (kind, phone_hash, at);
+  CREATE INDEX auth_events_client ON auth_events (kind, client, at);
+  CREATE INDEX auth_events_day ON auth_events (kind, day);
 `;

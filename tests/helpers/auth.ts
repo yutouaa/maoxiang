@@ -14,6 +14,17 @@ const url = (p: string) => `http://localhost${p}`;
 const json = (method: string, p: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(url(p), { method, headers: { "content-type": "application/json", host: "localhost", ...headers }, body: JSON.stringify(body) });
 
+/** 防刷闸全关：登录流程的测试会反复给同一个号码发码；防刷自己的测试在 sms-guard.test.ts 里按需打开。 */
+export const NO_AUTH_LIMITS = {
+  SMS_COOLDOWN_SEC: "0",
+  SMS_PER_PHONE_DAILY: "0",
+  SMS_PER_CLIENT_HOURLY: "0",
+  SMS_PER_CLIENT_DAILY: "0",
+  SMS_CLIENT_PHONES_DAILY: "0",
+  SMS_DAILY_BUDGET: "0",
+  AUTH_VERIFY_PER_CLIENT_HOURLY: "0",
+};
+
 export interface AuthHarness extends Harness {
   outbox: SmsMessage[];
   lastCode(): string;
@@ -22,7 +33,7 @@ export interface AuthHarness extends Harness {
 
 export function installAuthRuntime(overrides: RuntimeOverrides = {}): AuthHarness {
   const outbox: SmsMessage[] = [];
-  const h = installRuntime({ sms: createFakeSmsSender({ echo: false, outbox }), ...overrides });
+  const h = installRuntime({ sms: createFakeSmsSender({ echo: false, outbox }), ...overrides, env: { ...NO_AUTH_LIMITS, ...overrides.env } });
   const lastCode = () => {
     const m = outbox.at(-1);
     if (!m) throw new Error("还没有发出过验证码");
