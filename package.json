@@ -23,6 +23,7 @@
     "e2e": "playwright test",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
+    "check:audit": "node scripts/check-audit.mjs",
     "check:external": "node scripts/check-external-urls.mjs",
     "check:env": "node scripts/check-env-example.mjs",
     "smoke": "node scripts/smoke.mjs",

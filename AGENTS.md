@@ -42,6 +42,7 @@ npm run build          # next build
 npm run e2e            # Playwright（需先 build；容器里用 PLAYWRIGHT_CHROMIUM_EXECUTABLE 指向预装的 Chromium）
 npm run check:secrets  # 密钥扫描
 npm run check:licenses # 依赖许可扫描
+npm run check:audit    # 依赖安全扫描（npm audit，生产依赖 high 及以上失败）
 npm run check:external # 外域静态检测
 ```
 

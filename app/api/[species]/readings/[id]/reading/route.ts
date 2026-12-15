@@ -6,7 +6,7 @@ import { handle } from "@/lib/platform/route";
  * 已完成的记录再次请求会重放，不再调模型；正在生成时返回 409。
  */
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
-  return handle(async (rt) => {
+  return handle(req, async (rt) => {
     const { species, id } = await params;
     // 客户端断开（或已经断开）就中止：上游模型调用随之取消，不再为没人看的解读花钱
     const abort = new AbortController();

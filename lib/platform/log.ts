@@ -3,6 +3,8 @@
  * 规则：这些键的值一律替换为 [已脱敏]，不管嵌套多深；字符串里出现 data URL（图片）或 sk- 长串也会被抹掉。
  */
 
+import { currentRequestId } from "./request-context";
+
 const REDACTED_KEYS = new Set([
   "apikey",
   "api_key",
@@ -66,7 +68,9 @@ export function createLogger(opts: { sink?: LogSink; level?: LogLevel; now?: () 
   const now = opts.now ?? (() => new Date());
   const emit = (level: LogLevel, event: string, fields?: Record<string, unknown>) => {
     if (order[level] < min) return;
-    const record = { t: now().toISOString(), level, event, ...(redact(fields ?? {}) as object) };
+    // 请求处理期间的日志自动带上请求 id（见 request-context.ts）；调用方显式给了 requestId 则以调用方为准
+    const requestId = currentRequestId();
+    const record = { t: now().toISOString(), level, event, ...(requestId ? { requestId } : {}), ...(redact(fields ?? {}) as object) };
     sink(JSON.stringify(record));
   };
   return {

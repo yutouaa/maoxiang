@@ -4,6 +4,7 @@ import { clientAddress } from "./client-address";
 import { retryAfterOf } from "./errors";
 import { nullLogger, type Logger } from "./log";
 import type { OpenedReading } from "./orchestrator";
+import { bindRequestContext } from "./request-context";
 
 /** 路由与编排层之间的 HTTP 辅助：错误响应、NDJSON 流、请求方标识。 */
 
@@ -20,15 +21,19 @@ export function errorBody(code: ErrorCode, message: string) {
   return { error: { code, message } };
 }
 
-/** 把任意异常翻成统一的错误响应；未预期的异常记日志，对外只说「服务出了点问题」。 */
-export function errorResponse(err: unknown, log: Logger = nullLogger): Response {
+/**
+ * 把任意异常翻成统一的错误响应；未预期的异常对外只说「服务出了点问题」。
+ * 未预期的异常交给 onUnexpected（错误上报，会写日志）；没给就只记一行日志。
+ */
+export function errorResponse(err: unknown, log: Logger = nullLogger, onUnexpected?: (err: unknown) => void): Response {
   if (isContractError(err)) {
     const headers: Record<string, string> = {};
     const retryAfter = retryAfterOf(err);
     if (err.code === "rate_limited" && retryAfter !== null) headers["retry-after"] = String(Math.max(1, Math.ceil(retryAfter)));
     return jsonResponse(errorBody(err.code, err.message), ERROR_HTTP_STATUS[err.code], headers);
   }
-  log.error("route.unhandled", { message: err instanceof Error ? err.message : String(err) });
+  if (onUnexpected) onUnexpected(err);
+  else log.error("route.unhandled", { message: err instanceof Error ? err.message : String(err) });
   return jsonResponse(errorBody("internal", "服务出了点问题，请稍后再试"), 500);
 }
 
@@ -39,8 +44,9 @@ export function errorResponse(err: unknown, log: Logger = nullLogger): Response 
 export function ndjsonResponse(opened: OpenedReading, abort: AbortController): Response {
   const encoder = new TextEncoder();
   const iterator = opened.events;
+  // pull、cancel 由读取方（HTTP 服务器）驱动，不在请求的调用栈里：绑上请求上下文，流里的日志才带请求 id
   const body = new ReadableStream<Uint8Array>({
-    async pull(controller) {
+    pull: bindRequestContext(async (controller: ReadableStreamDefaultController<Uint8Array>) => {
       try {
         const { value, done } = await iterator.next();
         if (done) {
@@ -53,15 +59,15 @@ export function ndjsonResponse(opened: OpenedReading, abort: AbortController): R
         opened.dispose();
         controller.error(new Error("事件流中断"));
       }
-    },
-    async cancel() {
+    }),
+    cancel: bindRequestContext(async () => {
       abort.abort();
       try {
         await iterator.return(undefined);
       } finally {
         opened.dispose();
       }
-    },
+    }),
   });
   return new Response(body, {
     status: 200,

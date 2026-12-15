@@ -27,10 +27,10 @@ async function loadRecord(species: string, id: string) {
 // 缓存与限流状态放在模块作用域，同一个进程里所有请求共用
 const deps = createDeps({ loadRecord })
 
-// 取数或运行时出错（库忙、配置不对）时，给中文纯文本，不让 Next 的默认英文 500 页漏出去。
-function internalError(e: unknown): Response {
+// 取数或运行时出错（库忙、配置不对）时，给中文纯文本，不让 Next 的默认英文 500 页漏出去；同时上报（日志，配置了地址时外发）。
+function internalError(e: unknown, request: Request): Response {
   try {
-    getRuntime().log.error('card.unhandled', { message: e instanceof Error ? e.message : String(e) })
+    void getRuntime().errors.report(e, { source: 'route', method: request.method, path: new URL(request.url).pathname })
   } catch {
     // 运行时本身起不来：没有可用的日志器
   }
@@ -44,6 +44,6 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ species
   try {
     return await handleCardRequest(request, await ctx.params, deps)
   } catch (e) {
-    return internalError(e)
+    return internalError(e, request)
   }
 }
