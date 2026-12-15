@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import { LEGAL_SECTION_KEYS } from "@/components/copy/schema";
-import AboutPage from "@/app/[species]/about/page";
+import AboutPage, { generateMetadata as aboutMetadata } from "@/app/[species]/about/page";
 import LegalPage, { generateMetadata as legalMetadata } from "@/app/[species]/legal/page";
-import InputPage from "@/app/[species]/page";
+import InputPage, { generateMetadata as inputMetadata } from "@/app/[species]/page";
 import NotFound from "@/app/not-found";
 import ResultPage from "@/app/[species]/r/[id]/page";
 
@@ -128,6 +128,29 @@ describe("免责页的 meta description", () => {
       expect(description).toContain("仅供娱乐");
       expect(description).toContain("不保存");
       expect(description).toContain("模型");
+    });
+  }
+});
+
+describe("输入页与关于页的 meta description", () => {
+  for (const id of listCopySpecies()) {
+    it(`${id}：50 到 90 字，专为搜索摘要与分享预览写的，不是页面上导语的复述`, async () => {
+      const copy = loadCopy(id)!;
+      const input = await inputMetadata(params(id));
+      const about = await aboutMetadata(params(id));
+      expect(input.description).toBe(copy.input.description);
+      expect(about.description).toBe(copy.info.about.description);
+      for (const d of [String(input.description), String(about.description)]) {
+        const n = [...d].length;
+        expect(n, d).toBeGreaterThanOrEqual(50);
+        expect(n, d).toBeLessThanOrEqual(90);
+      }
+      expect(input.description).not.toBe(copy.input.intro);
+      expect(about.description).not.toBe(copy.info.about.lead);
+      // 说得出这一页能做什么 / 讲了什么
+      expect(String(input.description)).toMatch(/生日/);
+      expect(String(input.description)).toContain("仅供娱乐");
+      expect(String(about.description)).toMatch(/时柱/);
     });
   }
 });

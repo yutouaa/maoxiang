@@ -8,7 +8,7 @@ type Props = { params: Promise<{ species: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { species } = await params;
   const copy = loadCopy(species);
-  return copy ? { title: copy.info.about.title, description: copy.info.about.lead } : {};
+  return copy ? { title: copy.info.about.title, description: copy.info.about.description } : {};
 }
 
 /** 关于本站：纯静态文本，文案在 species/<id>/copy.json 的 info.about */

@@ -4,13 +4,6 @@ import { ApiError } from "../api/errors";
 /** 接口错误的中文提示；不是 ApiError（比如代码里抛的）就给一句兜底 */
 export const errorMessage = (err: unknown): string => (err instanceof ApiError ? err.message : "请稍后再试。");
 
-/** 「2024-02-04T16:27:00+08:00」→「2月4日 16:27」；格式不对原样返回 */
-export function formatTermTime(iso: string): string {
-  const m = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
-  if (!m) return iso;
-  return `${Number(m[1])}月${Number(m[2])}日 ${m[3]}:${m[4]}`;
-}
-
 /** 「2026-12-07」→「2026 年 12 月 7 日」；格式不对原样返回 */
 export function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);

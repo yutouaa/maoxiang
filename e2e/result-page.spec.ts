@@ -364,10 +364,13 @@ test.describe("结果页：三种生日模式的盘面", () => {
       const chart = page.locator("#chart");
       if (s.dir === "adoption") {
         await expect(chart.getByText("到家日盘", { exact: true })).toBeVisible();
-        await expect(chart).toContainText(`交「${s.chart.boundary.term}」`);
+        // 交节日的说明来自各柱的 note 与引擎的 warnings，面板自己不另写一行
+        await expect(chart).toContainText(`当天${s.chart.boundary.term}交节`);
+        await expect(chart).toContainText("是交节日");
       } else {
         await expect(chart.getByText("代用", { exact: true })).toBeVisible();
-        await expect(chart).toContainText("日柱借用到家日");
+        await expect(chart).toContainText("日柱用到家日代用");
+        await expect(chart).toContainText("出生在此之前的话，月柱会不同");
       }
     });
   }

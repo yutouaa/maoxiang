@@ -37,6 +37,8 @@ export const copySchema = z.object({
   input: z.object({
     title: text,
     intro: text,
+    /** 输入页的 meta 描述（搜索结果与分享预览里的那一句）：写这一页能做什么，不是页面上的导语 */
+    description: text,
     steps: z.array(z.object({ n: text, title: text, body: text })).length(3),
     name: z.object({ label: text, placeholder: text, hint: text }),
     sex: z.object({
@@ -106,7 +108,8 @@ export const copySchema = z.object({
   }),
   info: z.object({
     back: text,
-    about: infoPage.extend({ sections: z.array(infoSection).min(1) }),
+    /** description 是页面的 meta 描述：写这一页讲了什么，不是 lead 的复述 */
+    about: infoPage.extend({ description: text, sections: z.array(infoSection).min(1) }),
     /** description 是页面的 meta 描述（60 到 90 字，概括三类声明；lead 太短，不能直接当描述） */
     legal: infoPage.extend({ description: text, sections: mapOfSections(LEGAL_SECTION_KEYS) }),
   }),
@@ -135,10 +138,12 @@ export const copySchema = z.object({
       confidence: z.object({ high: text, medium: text, low: text }),
       dayMaster: z.object({ label: text, season: text, yin: text, yang: text, summary: text }),
       elements: z.object({ title: text, names: z.object({ 木: text, 火: text, 土: text, 金: text, 水: text }), aria: text }),
-      boundary: text,
       notes: text,
-      /** 到家日盘不写：引擎的 warnings 恒带「三柱均按到家日起盘」一条（docs/chart-rules.md），盘面角标也已标明，再写一遍就重复了 */
-      mode: z.object({ exact: text, year_month: text }),
+      /**
+       * 盘面下方的说明只留引擎没说的：到家日盘与只知年月，引擎的 warnings 与各柱的 note 已经把「按什么起算、交节前后各是什么柱」说全了
+       * （docs/chart-rules.md），再写一遍就重复。所以只有「按出生日期起盘」这一句是面板自己的。
+       */
+      mode: z.object({ exact: text }),
     }),
     flow: z.object({
       title: text,

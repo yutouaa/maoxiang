@@ -4,7 +4,6 @@ import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import Card from "../ui/Card";
 import Chip from "../ui/Chip";
-import { formatTermTime } from "./format";
 
 type ChartCopy = SpeciesCopy["result"]["chart"];
 
@@ -187,11 +186,8 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
       </div>
 
       <div className="mt-6 space-y-1 text-sm leading-7 text-paper-dim">
-        {/* 到家日盘不重复写：盘面角标与引擎的第一条 warnings（「三柱均按到家日起盘」）已经说了 */}
-        {chart.mode !== "adoption" && <p>{copy.mode[chart.mode]}</p>}
-        {chart.boundary.jieDay && chart.boundary.term && chart.boundary.termTime && (
-          <p>{fill(copy.boundary, { term: chart.boundary.term, time: formatTermTime(chart.boundary.termTime) })}</p>
-        )}
+        {/* 只写引擎没说的：到家日盘、只知年月、交节日，各柱的 note 与引擎的 warnings 已经把起算依据和交节前后的柱说全了，这里不再复述 */}
+        {chart.mode === "exact" && <p>{copy.mode.exact}</p>}
         {notes.map((n) => (
           <p key={n.key}>
             {copy.pillarNames[n.key]}：{n.note}
