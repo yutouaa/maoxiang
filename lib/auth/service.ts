@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
+import type { Clock } from "@/lib/contracts";
 import { betterAuth } from "better-auth";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { CODE_LENGTH, type AccountUser, type SendCodeResponse } from "./api-paths";
 import type { AuthConfig, AuthMethodId } from "./config";
 import { AuthError, isAuthError } from "./errors";
 import { maskPhone, normalizePhone } from "./phone";
+import { createAuthGuard, type AuthGuard } from "./sms-guard";
 import type { SmsSender } from "./sms";
 
 /**
@@ -43,6 +45,8 @@ export interface AuthService {
   /** 未登录返回 null；会话快过期时会带续期的 Set-Cookie。 */
   getSession(headers: Headers): Promise<WithCookies<AccountUser> | null>;
   signOut(headers: Headers): Promise<string[]>;
+  /** 清理过期的验证码、会话与防刷事件，返回清掉的行数；运行时的定时清理会调它。 */
+  housekeep(now: Date): number;
 }
 
 export interface AuthLogger {
@@ -56,6 +60,9 @@ export interface AuthDeps {
   config: AuthConfig;
   sms: SmsSender;
   log: AuthLogger;
+  clock: Clock;
+  /** 防刷闸；不传就按 config.limits 建一个落在同一个库里的（测试要替换时才传）。 */
+  guard?: AuthGuard;
 }
 
 /** 验证码有效期（秒）与重发间隔（秒）。重发间隔由防刷模块强制，这里只是告诉前端。 */
@@ -88,6 +95,7 @@ export function createDisabledAuth(): AuthService {
     verifyCode: async () => off(),
     getSession: async () => null,
     signOut: async () => off(),
+    housekeep: () => 0,
   };
 }
 
@@ -128,8 +136,10 @@ function toAccountUser(user: { id: string; phoneNumber?: string | null; createdA
 }
 
 export function createAuthService(deps: AuthDeps): AuthService {
-  const { db, config, sms, log } = deps;
+  const { db, config, sms, log, clock } = deps;
   if (config.methods.length === 0) return createDisabledAuth();
+  const secret = resolveSecret(db, config);
+  const guard = deps.guard ?? createAuthGuard(db, config.limits, secret);
 
   const sendOTP = async ({ phoneNumber: phone, code }: { phoneNumber: string; code: string }): Promise<void> => {
     try {
@@ -163,7 +173,7 @@ export function createAuthService(deps: AuthDeps): AuthService {
 
   const secure = config.siteUrl?.startsWith("https://") === true;
   const auth = betterAuth({
-    secret: resolveSecret(db, config),
+    secret,
     // 直接调 auth.api 不需要它；给个固定值只是让 Better Auth 不在启动时抱怨没设
     baseURL: config.siteUrl ?? "http://localhost:3000",
     database: db,
@@ -200,8 +210,14 @@ export function createAuthService(deps: AuthDeps): AuthService {
     enabled: true,
     methods: config.methods,
 
-    async sendCode(phoneRaw) {
+    async sendCode(phoneRaw, ctx) {
       const phone = rejectBadPhone(phoneRaw);
+      // 防刷闸在发之前过；放行即记账，发送失败也不退（见 sms-guard.ts）
+      const verdict = guard.admitSend(phone, ctx.client, clock.now());
+      if (!verdict.ok) {
+        log.warn("auth.send_denied", { reason: verdict.reason, retryAfterSec: verdict.retryAfterSec });
+        throw new AuthError("rate_limited", verdict.message, verdict.retryAfterSec);
+      }
       try {
         await auth.api.sendPhoneNumberOTP({ body: { phoneNumber: phone }, headers: new Headers() });
       } catch (e) {
@@ -214,6 +230,11 @@ export function createAuthService(deps: AuthDeps): AuthService {
     async verifyCode(phoneRaw, code, ctx) {
       const phone = rejectBadPhone(phoneRaw);
       if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code)) throw new AuthError("invalid_code");
+      const verdict = guard.admitVerify(ctx.client, clock.now());
+      if (!verdict.ok) {
+        log.warn("auth.verify_denied", { reason: verdict.reason, retryAfterSec: verdict.retryAfterSec });
+        throw new AuthError("rate_limited", verdict.message, verdict.retryAfterSec);
+      }
       try {
         const res = await auth.api.verifyPhoneNumber({
           // 只传号码与验证码：多余字段（updatePhoneNumber、disableSession、附加字段）一律不让外部带
@@ -249,6 +270,13 @@ export function createAuthService(deps: AuthDeps): AuthService {
       } catch (e) {
         throw translateError(e, log, "signOut");
       }
+    },
+
+    housekeep(now) {
+      const iso = now.toISOString();
+      const expiredCodes = Number(db.prepare("DELETE FROM verification WHERE expiresAt < ?").run(iso).changes);
+      const expiredSessions = Number(db.prepare(`DELETE FROM "session" WHERE expiresAt < ?`).run(iso).changes);
+      return expiredCodes + expiredSessions + guard.purge(now);
     },
   };
 }

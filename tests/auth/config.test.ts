@@ -10,6 +10,20 @@ describe("账号配置", () => {
     expect(c.sms.provider).toBe("fake");
   });
 
+  it("防刷各道闸：缺省值、可改、0 为不限、非法值报变量名", () => {
+    expect(loadAuthConfig({}).limits).toEqual({
+      cooldownSec: 60,
+      perPhoneDaily: 8,
+      perClientHourly: 10,
+      perClientDaily: 30,
+      clientPhonesDaily: 5,
+      dailyBudget: 2000,
+      verifyPerClientHourly: 60,
+    });
+    expect(loadAuthConfig({ SMS_COOLDOWN_SEC: "0", SMS_DAILY_BUDGET: "500" }).limits).toMatchObject({ cooldownSec: 0, dailyBudget: 500 });
+    expect(() => loadAuthConfig({ SMS_DAILY_BUDGET: "-1", SMS_COOLDOWN_SEC: "abc" })).toThrow(/SMS_DAILY_BUDGET[\s\S]*SMS_COOLDOWN_SEC|SMS_COOLDOWN_SEC[\s\S]*SMS_DAILY_BUDGET/);
+  });
+
   it("AUTH_METHODS 留空或写 none 就是关闭", () => {
     expect(loadAuthConfig({ AUTH_METHODS: "" }).methods).toEqual([]);
     expect(loadAuthConfig({ AUTH_METHODS: "none" }).methods).toEqual([]);

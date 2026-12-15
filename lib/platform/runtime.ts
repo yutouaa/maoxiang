@@ -128,7 +128,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
   const sms =
     overrides.sms ??
     createFakeSmsSender({ echo: authConfig.sms.fakeEcho, outboxFile: authConfig.sms.fakeOutbox });
-  const auth = overrides.auth ?? createAuthService({ db: authDb, config: authConfig, sms, log });
+  const auth = overrides.auth ?? createAuthService({ db: authDb, config: authConfig, sms, log, clock });
 
   const rawModels = overrides.models ?? createModelAdapters(config, { log, fetch: overrides.fetch });
   // 模型调用计入每日预算；live 以外的模式没有真实花费，不计量
@@ -170,7 +170,9 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
   const housekeep = (): number => {
     try {
       const n = orchestrator.purgeExpired();
-      if (n > 0) log.info("housekeeping.purged", { removed: n });
+      // 账号侧：过期的验证码与会话、两天前的防刷事件（不计入返回值：返回值是过期的结果记录数）
+      const authRows = auth.housekeep(clock.now());
+      if (n > 0 || authRows > 0) log.info("housekeeping.purged", { removed: n, authRows });
       return n;
     } catch (e) {
       log.error("housekeeping.failed", { message: e instanceof Error ? e.message : String(e) });

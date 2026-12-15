@@ -66,6 +66,12 @@ export default defineConfig({
       // 假短信不回显验证码，改写到文件，e2e 从那里取（e2e/support/sms-outbox.ts）
       SMS_FAKE_ECHO: "0",
       SMS_FAKE_OUTBOX: path.join(process.cwd(), ".data", "e2e-sms-outbox.jsonl"),
+      // 所有 e2e 请求在服务端看来是同一个来源，来源级的防刷闸关掉；冷却与号码日限保留（每个用例用自己的号码）
+      SMS_PER_CLIENT_HOURLY: "0",
+      SMS_PER_CLIENT_DAILY: "0",
+      SMS_CLIENT_PHONES_DAILY: "0",
+      SMS_DAILY_BUDGET: "0",
+      AUTH_VERIFY_PER_CLIENT_HOURLY: "0",
     },
     timeout: 120_000,
   },

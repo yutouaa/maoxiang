@@ -52,6 +52,17 @@ test.describe("手机号验证码登录走真实 HTTP", () => {
     expect((await cross.json()).error.code).toBe("forbidden");
   });
 
+  test("防刷：同一个号码 60 秒内再要验证码被拒，带 Retry-After 与中文提示", async ({ request }) => {
+    const phone = "13700000003";
+    expect((await request.post("/api/auth/send-code", { headers: json, data: { phone } })).status()).toBe(200);
+    const again = await request.post("/api/auth/send-code", { headers: json, data: { phone } });
+    expect(again.status()).toBe(429);
+    expect(Number(again.headers()["retry-after"])).toBeGreaterThan(0);
+    const err = (await again.json()).error;
+    expect(err.code).toBe("rate_limited");
+    expect(err.message).toMatch(/秒后/);
+  });
+
   test("没有别的账号接口：Better Auth 自带的路径一概不存在", async ({ request }) => {
     for (const p of ["/api/auth/sign-in/phone-number", "/api/auth/phone-number/send-otp", "/api/auth/get-session", "/api/auth/reset-password"]) {
       const res = await request.post(p, { headers: json, data: {} });
