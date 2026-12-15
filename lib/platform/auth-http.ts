@@ -1,5 +1,6 @@
 import { AuthError } from "@/lib/auth/errors";
 import { readBodyCapped } from "./http";
+import type { Runtime } from "./runtime";
 
 /** 账号接口的 HTTP 辅助：带 Set-Cookie 的 JSON 响应、请求体读取、来源检查。 */
 
@@ -70,4 +71,26 @@ export function assertSameOrigin(req: Request, siteUrl: string | null): void {
     return;
   }
   if (req.headers.get("sec-fetch-site") === "cross-site") throw new AuthError("forbidden");
+}
+
+/** 必须已登录：账号功能关闭报 auth_disabled，没登录报 unauthorized。返回账号 id。 */
+export async function requireUserId(rt: Runtime, req: Request): Promise<string> {
+  if (!rt.auth.enabled) throw new AuthError("auth_disabled");
+  const session = await rt.auth.getSession(req.headers);
+  if (!session) throw new AuthError("unauthorized");
+  return session.value.id;
+}
+
+/**
+ * 可选登录：登录了返回账号 id，否则 null（匿名照常用）。跨站来的请求一律当匿名，
+ * 免得别的网站借你的 cookie 往你的账号里塞东西。
+ */
+export async function optionalUserId(rt: Runtime, req: Request): Promise<string | null> {
+  if (!rt.auth.enabled) return null;
+  try {
+    assertSameOrigin(req, rt.siteUrl);
+  } catch {
+    return null;
+  }
+  return (await rt.auth.getSession(req.headers))?.value.id ?? null;
 }

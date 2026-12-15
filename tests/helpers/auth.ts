@@ -3,6 +3,9 @@ import * as sendCodeRoute from "@/app/api/auth/send-code/route";
 import * as verifyRoute from "@/app/api/auth/verify/route";
 import * as sessionRoute from "@/app/api/auth/session/route";
 import * as signOutRoute from "@/app/api/auth/sign-out/route";
+import * as listRoute from "@/app/api/account/readings/route";
+import * as deleteOwnedRoute from "@/app/api/account/readings/[species]/[id]/route";
+import * as claimRoute from "@/app/api/account/claim/route";
 import { installRuntime, type Harness } from "./api";
 import type { RuntimeOverrides } from "@/lib/platform/runtime";
 
@@ -62,7 +65,16 @@ export function cookieOf(res: Response): string {
     .join("; ");
 }
 
+const withCookie = (cookie: string | undefined, headers: Record<string, string> = {}) => ({ ...(cookie ? { cookie } : {}), ...headers });
+
 export const authApi = {
+  readings: (cookie?: string) => listRoute.GET(new Request(url("/api/account/readings"), { headers: withCookie(cookie) })),
+  claim: (cookie: string | undefined, items: unknown, headers: Record<string, string> = {}) =>
+    claimRoute.POST(json("POST", "/api/account/claim", typeof items === "object" && items !== null && "items" in items ? items : { items }, withCookie(cookie, headers))),
+  deleteOwned: (cookie: string | undefined, species: string, id: string, headers: Record<string, string> = {}) =>
+    deleteOwnedRoute.DELETE(new Request(url(`/api/account/readings/${species}/${id}`), { method: "DELETE", headers: withCookie(cookie, headers) }), {
+      params: Promise.resolve({ species, id }),
+    }),
   sendCode: (phone: string, headers: Record<string, string> = {}) => sendCodeRoute.POST(json("POST", "/api/auth/send-code", { phone }, headers)),
   verify: (phone: string, code: string, headers: Record<string, string> = {}) => verifyRoute.POST(json("POST", "/api/auth/verify", { phone, code }, headers)),
   session: (cookie?: string) => sessionRoute.GET(new Request(url("/api/auth/session"), { headers: cookie ? { cookie } : {} })),

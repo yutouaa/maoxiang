@@ -7,6 +7,11 @@
  * 3. POST /api/auth/verify     校验验证码，成功即登录（没有账号会顺带注册）
  * 4. POST /api/auth/sign-out   退出登录
  *
+ * 登录之后的「我的结果」：
+ * 5. GET    /api/account/readings                      我名下的结果列表（新的在前）
+ * 6. POST   /api/account/claim                         把本机记着的匿名结果（编号加删除凭证）认领到我名下
+ * 7. DELETE /api/account/readings/{species}/{id}       删除我名下的一条结果（不需要删除凭证，换了设备也能删）
+ *
  * 错误体与结果接口同形：{ error: { code, message } }，message 一律中文、可直接展示；code 见 ./errors。
  */
 export const AUTH_PATHS = {
@@ -14,7 +19,13 @@ export const AUTH_PATHS = {
   sendCode: "/api/auth/send-code",
   verify: "/api/auth/verify",
   signOut: "/api/auth/sign-out",
+  readings: "/api/account/readings",
+  claim: "/api/account/claim",
+  deleteReading: (species: string, id: string) => `/api/account/readings/${species}/${id}`,
 } as const;
+
+/** 一次最多认领几条：与本机最多记住的条数（components/api/local.ts 的 MAX_KEPT）一致。 */
+export const MAX_CLAIM_ITEMS = 20;
 
 /** 验证码位数（Better Auth 手机号插件的缺省值，页面上的输入框按它限长）。 */
 export const CODE_LENGTH = 6;
@@ -45,4 +56,39 @@ export interface SendCodeResponse {
 
 export interface VerifyResponse {
   user: AccountUser;
+}
+
+/** 我名下的一条结果（列表用，不含盘面与解读）。 */
+export interface ReadingSummary {
+  id: string;
+  species: string;
+  status: "draft" | "ready";
+  name: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface ReadingListResponse {
+  items: ReadingSummary[];
+}
+
+export interface ClaimItem {
+  species: string;
+  id: string;
+  deleteToken: string;
+}
+
+/**
+ * claimed：认领成功；already：本来就在我名下（重复认领不报错）；
+ * taken：凭证对，但已经归了别的账号；gone：找不到、已过期或凭证不对（不区分，免得被拿来探测）。
+ */
+export type ClaimOutcome = "claimed" | "already" | "taken" | "gone";
+
+export interface ClaimResultItem {
+  id: string;
+  outcome: ClaimOutcome;
+}
+
+export interface ClaimResponse {
+  results: ClaimResultItem[];
 }

@@ -63,6 +63,34 @@ test.describe("手机号验证码登录走真实 HTTP", () => {
     expect(err.message).toMatch(/秒后/);
   });
 
+  test("认领匿名结果：匿名创建 → 登录 → 认领 → 出现在我的结果 → 换设备（不带凭证）也能删", async ({ request }) => {
+    const phone = "13700000004";
+    const created = await request.post("/api/cat/readings", {
+      headers: json,
+      data: { schemaVersion: 1, species: "cat", name: "认领测试", sex: "female", birth: { mode: "exact", year: 2021, month: 6, day: 15 } },
+    });
+    const { id, deleteToken } = await created.json();
+
+    // 没登录：列表与认领都是 401
+    expect((await request.get("/api/account/readings")).status()).toBe(401);
+    expect((await request.post("/api/account/claim", { headers: json, data: { items: [{ species: "cat", id, deleteToken }] } })).status()).toBe(401);
+
+    await request.post("/api/auth/send-code", { headers: json, data: { phone } });
+    const code = await waitForCode(phone);
+    expect((await request.post("/api/auth/verify", { headers: json, data: { phone, code } })).status()).toBe(200);
+
+    const claim = await request.post("/api/account/claim", { headers: json, data: { items: [{ species: "cat", id, deleteToken }] } });
+    expect(claim.status()).toBe(200);
+    expect((await claim.json()).results).toEqual([{ id, outcome: "claimed" }]);
+    const list = (await (await request.get("/api/account/readings")).json()).items;
+    expect(list.map((r: { id: string }) => r.id)).toContain(id);
+
+    // 删除名下的结果不需要删除凭证（换了设备也能删）
+    expect((await request.delete(`/api/account/readings/cat/${id}`)).status()).toBe(204);
+    expect((await request.get(`/api/cat/readings/${id}`)).status()).toBe(404);
+    expect((await (await request.get("/api/account/readings")).json()).items.map((r: { id: string }) => r.id)).not.toContain(id);
+  });
+
   test("没有别的账号接口：Better Auth 自带的路径一概不存在", async ({ request }) => {
     for (const p of ["/api/auth/sign-in/phone-number", "/api/auth/phone-number/send-otp", "/api/auth/get-session", "/api/auth/reset-password"]) {
       const res = await request.post(p, { headers: json, data: {} });
