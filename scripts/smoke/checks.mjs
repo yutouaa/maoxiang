@@ -10,6 +10,9 @@ export const CHECKS = [
   { name: '不存在的物种', path: '/none', status: 404 },
   // 出图路由已挂上：编号格式不对时回 404，不能是 500，也不能是页面
   { name: '出图路由（坏编号）', path: '/api/none/card/not-an-id.png', status: [400, 404] },
+  // 健康检查：运行时与存储都通；请求 id 由 proxy 写进响应头
+  { name: '健康检查', path: '/api/health', status: 200, type: 'application/json', contains: '"status":"ok"', header: ['x-request-id', '-'] },
+  { name: '页面带请求 id', path: '/cat', status: 200, header: ['x-request-id', '-'] },
   // 安全响应头（CSP）在位
   { name: '首页带 CSP', path: '/', status: 200, header: ['content-security-policy', "default-src 'self'"] },
 ]

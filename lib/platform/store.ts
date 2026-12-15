@@ -30,6 +30,8 @@ export interface ReadingStore {
   delete(species: string, id: string): boolean;
   /** 清掉已过期的记录，返回条数。 */
   purgeExpired(now: Date): number;
+  /** 健康检查用：确认存储还能读写，不可用时抛出。没有外部依赖的实现可以不提供。 */
+  ping?(): void;
   close(): void;
 }
 

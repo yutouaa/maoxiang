@@ -184,6 +184,8 @@ export interface PlatformConfig {
   dailyTokenBudget: number;
   /** 过期记录清理的间隔（毫秒）。 */
   housekeepingIntervalMs: number;
+  /** 错误上报的接收地址（可选）。设置后，未预期的服务端错误会以 JSON POST 过去；不设置则只写日志。 */
+  errorReportUrl: string | null;
 }
 
 export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
@@ -202,6 +204,7 @@ export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
     },
     dailyTokenBudget: intVar(env, "DAILY_TOKEN_BUDGET", 2_000_000, problems, 0, 2_000_000_000),
     housekeepingIntervalMs: intVar(env, "HOUSEKEEPING_INTERVAL_MS", 3_600_000, problems, 1000, 86_400_000),
+    errorReportUrl: urlVar(env, "ERROR_REPORT_URL", problems) ?? null,
   };
   if (problems.length > 0) throw new ConfigError(problems);
   return config;

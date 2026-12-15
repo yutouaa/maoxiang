@@ -92,6 +92,9 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
       purgeUsage.run(dayKey(new Date(today.getTime() - 90 * 24 * 3600 * 1000)));
       return n;
     },
+    ping() {
+      db.prepare("SELECT 1").get();
+    },
     close() {
       if (db.isOpen) db.close();
     },

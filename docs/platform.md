@@ -19,7 +19,11 @@
 | `lib/platform/sqlite.ts`、`sqlite-store.ts` | SQLite（`node:sqlite`）：打开、迁移（可重复执行，失败回滚）、结果存储 |
 | `lib/platform/limits.ts` | 请求准入：每个请求方每天各类请求的上限（落库）、照片与解读的全局并发上限（内存） |
 | `lib/platform/budget.ts` | 每日 token 预算熔断（落库）与模型用量计量包装 |
-| `instrumentation.ts` | 服务启动时装配运行时：配置不合法就直接失败，不等到第一个请求 |
+| `instrumentation.ts` | 服务启动时装配运行时：配置不合法就直接失败，不等到第一个请求；另导出 `onRequestError`（Next 捕获到服务端错误时调用，转给错误上报）|
+| `proxy.ts` | 给每个请求配请求 id（请求头转给路由，响应头 `x-request-id` 回给调用方）。Next 16 里 `middleware` 改名 `proxy` |
+| `lib/platform/request-id.ts`、`request-context.ts` | 请求 id 的取舍与生成（纯函数）；请求上下文（AsyncLocalStorage，日志器据此自动带 `requestId`）|
+| `lib/platform/error-report.ts` | 错误上报：整理报告、写日志、可选外发、去重、进程级未捕获异常 |
+| `lib/platform/health.ts`、`app/api/health/route.ts` | 健康检查 |
 
 ## 模式（`MODEL_MODE`）
 
@@ -62,6 +66,7 @@
 | `CLIENT_KEY_SALT` | `maoxiang` | 请求方标识的盐 |
 | `TRUSTED_PROXY_HOPS` | 1 | 前面有几层会追加 `X-Forwarded-For` 的代理；限流取从右数第几项地址。0 表示不信任代理头，所有请求共用一个计数 |
 | `LOG_LEVEL` | `info` | `debug` 时多输出调试日志 |
+| `ERROR_REPORT_URL` | - | 错误上报的接收地址（http 或 https）；不设置则只写日志。地址不进日志（只在启动日志里记主机名） |
 
 ## 存储、限流与预算
 
@@ -72,6 +77,53 @@
 - 文件库开 WAL 加 `synchronous = NORMAL`：提交不逐次 fsync，写入快得多；进程崩溃不丢数据，整机断电最多丢最近几次提交（结果可重新生成，计数只是限流依据）。**删除不受影响**：`delete` 与 `purgeExpired` 经 `withDurableWrites` 临时升到 `FULL`，落盘后才返回，用户删了就不会因断电又冒出来。该设置不能在事务里改，所以只在事务外用。
 - 迁移在 `lib/platform/sqlite.ts` 的 `MIGRATIONS` 数组里追加，版本号递增，不要改已发布的版本。
 - 单进程部署假设：并发计数与解读锁在内存里；多进程要换成库里的租约，目前不需要。
+
+## 健康检查、请求 id 与错误上报
+
+### 健康检查：`GET /api/health`
+
+存活与就绪合一，给进程守护、探针和人手动 `curl` 用。不调模型、不查额度、不计入限流，可以高频访问；响应不缓存。
+
+```
+200 {"status":"ok","time":"2026-12-15T04:00:00.000Z","uptimeSeconds":12,"checks":{"runtime":"ok","database":"ok"}}
+503 {"status":"error",...,"checks":{"runtime":"ok","database":"fail"}}      存储读写失败
+503 {"status":"error",...,"checks":{"runtime":"fail"}}                      运行时装配失败（配置不合法、库打不开）
+```
+
+响应体只有各项的 `ok` 或 `fail`，没有版本、路径、模型与密钥信息；失败细节写日志（`health.database_failed`、`health.runtime_failed`，带同一个请求 id）。存储的检查是 `ReadingStore.ping()`（SQLite 里是一条 `SELECT 1`；没有外部依赖的实现可以不提供）。以后加新的依赖项（队列、外部服务）时，在 `Runtime.health()` 里加一项。
+
+### 请求 id
+
+- `proxy.ts` 给每个请求配一个 id：写进转发给路由与页面的请求头，也写进响应头 `x-request-id`。请求自带的 id 只在字符安全（字母、数字、点、下划线、连字符）且长度 8 到 64 时沿用，否则换成新的 UUID；id 会原样写进日志与响应头，不能让外部输入夹带换行或超长内容。
+- 路由外壳 `handle(req, fn)`（`lib/platform/route.ts`）在整个处理过程里设置请求上下文（`AsyncLocalStorage`），日志器据此在**每一行**日志上自动带 `requestId`，包括解读事件流里的日志，不必把 id 往下传。上下文存在 `globalThis` 上：生产构建会把同一个模块打进多个 chunk，模块级的存储会互不相通。
+- 调用方（用户、前端、探针）报上来一个 `x-request-id`，就可以在日志里按 `requestId` 找到那一次请求的全部日志。
+- proxy 不匹配静态资源（`_next/static`、`_next/image`、`fonts/`、站点图标）。以后在 `proxy.ts` 里加别的逻辑时，让它们共用同一个 `NextResponse`，别丢掉请求 id 那几行。
+
+### 错误上报
+
+未预期的服务端错误统一走 `lib/platform/error-report.ts`，一份报告含：发生时间、来源（`route`、`render`、`action`、`proxy`、`process`）、请求 id、方法、路径（不含查询串）、路由模式、Next 的 `digest`、错误类型、脱敏后的消息（最多 500 字）、最多 10 帧堆栈（不含消息行）、指纹（类型、去掉数字的消息、首帧去行号，用于归类）。**不含**请求头、请求体、查询串、生日、照片；消息经 `redactString` 抹掉密钥与图片数据。
+
+1. 一定写一行结构化日志 `error.report`（级别 `error`），不需要任何配置。
+2. 设置了 `ERROR_REPORT_URL` 时，再把同一份报告（加 `service: "maoxiang"`）以 JSON `POST` 过去。超时 3 秒；接收端挂了、超时、返回非 2xx 只记一行 `error.report.sink_failed` 警告（只写状态码或错误类别，**不写地址**，地址可能带令牌），绝不影响请求。同一指纹 60 秒内只外发一次，日志每次都写，防止一个故障刷爆接收端。
+
+哪些错误会上报：
+
+| 场景 | 路径 |
+|---|---|
+| 路由里未预期的异常（`handle` 接住后翻成 500）| `handle` 的 catch → 上报。契约内的业务错误（400、404、409、429……）不是故障，不上报 |
+| 分享卡路由取数出意外 | `card/[id]/route.ts` 的 `internalError` → 上报 |
+| 页面渲染出错、Server Action 出错、proxy 出错，以及没被外壳接住的路由异常 | Next 调用 `instrumentation.ts` 的 `onRequestError` → 上报 |
+| 进程级未捕获异常、未处理的 Promise 拒绝 | `uncaughtExceptionMonitor` 钩子，只旁观、不吞异常，进程照常退出；日志必写，外发尽力而为 |
+
+模型调用失败、写作器降级、看图不可用是**预期内的降级**（见故障矩阵），沿用各自的日志事件（`writer.failed`、`vision.failed` 等），不算错误上报。
+
+没有引入 Sentry 等第三方 SDK：官方的 Next.js 包同时带浏览器端脚本（会向外域发请求，与总则 4 冲突），服务端部分又依赖整套 OpenTelemetry；本站只需要服务端的几十行逻辑。`ErrorReporter` 是只有 `report(err, ctx)` 的小接口，哪天要接 Sentry 或 GlitchTip，在 `createRuntime` 里换一个实现即可（接收端要是 Sentry 协议，别忘了先按总则 8 查许可）。
+
+## 依赖安全扫描
+
+- **Dependabot**（`.github/dependabot.yml`）：每周一上海 9 点对 npm 与 GitHub Actions 各开 PR。次版本与补丁版本按「生产」「开发」各合一个 PR；`next` 与 `eslint-config-next`、`react` 一族必须一起升，单独成组；大版本一个依赖一个 PR；`@types/node` 不升大版本（运行时固定 Node 22）。Dependabot 的安全更新与告警是仓库设置里的开关，不在这个文件里。
+- **`npm run check:audit`**（`scripts/check-audit.mjs`）：只读 `package-lock.json`，不需要先安装。生产依赖里有 `high` 及以上的漏洞时失败（`--level=moderate` 或 `AUDIT_LEVEL` 可调）；含开发依赖的全量结果只列出供参考，不拦截（开发工具链的漏洞通常碰不到线上，且常常没有可用的修复，不能让它卡住所有 PR）。连不上 npm 时退出码为 2，并提示被拒的主机名，不换镜像站。
+- **`.github/workflows/audit.yml`**：依赖文件变动的 PR 与 main、每周一、手动触发。单独成一个工作流，不放进主 CI：新公布的漏洞是外部事件，不能让与依赖无关的 PR 平白变红。
 
 ## 录制与回放
 
@@ -136,3 +188,4 @@ npm run smoke:model           # 只做真模型冒烟：文本、JSON、流式�
 - `tests/pipeline-faults.test.ts`：上表的故障矩阵、限流、并发、取消、陈旧锁。
 - `tests/store.test.ts`：内存与 SQLite 两种存储的同一份行为约定；迁移可重复、失败回滚；表结构不含照片与生日。
 - `tests/platform-limits.test.ts`、`tests/platform-runtime.test.ts`：限额、并发、预算、分日、落库后重启仍在、留存清理、启动钩子。
+- `tests/observability-request-id.test.ts`：请求 id 的取舍、请求上下文与日志、事件流里的上下文、`proxy.ts`；`tests/observability-errors.test.ts`：错误报告的内容与脱敏、指纹、外发与去重、接收端故障、进程级钩子；`tests/observability-routes.test.ts`：`/api/health` 的 200 与两种 503、路由外壳的请求 id 与上报；`tests/check-audit.test.ts`：依赖扫描的解析与门槛。

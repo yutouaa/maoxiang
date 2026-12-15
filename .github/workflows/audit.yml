@@ -1,0 +1,44 @@
+name: Audit
+
+# 依赖安全扫描（npm audit）。和主 CI 分开：新公布的漏洞是外部事件，不能让与依赖无关的 PR 平白变红。
+# 触发：依赖文件变动的 PR 与 main、每周一一次（上海 9 点多）、手动。
+# 规则见 scripts/check-audit.mjs：生产依赖里有 high 及以上的漏洞才失败，开发依赖只列出来供参考。
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - scripts/check-audit.mjs
+      - .github/workflows/audit.yml
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - scripts/check-audit.mjs
+      - .github/workflows/audit.yml
+  schedule:
+    - cron: "23 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: npm audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # npm audit 只读 package-lock.json，不需要安装依赖
+      - name: 依赖安全扫描
+        run: npm run check:audit

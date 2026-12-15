@@ -113,7 +113,7 @@ describe("请求体上限（服务端边界）", () => {
       expect(res.headers.get("content-type")).toContain("text/plain");
       expect(res.headers.get("cache-control")).toBe("no-store");
       expect(await res.text()).toBe("服务出了点问题，请稍后再试。");
-      expect(rt.logs.some((l) => l.includes("card.unhandled"))).toBe(true);
+      expect(rt.logs.some((l) => l.includes("error.report") && l.includes("库忙"))).toBe(true);
     });
   });
 });
