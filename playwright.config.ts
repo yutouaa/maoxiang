@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
@@ -55,7 +56,17 @@ export default defineConfig({
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     // 内存库、关闭限流：每次启动都是干净的，E2E 不会被每日限额挡住
-    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0" },
+    env: {
+      MODEL_MODE: "mock",
+      DATABASE_PATH: ":memory:",
+      RATE_DAILY_CREATE: "0",
+      RATE_DAILY_PHOTO: "0",
+      RATE_DAILY_READING: "0",
+      DAILY_TOKEN_BUDGET: "0",
+      // 假短信不回显验证码，改写到文件，e2e 从那里取（e2e/support/sms-outbox.ts）
+      SMS_FAKE_ECHO: "0",
+      SMS_FAKE_OUTBOX: path.join(process.cwd(), ".data", "e2e-sms-outbox.jsonl"),
+    },
     timeout: 120_000,
   },
 });

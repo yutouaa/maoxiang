@@ -7,6 +7,7 @@ import {
   type ReadingWriter,
   type VisionAdapter,
 } from "@/lib/contracts";
+import { createAuthService, createFakeSmsSender, loadAuthConfig, type AuthService, type SmsSender } from "@/lib/auth";
 import { createChartEngine } from "@/lib/chart";
 import { createLoreMatcher } from "@/lib/lore";
 import { createReadingWriter } from "@/lib/reading";
@@ -48,6 +49,10 @@ export interface RuntimeOverrides {
   safety?: ContentSafety;
   guard?: RequestGuard;
   budget?: BudgetBreaker;
+  /** 账号服务；不传就按 AUTH_* 配置建一个。 */
+  auth?: AuthService;
+  /** 短信发送器；不传就按 SMS_PROVIDER 建（目前只有假实现）。 */
+  sms?: SmsSender;
   errors?: ErrorReporter;
   models?: ModelAdapters;
   fetch?: typeof fetch;
@@ -65,6 +70,9 @@ export interface Runtime {
   store: ReadingStore;
   guard: RequestGuard;
   budget: BudgetBreaker;
+  auth: AuthService;
+  /** 站点地址（SITE_URL），账号接口检查请求来源用；没配为 null。 */
+  siteUrl: string | null;
   log: Logger;
   /** 错误上报：未预期的服务端错误经它写日志，配置了 ERROR_REPORT_URL 时还会外发。 */
   errors: ErrorReporter;
@@ -114,6 +122,14 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
   const guard = overrides.guard ?? (db ? createRequestGuard(db, clock, platform) : openGuard);
   const budget = overrides.budget ?? (db ? createSqliteBudget(db, platform.dailyTokenBudget) : openBudget);
 
+  // 账号表与结果表在同一个库里；测试替换了结果存储（没有库）时，账号用一个自己的内存库
+  const authConfig = loadAuthConfig(env);
+  const authDb = db ?? openDatabase(":memory:");
+  const sms =
+    overrides.sms ??
+    createFakeSmsSender({ echo: authConfig.sms.fakeEcho, outboxFile: authConfig.sms.fakeOutbox });
+  const auth = overrides.auth ?? createAuthService({ db: authDb, config: authConfig, sms, log });
+
   const rawModels = overrides.models ?? createModelAdapters(config, { log, fetch: overrides.fetch });
   // 模型调用计入每日预算；live 以外的模式没有真实花费，不计量
   const models: ModelAdapters =
@@ -127,9 +143,14 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     ...describeModelConfig(config),
     retentionDays: platform.retentionDays,
     dailyTokenBudget: platform.dailyTokenBudget,
+    authMethods: authConfig.methods,
+    smsProvider: authConfig.methods.length > 0 ? authConfig.sms.provider : null,
     // 只记接收端的主机名：完整地址可能带令牌
     errorReportHost: platform.errorReportUrl ? new URL(platform.errorReportUrl).host : null,
   });
+  if (authConfig.methods.length > 0 && authConfig.sms.provider === "fake" && !authConfig.sms.fakeEcho && !authConfig.sms.fakeOutbox) {
+    log.warn("sms.fake_silent", { hint: "短信通道是假实现且没有开启回显，验证码不会发给任何人；本机调试设 SMS_FAKE_ECHO=1" });
+  }
 
   const orchestrator = createOrchestrator({
     chart: overrides.chart ?? base.chart,
@@ -175,7 +196,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     clearInterval(timer);
     store.close();
   };
-  return { config, platform, orchestrator, models, store, guard, budget, log, errors, clock, housekeep, health, close };
+  return { config, platform, orchestrator, models, store, guard, budget, auth, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
 }
 
 const GLOBAL_KEY = Symbol.for("maoxiang.runtime");

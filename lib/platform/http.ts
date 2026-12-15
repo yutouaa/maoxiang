@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isAuthError } from "@/lib/auth/errors";
 import { ContractError, ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
 import { clientAddress } from "./client-address";
 import { retryAfterOf } from "./errors";
@@ -31,6 +32,13 @@ export function errorResponse(err: unknown, log: Logger = nullLogger, onUnexpect
     const retryAfter = retryAfterOf(err);
     if (err.code === "rate_limited" && retryAfter !== null) headers["retry-after"] = String(Math.max(1, Math.ceil(retryAfter)));
     return jsonResponse(errorBody(err.code, err.message), ERROR_HTTP_STATUS[err.code], headers);
+  }
+  if (isAuthError(err)) {
+    // 账号接口的业务错误（手机号不对、验证码不对、限流……）照常返回；只有 internal 是意外，交给上报
+    if (err.code === "internal") onUnexpected?.(err);
+    const headers: Record<string, string> = {};
+    if (err.retryAfterSec !== undefined) headers["retry-after"] = String(Math.max(1, Math.ceil(err.retryAfterSec)));
+    return jsonResponse({ error: { code: err.code, message: err.message } }, err.status, headers);
   }
   if (onUnexpected) onUnexpected(err);
   else log.error("route.unhandled", { message: err instanceof Error ? err.message : String(err) });

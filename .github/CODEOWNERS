@@ -17,6 +17,10 @@
 /.github/               @yutouaa
 /scripts/check-*.mjs    @yutouaa
 
+# 账号（手机号登录、短信防刷、账号页、认领匿名结果）
+/lib/auth/              @yutouaa
+/docs/auth.md           @yutouaa
+
 # T2 站点前端
 /app/[[]species]/       @yutouaa
 /components/            @yutouaa

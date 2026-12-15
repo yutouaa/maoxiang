@@ -27,6 +27,15 @@ const REDACTED_KEYS = new Set([
   "prompt",
   "content",
   "text",
+  // 账号：手机号、验证码、会话与密钥不进日志
+  "phone",
+  "phonenumber",
+  "otp",
+  "smscode",
+  "secret",
+  "cookie",
+  "setcookie",
+  "set-cookie",
 ]);
 
 const DATA_URL = /data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]{16,}/gi;

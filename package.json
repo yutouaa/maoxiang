@@ -41,6 +41,7 @@
   "dependencies": {
     "@resvg/resvg-js": "2.6.2",
     "ajv": "8.20.0",
+    "better-auth": "1.7.30",
     "nanoid": "6.0.2",
     "next": "16.5.1",
     "qrcode": "1.5.4",
