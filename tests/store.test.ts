@@ -35,6 +35,7 @@ function row(over: Partial<StoredReading> = {}): StoredReading {
     lore: null,
     reading: null,
     deleteTokenHash: "a".repeat(64),
+    ownerId: null,
     ...over,
   };
 }
@@ -43,6 +44,111 @@ const stores: [string, () => ReadingStore][] = [
   ["内存存储", () => createMemoryStore()],
   ["SQLite 存储", () => createSqliteStore(openDatabase(":memory:"))],
 ];
+
+/** 归属测试要账号存在（SQLite 有外键），内存存储不检查。 */
+const ownershipStores: [string, () => { store: ReadingStore; user(id: string): string }][] = [
+  ["内存存储", () => ({ store: createMemoryStore(), user: (id) => id })],
+  [
+    "SQLite 存储",
+    () => {
+      const db = openDatabase(":memory:");
+      return {
+        store: createSqliteStore(db),
+        user(id) {
+          db.prepare(`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, 'n', ?, 0, 'x', 'x')`).run(id, `${id}@x.invalid`);
+          return id;
+        },
+      };
+    },
+  ],
+];
+
+describe.each(ownershipStores)("%s：结果归属", (_name, make) => {
+  const HASH = "b".repeat(64);
+  const ID = (n: number) => `ownedRecord${String(n).padStart(9, "0")}`;
+
+  it("带归属插入、按账号列出：新的在前、过期的不列、别人的不列、有条数上限", () => {
+    const { store, user } = make();
+    const me = user("u-me");
+    const other = user("u-other");
+    store.insert(row({ id: ID(1), ownerId: me, createdAt: "2026-12-01T00:00:00.000Z" }));
+    store.insert(row({ id: ID(2), ownerId: me, createdAt: "2026-12-05T00:00:00.000Z", input: { name: "球球", sex: "male", mode: "exact" }, status: "ready" }));
+    store.insert(row({ id: ID(3), ownerId: me, expiresAt: new Date(NOW.getTime() - 1000).toISOString() }));
+    store.insert(row({ id: ID(4), ownerId: other }));
+    store.insert(row({ id: ID(5) })); // 匿名
+
+    const list = store.listByOwner(me, NOW, 10);
+    expect(list.map((r) => r.id)).toEqual([ID(2), ID(1)]);
+    expect(list[0]).toEqual({ id: ID(2), species: "cat", status: "ready", name: "球球", createdAt: "2026-12-05T00:00:00.000Z", expiresAt: expect.any(String) });
+    expect(store.listByOwner(me, NOW, 1).map((r) => r.id)).toEqual([ID(2)]);
+    expect(store.listByOwner("nobody", NOW, 10)).toEqual([]);
+    expect(store.get("cat", ID(1), NOW)?.ownerId).toBe(me);
+    expect(store.get("cat", ID(5), NOW)?.ownerId).toBeNull();
+  });
+
+  it("认领：令牌对才行；重复认领是 already；别人已认领是 taken；找不到、过期、物种不符、令牌错都是 gone", () => {
+    const { store, user } = make();
+    const a = user("u-a");
+    const b = user("u-b");
+    store.insert(row({ id: ID(1), deleteTokenHash: HASH }));
+    store.insert(row({ id: ID(2), deleteTokenHash: HASH, expiresAt: new Date(NOW.getTime() - 1000).toISOString() }));
+
+    expect(store.claim("cat", ID(1), "c".repeat(64), a, NOW)).toBe("gone"); // 令牌错
+    expect(store.claim("cat", ID(1), "short", a, NOW)).toBe("gone"); // 不是合法摘要
+    expect(store.claim("cat", "nope", HASH, a, NOW)).toBe("gone");
+    expect(store.claim("fixture-dog", ID(1), HASH, a, NOW)).toBe("gone");
+    expect(store.claim("cat", ID(2), HASH, a, NOW)).toBe("gone"); // 过期
+    expect(store.get("cat", ID(1), NOW)?.ownerId).toBeNull(); // 失败的认领没有留下痕迹
+
+    expect(store.claim("cat", ID(1), HASH, a, NOW)).toBe("claimed");
+    expect(store.claim("cat", ID(1), HASH, a, NOW)).toBe("already");
+    expect(store.claim("cat", ID(1), HASH, b, NOW)).toBe("taken");
+    expect(store.get("cat", ID(1), NOW)?.ownerId).toBe(a);
+    expect(store.listByOwner(a, NOW, 10).map((r) => r.id)).toEqual([ID(1)]);
+    expect(store.listByOwner(b, NOW, 10)).toEqual([]);
+  });
+
+  it("删除自己名下的：别人的、匿名的、不存在的都删不掉", () => {
+    const { store, user } = make();
+    const a = user("u-a");
+    const b = user("u-b");
+    store.insert(row({ id: ID(1), ownerId: a }));
+    store.insert(row({ id: ID(2) }));
+    expect(store.deleteOwned("cat", ID(1), b)).toBe(false);
+    expect(store.deleteOwned("cat", ID(2), a)).toBe(false);
+    expect(store.deleteOwned("cat", "nope", a)).toBe(false);
+    expect(store.deleteOwned("fixture-dog", ID(1), a)).toBe(false);
+    expect(store.deleteOwned("cat", ID(1), a)).toBe(true);
+    expect(store.get("cat", ID(1), NOW)).toBeNull();
+    expect(store.get("cat", ID(2), NOW)).not.toBeNull();
+  });
+});
+
+describe("SQLite：账号注销级联", () => {
+  it("删掉用户，名下的结果跟着没了，匿名的与别人的不受影响", () => {
+    const db = openDatabase(":memory:");
+    const s = createSqliteStore(db);
+    for (const id of ["u-a", "u-b"]) db.prepare(`INSERT INTO "user" (id, name, email, emailVerified, createdAt, updatedAt) VALUES (?, 'n', ?, 0, 'x', 'x')`).run(id, `${id}@x.invalid`);
+    s.insert(row({ id: "cascadeRecord0000001", ownerId: "u-a" }));
+    s.insert(row({ id: "cascadeRecord0000002", ownerId: "u-b" }));
+    s.insert(row({ id: "cascadeRecord0000003" }));
+    db.prepare(`DELETE FROM "user" WHERE id = 'u-a'`).run();
+    expect(s.get("cat", "cascadeRecord0000001", NOW)).toBeNull();
+    expect(s.get("cat", "cascadeRecord0000002", NOW)).not.toBeNull();
+    expect(s.get("cat", "cascadeRecord0000003", NOW)).not.toBeNull();
+  });
+
+  it("老库升级：迁移 5 之前存在的结果仍然可读，归属为空", () => {
+    const db = new DatabaseSync(":memory:");
+    migrate(db, MIGRATIONS.filter((m) => m.version <= 4));
+    db.prepare(
+      "INSERT INTO readings (id, species, status, created_at, expires_at, input_json, chart_json, delete_token_hash) VALUES (?, 'cat', 'draft', ?, ?, ?, ?, ?)",
+    ).run("legacyRecord00000001", NOW.toISOString(), new Date(NOW.getTime() + 86400_000).toISOString(), JSON.stringify({ name: "老记录", sex: "female", mode: "exact" }), JSON.stringify(fx.chart), "a".repeat(64));
+    expect(migrate(db, MIGRATIONS)).toEqual([5]);
+    const s = createSqliteStore(db);
+    expect(s.get("cat", "legacyRecord00000001", NOW)?.ownerId).toBeNull();
+  });
+});
 
 describe.each(stores)("%s：同一份行为约定", (_name, make) => {
   it("插入后可读，内容原样；物种不符取不到", () => {

@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+import type { ClaimOutcome, ReadingSummary } from "@/lib/auth/api-paths";
 import type { ChartJSON, FeaturesJSON, LoreResult, PublicInput, ReadingJSON } from "@/lib/contracts";
 
 /**
@@ -17,6 +19,15 @@ export interface StoredReading {
   reading: ReadingJSON | null;
   /** 删除令牌的 SHA-256 十六进制。 */
   deleteTokenHash: string;
+  /** 归属的账号；匿名结果为 null（缺省也是 null）。 */
+  ownerId?: string | null;
+}
+
+/** 两个十六进制摘要是否相等（定长比较）。 */
+export function sameHash(a: string, b: string): boolean {
+  const x = Buffer.from(a, "hex");
+  const y = Buffer.from(b, "hex");
+  return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
 }
 
 export interface ReadingStore {
@@ -30,6 +41,15 @@ export interface ReadingStore {
   delete(species: string, id: string): boolean;
   /** 清掉已过期的记录，返回条数。 */
   purgeExpired(now: Date): number;
+  /** 某个账号名下未过期的结果，新的在前，最多 limit 条。 */
+  listByOwner(ownerId: string, now: Date, limit: number): ReadingSummary[];
+  /**
+   * 凭删除令牌的哈希把一条匿名结果归到账号下。找不到、已过期、物种不符、令牌不对都是 gone（不区分）；
+   * 已经是自己的是 already；令牌对但归了别人是 taken。
+   */
+  claim(species: string, id: string, tokenHash: string, ownerId: string, now: Date): ClaimOutcome;
+  /** 删除账号名下的一条结果；不是自己的或不存在返回 false。 */
+  deleteOwned(species: string, id: string, ownerId: string): boolean;
   /** 健康检查用：确认存储还能读写，不可用时抛出。没有外部依赖的实现可以不提供。 */
   ping?(): void;
   close(): void;
@@ -62,6 +82,26 @@ export function createMemoryStore(): ReadingStore {
     delete(species, id) {
       const row = rows.get(id);
       if (!row || row.species !== species) return false;
+      return rows.delete(id);
+    },
+    listByOwner(ownerId, now, limit) {
+      return [...rows.values()]
+        .filter((r) => r.ownerId === ownerId && new Date(r.expiresAt).getTime() > now.getTime())
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, limit)
+        .map((r) => ({ id: r.id, species: r.species, status: r.status, name: r.input.name, createdAt: r.createdAt, expiresAt: r.expiresAt }));
+    },
+    claim(species, id, tokenHash, ownerId, now) {
+      const row = rows.get(id);
+      if (!row || row.species !== species || new Date(row.expiresAt).getTime() <= now.getTime() || !sameHash(row.deleteTokenHash, tokenHash)) return "gone";
+      if (row.ownerId === ownerId) return "already";
+      if (row.ownerId) return "taken";
+      row.ownerId = ownerId;
+      return "claimed";
+    },
+    deleteOwned(species, id, ownerId) {
+      const row = rows.get(id);
+      if (!row || row.species !== species || row.ownerId !== ownerId) return false;
       return rows.delete(id);
     },
     purgeExpired(now) {
