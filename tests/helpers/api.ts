@@ -35,7 +35,7 @@ export function installRuntime(overrides: RuntimeOverrides = {}): Harness {
   const { env, ...rest } = overrides;
   const rt = createRuntime({
     // 测试用内存库；限流与预算默认关闭（专门的测试再打开）
-    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
+    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", SMS_FAKE_ECHO: "0", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
     clock: clock as Clock,
     housekeeping: false,
     log: createLogger({ sink: (l) => logs.push(l), level: "debug" }),

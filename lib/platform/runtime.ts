@@ -7,6 +7,7 @@ import {
   type ReadingWriter,
   type VisionAdapter,
 } from "@/lib/contracts";
+import { createAuthService, createFakeSmsSender, loadAuthConfig, type AuthService, type SmsSender } from "@/lib/auth";
 import { createChartEngine } from "@/lib/chart";
 import { createLoreMatcher } from "@/lib/lore";
 import { createReadingWriter } from "@/lib/reading";
@@ -47,6 +48,10 @@ export interface RuntimeOverrides {
   safety?: ContentSafety;
   guard?: RequestGuard;
   budget?: BudgetBreaker;
+  /** 账号服务；不传就按 AUTH_* 配置建一个。 */
+  auth?: AuthService;
+  /** 短信发送器；不传就按 SMS_PROVIDER 建（目前只有假实现）。 */
+  sms?: SmsSender;
   models?: ModelAdapters;
   fetch?: typeof fetch;
   /** 同一条记录的解读锁多久后视为陈旧（毫秒），测试用。 */
@@ -63,6 +68,9 @@ export interface Runtime {
   store: ReadingStore;
   guard: RequestGuard;
   budget: BudgetBreaker;
+  auth: AuthService;
+  /** 站点地址（SITE_URL），账号接口检查请求来源用；没配为 null。 */
+  siteUrl: string | null;
   log: Logger;
   clock: Clock;
   /** 清理一次过期记录，返回条数；定时器也调它。 */
@@ -108,6 +116,14 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
   const guard = overrides.guard ?? (db ? createRequestGuard(db, clock, platform) : openGuard);
   const budget = overrides.budget ?? (db ? createSqliteBudget(db, platform.dailyTokenBudget) : openBudget);
 
+  // 账号表与结果表在同一个库里；测试替换了结果存储（没有库）时，账号用一个自己的内存库
+  const authConfig = loadAuthConfig(env);
+  const authDb = db ?? openDatabase(":memory:");
+  const sms =
+    overrides.sms ??
+    createFakeSmsSender({ echo: authConfig.sms.fakeEcho, outboxFile: authConfig.sms.fakeOutbox });
+  const auth = overrides.auth ?? createAuthService({ db: authDb, config: authConfig, sms, log });
+
   const rawModels = overrides.models ?? createModelAdapters(config, { log, fetch: overrides.fetch });
   // 模型调用计入每日预算；live 以外的模式没有真实花费，不计量
   const models: ModelAdapters =
@@ -116,7 +132,16 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
       : rawModels;
   const base = modules(config, models, clock);
 
-  log.info("runtime.start", { ...describeModelConfig(config), retentionDays: platform.retentionDays, dailyTokenBudget: platform.dailyTokenBudget });
+  log.info("runtime.start", {
+    ...describeModelConfig(config),
+    retentionDays: platform.retentionDays,
+    dailyTokenBudget: platform.dailyTokenBudget,
+    authMethods: authConfig.methods,
+    smsProvider: authConfig.methods.length > 0 ? authConfig.sms.provider : null,
+  });
+  if (authConfig.methods.length > 0 && authConfig.sms.provider === "fake" && !authConfig.sms.fakeEcho && !authConfig.sms.fakeOutbox) {
+    log.warn("sms.fake_silent", { hint: "短信通道是假实现且没有开启回显，验证码不会发给任何人；本机调试设 SMS_FAKE_ECHO=1" });
+  }
 
   const orchestrator = createOrchestrator({
     chart: overrides.chart ?? base.chart,
@@ -153,7 +178,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     clearInterval(timer);
     store.close();
   };
-  return { config, platform, orchestrator, models, store, guard, budget, log, clock, housekeep, close };
+  return { config, platform, orchestrator, models, store, guard, budget, auth, siteUrl: authConfig.siteUrl, log, clock, housekeep, close };
 }
 
 const GLOBAL_KEY = Symbol.for("maoxiang.runtime");

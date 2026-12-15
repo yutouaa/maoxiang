@@ -1,0 +1,60 @@
+import { createFakeSmsSender, type SmsMessage } from "@/lib/auth";
+import * as sendCodeRoute from "@/app/api/auth/send-code/route";
+import * as verifyRoute from "@/app/api/auth/verify/route";
+import * as sessionRoute from "@/app/api/auth/session/route";
+import * as signOutRoute from "@/app/api/auth/sign-out/route";
+import { installRuntime, type Harness } from "./api";
+import type { RuntimeOverrides } from "@/lib/platform/runtime";
+
+/** 账号接口的测试辅助：假短信的收件箱就在内存里，登录一步到位。 */
+export const PHONE = "13800138000";
+export const PHONE_E164 = "+8613800138000";
+
+const url = (p: string) => `http://localhost${p}`;
+const json = (method: string, p: string, body: unknown, headers: Record<string, string> = {}) =>
+  new Request(url(p), { method, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+
+export interface AuthHarness extends Harness {
+  outbox: SmsMessage[];
+  lastCode(): string;
+  signIn(phone?: string): Promise<{ cookie: string; res: Response }>;
+}
+
+export function installAuthRuntime(overrides: RuntimeOverrides = {}): AuthHarness {
+  const outbox: SmsMessage[] = [];
+  const h = installRuntime({ sms: createFakeSmsSender({ echo: false, outbox }), ...overrides });
+  const lastCode = () => {
+    const m = outbox.at(-1);
+    if (!m) throw new Error("还没有发出过验证码");
+    return m.code;
+  };
+  return {
+    ...h,
+    outbox,
+    lastCode,
+    async signIn(phone = PHONE) {
+      const sent = await authApi.sendCode(phone);
+      if (sent.status !== 200) throw new Error(`发验证码失败：${sent.status} ${await sent.text()}`);
+      const res = await authApi.verify(phone, lastCode());
+      if (res.status !== 200) throw new Error(`登录失败：${res.status} ${await res.text()}`);
+      return { cookie: cookieOf(res), res };
+    },
+  };
+}
+
+/** 把响应里的 Set-Cookie 转成请求头 Cookie。 */
+export function cookieOf(res: Response): string {
+  return res.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .filter((c) => !c.endsWith("="))
+    .join("; ");
+}
+
+export const authApi = {
+  sendCode: (phone: string, headers: Record<string, string> = {}) => sendCodeRoute.POST(json("POST", "/api/auth/send-code", { phone }, headers)),
+  verify: (phone: string, code: string, headers: Record<string, string> = {}) => verifyRoute.POST(json("POST", "/api/auth/verify", { phone, code }, headers)),
+  session: (cookie?: string) => sessionRoute.GET(new Request(url("/api/auth/session"), { headers: cookie ? { cookie } : {} })),
+  signOut: (cookie?: string, headers: Record<string, string> = {}) =>
+    signOutRoute.POST(json("POST", "/api/auth/sign-out", {}, { ...(cookie ? { cookie } : {}), ...headers })),
+};

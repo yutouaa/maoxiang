@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+import { waitForCode } from "./support/sms-outbox";
+
+// 账号接口走真实 HTTP、跑生产构建：打包后同一个模块可能有多份，错误类的 instanceof 会失灵（曾让契约错误全变 500），
+// 账号错误用品牌标记判断，这里守着。APIRequestContext 自带 cookie 罐，等同一个浏览器会话。
+const json = { "content-type": "application/json" };
+
+test.describe("手机号验证码登录走真实 HTTP", () => {
+  test("发码 → 登录 → 取会话 → 退出", async ({ request }) => {
+    const phone = "13700000001";
+
+    const anon = await request.get("/api/auth/session");
+    expect(anon.status()).toBe(200);
+    expect(await anon.json()).toEqual({ enabled: true, methods: ["phone"], user: null });
+
+    const sent = await request.post("/api/auth/send-code", { headers: json, data: { phone } });
+    expect(sent.status()).toBe(200);
+    expect(await sent.json()).toMatchObject({ ok: true, resendAfterSec: 60 });
+
+    const code = await waitForCode(phone);
+    const login = await request.post("/api/auth/verify", { headers: json, data: { phone, code } });
+    expect(login.status()).toBe(200);
+    const body = await login.json();
+    expect(body.user.phoneMasked).toBe("137****0001");
+    expect(JSON.stringify(body)).not.toContain(phone);
+    expect(login.headers()["set-cookie"]).toMatch(/maoxiang\.session_token=.*HttpOnly/i);
+
+    const me = await (await request.get("/api/auth/session")).json();
+    expect(me.user.id).toBe(body.user.id);
+
+    expect((await request.post("/api/auth/sign-out", { headers: json, data: {} })).status()).toBe(200);
+    expect((await (await request.get("/api/auth/session")).json()).user).toBeNull();
+  });
+
+  test("错误走统一的错误体，不是 500", async ({ request }) => {
+    const badPhone = await request.post("/api/auth/send-code", { headers: json, data: { phone: "123" } });
+    expect(badPhone.status()).toBe(400);
+    const err = (await badPhone.json()).error;
+    expect(err.code).toBe("invalid_phone");
+    expect(err.message).toMatch(/[一-鿿]/);
+
+    const phone = "13700000002";
+    await request.post("/api/auth/send-code", { headers: json, data: { phone } });
+    const real = await waitForCode(phone);
+    const wrong = real === "000000" ? "111111" : "000000";
+    const bad = await request.post("/api/auth/verify", { headers: json, data: { phone, code: wrong } });
+    expect(bad.status()).toBe(400);
+    expect((await bad.json()).error.code).toBe("invalid_code");
+
+    const cross = await request.post("/api/auth/send-code", { headers: { ...json, origin: "https://evil.example" }, data: { phone } });
+    expect(cross.status()).toBe(403);
+    expect((await cross.json()).error.code).toBe("forbidden");
+  });
+
+  test("没有别的账号接口：Better Auth 自带的路径一概不存在", async ({ request }) => {
+    for (const p of ["/api/auth/sign-in/phone-number", "/api/auth/phone-number/send-otp", "/api/auth/get-session", "/api/auth/reset-password"]) {
+      const res = await request.post(p, { headers: json, data: {} });
+      expect(res.status(), p).toBe(404);
+    }
+  });
+});

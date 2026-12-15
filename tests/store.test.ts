@@ -4,6 +4,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import { catFixtures } from "@/fixtures";
+import { AUTH_TABLES } from "@/lib/auth";
 import { MIGRATIONS, migrate, openDatabase, withDurableWrites } from "@/lib/platform/sqlite";
 import { createSqliteStore } from "@/lib/platform/sqlite-store";
 import { createMemoryStore, type ReadingStore, type StoredReading } from "@/lib/platform/store";
@@ -155,7 +156,10 @@ describe("SQLite 细节", () => {
 
   it("表结构里没有照片、生日、IP、图片相关的列", () => {
     const db = openDatabase(":memory:");
-    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[]).map((r) => r.name);
+    // 账号表是 Better Auth 的结构（有 image、token、ipAddress 这些列名），它们的规则在 tests/auth/schema.test.ts 与 login.test.ts 里
+    const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as { name: string }[])
+      .map((r) => r.name)
+      .filter((t) => !(AUTH_TABLES as readonly string[]).includes(t));
     const columns = tables.flatMap((t) => (db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).map((c) => `${t}.${c.name}`));
     expect(columns.length).toBeGreaterThan(10);
     for (const c of columns) expect(c).not.toMatch(/photo|image|img|birth|bytes|blob|\bip\b|address|token(?!s)(?!_hash)/i);

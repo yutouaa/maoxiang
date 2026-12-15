@@ -1,13 +1,15 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { AUTH_SCHEMA_SQL } from "@/lib/auth/schema";
 import { todayInShanghai } from "@/lib/contracts";
 
 /**
  * 落库用 Node 内置的 node:sqlite（无原生依赖，Windows 上不需要编译工具；Node 22.13 起无需开关）。
  *
- * 表里只有：结果记录（盘面、特征、古籍命中、解读、删除令牌哈希）、每日请求计数、每日模型用量。
- * 没有生日、没有照片、没有 IP 原文——表结构由测试扫描，出现 photo、image、birth 之类的列名会失败。
+ * 表里只有：结果记录（盘面、特征、古籍命中、解读、删除令牌哈希）、每日请求计数、每日模型用量，
+ * 以及账号表（登录用的手机号、会话，见 lib/auth/schema.ts）。
+ * 没有生日、没有照片、没有 IP 原文——表结构由测试扫描，出现 photo、image、birth 之类的列名会失败（账号表有自己的一份规则）。
  */
 
 export interface Migration {
@@ -54,6 +56,11 @@ export const MIGRATIONS: Migration[] = [
         calls INTEGER NOT NULL
       );
     `,
+  },
+  {
+    version: 3,
+    description: "账号（手机号登录、会话）",
+    sql: AUTH_SCHEMA_SQL,
   },
 ];
 
