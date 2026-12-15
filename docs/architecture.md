@@ -52,6 +52,7 @@ fixtures/  scripts/  docs/  tests/  e2e/  .env.example
 - 契约变更走带 `contract` 标签的 PR，只由 T1 合并。
 - 合并顺序：契约 → 排盘 → 卡片模板 → 古籍匹配 → 照片 → 解读 → 前端 → 集成。
 - CI（Ubuntu 与 Windows 两个作业）：lint、typecheck、vitest、build、密钥扫描、许可扫描、外域静态检测、e2e。
+- 依赖安全：`.github/dependabot.yml` 每周开更新 PR；`audit` 工作流（依赖文件变动与每周一）跑 `npm run check:audit`，详见 `docs/platform.md`。
 
 ## 依赖与版本
 

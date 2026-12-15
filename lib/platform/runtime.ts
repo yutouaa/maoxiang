@@ -17,6 +17,7 @@ import { createSqliteBudget, withUsageMeter } from "./budget";
 import { openBudget, openGuard, type BudgetBreaker, type RequestGuard } from "./guards";
 import { createRequestGuard } from "./limits";
 import { createLogger, type Logger } from "./log";
+import { createErrorReporter, type ErrorReporter } from "./error-report";
 import { createModelAdapters, type ModelAdapters } from "./model";
 import { createMockVisionAdapter } from "./mocks/vision";
 import { createMockReadingWriter } from "./mocks/writer";
@@ -52,6 +53,7 @@ export interface RuntimeOverrides {
   auth?: AuthService;
   /** 短信发送器；不传就按 SMS_PROVIDER 建（目前只有假实现）。 */
   sms?: SmsSender;
+  errors?: ErrorReporter;
   models?: ModelAdapters;
   fetch?: typeof fetch;
   /** 同一条记录的解读锁多久后视为陈旧（毫秒），测试用。 */
@@ -72,9 +74,13 @@ export interface Runtime {
   /** 站点地址（SITE_URL），账号接口检查请求来源用；没配为 null。 */
   siteUrl: string | null;
   log: Logger;
+  /** 错误上报：未预期的服务端错误经它写日志，配置了 ERROR_REPORT_URL 时还会外发。 */
+  errors: ErrorReporter;
   clock: Clock;
   /** 清理一次过期记录，返回条数；定时器也调它。 */
   housekeep(): number;
+  /** 健康检查：目前只有存储能否读写。 */
+  health(): { ok: boolean; checks: { database: "ok" | "fail" } };
   /** 停定时器、关库。 */
   close(): void;
 }
@@ -131,6 +137,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
       ? { text: withUsageMeter(rawModels.text, budget, () => clock.now()), vision: withUsageMeter(rawModels.vision, budget, () => clock.now()) }
       : rawModels;
   const base = modules(config, models, clock);
+  const errors = overrides.errors ?? createErrorReporter({ log, url: platform.errorReportUrl, fetch: overrides.fetch, now: () => clock.now() });
 
   log.info("runtime.start", {
     ...describeModelConfig(config),
@@ -138,6 +145,8 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     dailyTokenBudget: platform.dailyTokenBudget,
     authMethods: authConfig.methods,
     smsProvider: authConfig.methods.length > 0 ? authConfig.sms.provider : null,
+    // 只记接收端的主机名：完整地址可能带令牌
+    errorReportHost: platform.errorReportUrl ? new URL(platform.errorReportUrl).host : null,
   });
   if (authConfig.methods.length > 0 && authConfig.sms.provider === "fake" && !authConfig.sms.fakeEcho && !authConfig.sms.fakeOutbox) {
     log.warn("sms.fake_silent", { hint: "短信通道是假实现且没有开启回显，验证码不会发给任何人；本机调试设 SMS_FAKE_ECHO=1" });
@@ -174,11 +183,20 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     timer = setInterval(housekeep, platform.housekeepingIntervalMs);
     timer.unref();
   }
+  const health = (): ReturnType<Runtime["health"]> => {
+    try {
+      store.ping?.();
+      return { ok: true, checks: { database: "ok" } };
+    } catch (e) {
+      log.error("health.database_failed", { reason: e instanceof Error ? e.name : "unknown" });
+      return { ok: false, checks: { database: "fail" } };
+    }
+  };
   const close = () => {
     clearInterval(timer);
     store.close();
   };
-  return { config, platform, orchestrator, models, store, guard, budget, auth, siteUrl: authConfig.siteUrl, log, clock, housekeep, close };
+  return { config, platform, orchestrator, models, store, guard, budget, auth, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
 }
 
 const GLOBAL_KEY = Symbol.for("maoxiang.runtime");

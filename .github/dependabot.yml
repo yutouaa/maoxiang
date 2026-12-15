@@ -1,0 +1,47 @@
+# 依赖自动更新（Dependabot version updates）：每周一早上 9 点（上海）开 PR，由 CI 跑全套检查后合并。
+# 依赖版本在 package.json 里是精确锁定的（.npmrc 的 save-exact），Dependabot 会按精确版本改写。
+# 安全公告触发的更新（Dependabot security updates）与告警是仓库设置里的开关，不在这个文件里。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+    # 分组：同一周的次版本与补丁版本合成一个 PR，减少噪音；大版本一个依赖一个 PR，逐个评估。
+    # 配套的包必须一起升（版本号一一对应），先于通用分组匹配。
+    groups:
+      next:
+        patterns: ["next", "eslint-config-next"]
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      production:
+        dependency-type: production
+        update-types: ["minor", "patch"]
+      development:
+        dependency-type: development
+        update-types: ["minor", "patch"]
+    ignore:
+      # 运行时固定 Node 22（engines、.nvmrc），类型包跟着 22 走，不升大版本
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]

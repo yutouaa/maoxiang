@@ -7,7 +7,7 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 /** POST /api/{species}/readings/{id}/photo：multipart 字段 photo，≤ 2 MB；质检不过也是 200（status 为 rejected）。 */
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
-  return handle(async (rt) => {
+  return handle(req, async (rt) => {
     const { species, id } = await params;
     // 超大的请求不读进内存：声明的长度超限直接拒绝，分块传输（没有 Content-Length）读到上限就停
     const body = await readBodyCapped(req, MAX_PHOTO_BYTES + MULTIPART_OVERHEAD_BYTES);
