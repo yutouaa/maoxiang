@@ -138,6 +138,18 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
         </tbody>
       </table>
       <p className="mt-2 text-xs leading-6 text-paper-dim">{copy.hourWhy}</p>
+      {/* 术语说明收成一行可展开的字：原生 details，触屏、键盘、读屏都能用（title 提示在触屏上看不到）；箭头沿用引文展开的 .cite */}
+      <details className="cite">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-x-2 text-xs text-gold">{copy.glossary.summary}</summary>
+        <div className="pb-2 text-xs leading-6 text-paper-dim">
+          <p>
+            <span className="text-paper">{copy.rows.tenGod}</span>：{copy.glossary.tenGod}
+          </p>
+          <p className="mt-1">
+            <span className="text-paper">{copy.rows.nayin}</span>：{copy.glossary.nayin}
+          </p>
+        </div>
+      </details>
 
       <p className="mt-5 leading-8">
         {fill(copy.dayMaster.summary, {
@@ -175,7 +187,8 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
       </div>
 
       <div className="mt-6 space-y-1 text-sm leading-7 text-paper-dim">
-        <p>{copy.mode[chart.mode]}</p>
+        {/* 到家日盘不重复写：盘面角标与引擎的第一条 warnings（「三柱均按到家日起盘」）已经说了 */}
+        {chart.mode !== "adoption" && <p>{copy.mode[chart.mode]}</p>}
         {chart.boundary.jieDay && chart.boundary.term && chart.boundary.termTime && (
           <p>{fill(copy.boundary, { term: chart.boundary.term, time: formatTermTime(chart.boundary.termTime) })}</p>
         )}

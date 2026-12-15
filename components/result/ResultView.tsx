@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
 import { streamReading } from "../api/stream";
@@ -46,11 +46,18 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
   const t = copy.result;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
+  // 最近一次取记录的请求：重试、换页、卸载时取消上一次，晚到的结果不会盖掉新的状态
+  const fetchRef = useRef<AbortController | null>(null);
   const fetchRecord = useCallback(async () => {
+    fetchRef.current?.abort();
+    const ctl = new AbortController();
+    fetchRef.current = ctl;
     setLoad({ kind: "loading" });
     try {
-      setLoad({ kind: "ready", record: await getRecord(species, id) });
+      const record = await getRecord(species, id, ctl.signal);
+      if (!ctl.signal.aborted) setLoad({ kind: "ready", record });
     } catch (err) {
+      if (ctl.signal.aborted) return;
       if (err instanceof ApiError && (err.code === "not_found" || err.status === 404)) setLoad({ kind: "missing" });
       else setLoad({ kind: "failed", message: errorMessage(err) });
     }
@@ -60,11 +67,14 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
     // 首次渲染后取记录；fetchRecord 内部的 setState 发生在异步之后
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 加载态是这次取数的一部分
     void fetchRecord();
+    // 开发模式的 StrictMode 会先卸载再挂载一次：第一次的请求在这里被取消，第二次照常取
+    return () => fetchRef.current?.abort();
   }, [fetchRecord]);
 
-  if (load.kind === "loading") return <ResultSkeleton label={t.loading} />;
-  if (load.kind === "missing") {
-    return (
+  let content: ReactNode;
+  if (load.kind === "loading") content = <ResultSkeleton label={t.loading} />;
+  else if (load.kind === "missing") {
+    content = (
       <div className="pt-12">
         <h1 className="font-kai text-3xl tracking-[0.1em]">{t.notFound.title}</h1>
         <p className="mt-4 leading-8 text-paper-dim">{t.notFound.body}</p>
@@ -73,9 +83,8 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
         </LinkButton>
       </div>
     );
-  }
-  if (load.kind === "failed") {
-    return (
+  } else if (load.kind === "failed") {
+    content = (
       <div className="pt-12">
         <h1 className="font-kai mb-4 text-3xl tracking-[0.1em]">{t.loadFailedTitle}</h1>
         <Notice tone="error">{fill(t.loadFailed, { message: load.message })}</Notice>
@@ -84,8 +93,17 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
         </Button>
       </div>
     );
-  }
-  return <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} />;
+  } else content = <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} />;
+
+  return (
+    <>
+      {/* 播报：这块常驻、一开始是空的，记录取回后才写进文字，读屏软件才会念「命盘已取回」；骨架里的墨滴只是视觉上的等待 */}
+      <p role="status" className="sr-only">
+        {load.kind === "ready" ? t.ready : ""}
+      </p>
+      {content}
+    </>
+  );
 }
 
 /**
@@ -100,21 +118,29 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
   const [recognizing, setRecognizing] = useState(() => !record.features && peekPhoto(id) !== undefined);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [stream, dispatch] = useReducer(reduceStream, record.reading, initStream);
-  const abortRef = useRef<AbortController | null>(null);
-  const uploadedRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null); // 解读流
+  const uploadRef = useRef<AbortController | null>(null); // 识别上传
 
   // ---- 识别 ----
+  // 后一次上传会取消还在飞的前一次；被取消的那次不再写状态（否则它收尾时会把「识别中」误关掉）。
   const recognize = useCallback(
     async (photo: PreparedPhoto) => {
+      uploadRef.current?.abort();
+      const ctl = new AbortController();
+      uploadRef.current = ctl;
       setRecognizing(true);
       setUploadError(null);
       stashPhoto(id, photo); // 留着给分享卡在浏览器里合成；不上传以外的任何去处
       try {
-        setFeatures(await uploadPhoto(species, id, photo.blob));
+        const next = await uploadPhoto(species, id, photo.blob, ctl.signal);
+        if (!ctl.signal.aborted) setFeatures(next);
       } catch (err) {
-        setUploadError(errorMessage(err));
+        if (!ctl.signal.aborted) setUploadError(errorMessage(err));
       } finally {
-        setRecognizing(false);
+        if (uploadRef.current === ctl) {
+          uploadRef.current = null;
+          setRecognizing(false);
+        }
       }
     },
     [species, id],
@@ -122,12 +148,21 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
   useEffect(() => {
     const photo = peekPhoto(id);
-    if (photo && !record.features && !uploadedRef.current) {
-      uploadedRef.current = true;
-      void recognize(photo);
-    }
-    return () => abortRef.current?.abort();
+    if (!photo || record.features) return;
+    // 晚一个宏任务再发：开发模式 StrictMode 的「先卸载再挂载」在同一个任务里完成，第一次的定时器在清理里就被撤掉，
+    // 真正只发一次请求；生产里卸载得足够早，请求压根不发，已经发出的由下面的卸载清理取消。
+    const timer = setTimeout(() => void recognize(photo), 0);
+    return () => clearTimeout(timer);
   }, [id, record.features, recognize]);
+
+  // 离开页面：取消还在飞的识别与解读流，不再为没人看的结果占模型与名额
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      uploadRef.current?.abort();
+    },
+    [],
+  );
 
   // ---- 手改特征（稳定的引用，面相面板才能被 memo 跳过） ----
   const saveFeatures = useCallback(

@@ -6,6 +6,7 @@
 |---|---|
 | `GET /api/<species>/card/<id>.png` | 主卡 PNG，1080×1440 |
 | `GET /api/<species>/card/<id>.og.png` | 链接预览图 PNG，1200×630 |
+| `GET /api/brand/og.png` | 首页的链接预览图（品牌图）PNG，1200×630；不依赖任何结果，进程内只渲一次，ETag 是内容指纹，`Cache-Control: public, max-age=86400` |
 
 路由文件是 `app/api/[species]/card/[id]/route.ts`：Next 的动态段不支持 `[id].png` 这种带后缀的写法，所以 `[id]` 接到的是 `abc123.png`，由 `lib/card/handler.ts` 去掉后缀、校验编号（8 到 64 位字母数字下划线连字符）。
 
@@ -45,3 +46,13 @@
 ## 限流与并发
 
 `lib/card/limit.ts`：按 IP 的滑动窗口（只统计缓存未命中的真渲染），外加全局同时最多 2 个渲染，防止一批冷请求把单核打满。这是出图路由自己的保护；站点级的 IP 日限与日预算由 T1-4 负责。
+
+**同一张图的并发冷请求共用一次渲染**：渲染中的图按指纹登记在 `deps.inflight`，后到的同指纹请求直接等它的结果，既不再排一次渲染，也不占限流额度；渲染失败时等着的请求一起得到 500，登记随即清掉，不缓存失败，下一次请求重新渲。
+
+限流用的 IP 与接口层同一套取法（`lib/platform/client-address.ts`：`X-Forwarded-For` 从右往左数 `TRUSTED_PROXY_HOPS` 项，不取最左一项），见 `docs/platform.md`。
+
+## 首页品牌图与 robots
+
+首页 `app/page.tsx` 的 `generateMetadata` 用 `lib/card/brand-meta.ts` 给出 `og:image`（指向 `/api/brand/og.png`，绝对地址同样由 `resolveOrigin` 得出）。图由 `lib/card/brand.ts` 用与分享卡同一套字体、配色渲染（墨底、金色双框、金箔「毛相」、站点标语取自 `components/site.ts`、朱砂印章）。因为要读请求头拼绝对地址，首页从静态变成了按请求渲染（`ƒ`）；`generateMetadata` 里不能做 I/O，`next.config.ts` 里的 `htmlLimitedBots` 依赖这一点。
+
+`app/robots.ts`：页面都能抓，`/api/` 不让抓，只放行两类 og:image 目标（`/api/*/card/` 与 `/api/brand/og.png`），因为预览爬虫遵守 robots.txt。结果页**不**在 robots 里禁：它带 `noindex`，爬虫得抓得到页面才读得到这个标记。

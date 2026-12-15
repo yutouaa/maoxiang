@@ -107,7 +107,8 @@ export const copySchema = z.object({
   info: z.object({
     back: text,
     about: infoPage.extend({ sections: z.array(infoSection).min(1) }),
-    legal: infoPage.extend({ sections: mapOfSections(LEGAL_SECTION_KEYS) }),
+    /** description 是页面的 meta 描述（60 到 90 字，概括三类声明；lead 太短，不能直接当描述） */
+    legal: infoPage.extend({ description: text, sections: mapOfSections(LEGAL_SECTION_KEYS) }),
   }),
   result: z.object({
     title: text,
@@ -115,6 +116,8 @@ export const copySchema = z.object({
     meta: z.object({ title: text, description: text }),
     share: shareLabels,
     loading: text,
+    /** 盘面取回后的读屏播报句（与 loading 成对） */
+    ready: text,
     notFound: z.object({ title: text, body: text, back: text }),
     loadFailedTitle: text,
     loadFailed: text,
@@ -125,6 +128,8 @@ export const copySchema = z.object({
       hourNone: text,
       hourWhy: text,
       rows: z.object({ element: text, tenGod: text, nayin: text }),
+      /** 盘面下方可展开的术语说明：十神、纳音各一句，行标签取自 rows */
+      glossary: z.object({ summary: text, tenGod: text, nayin: text }),
       dayIsSelf: text,
       source: z.object({ birth: text, adoption: text, substitute: text }),
       confidence: z.object({ high: text, medium: text, low: text }),
@@ -132,7 +137,8 @@ export const copySchema = z.object({
       elements: z.object({ title: text, names: z.object({ 木: text, 火: text, 土: text, 金: text, 水: text }), aria: text }),
       boundary: text,
       notes: text,
-      mode: z.object({ exact: text, year_month: text, adoption: text }),
+      /** 到家日盘不写：引擎的 warnings 恒带「三柱均按到家日起盘」一条（docs/chart-rules.md），盘面角标也已标明，再写一遍就重复了 */
+      mode: z.object({ exact: text, year_month: text }),
     }),
     flow: z.object({
       title: text,
@@ -156,6 +162,8 @@ export const copySchema = z.object({
       chip: z.object({ model: text, user: text, lowConfidence: text }),
       edit: text,
       editTitle: text,
+      /** 补选（这一项原先没有值）时表单的标题，与 editTitle（改已有的一项）区分 */
+      addTitle: text,
       pickOne: text,
       clear: text,
       other: text,
@@ -164,6 +172,8 @@ export const copySchema = z.object({
       cancel: text,
       add: text,
       addPick: text,
+      /** 选好要补的那一项之后，打开改选表单的按钮（与入口的 add 区分） */
+      addConfirm: text,
       saveFailed: text,
       empty: text,
       loreCount: text,

@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import { LEGAL_SECTION_KEYS } from "@/components/copy/schema";
 import AboutPage from "@/app/[species]/about/page";
-import LegalPage from "@/app/[species]/legal/page";
+import LegalPage, { generateMetadata as legalMetadata } from "@/app/[species]/legal/page";
 import InputPage from "@/app/[species]/page";
+import NotFound from "@/app/not-found";
 import ResultPage from "@/app/[species]/r/[id]/page";
 
 // 客户端组件里的 useRouter 在没有路由上下文时拿到空值；这里只渲染首屏静态标记，给个空壳即可
@@ -89,4 +90,44 @@ describe("信息页（验收：三类声明、纯静态、不放运营方信息�
       expect(markup).toContain(`aria-labelledby="${key}-title"`);
     }
   });
+});
+
+describe("站点级 404：直接列出物种入口", () => {
+  it("每个登记过文案的物种一个入口（文字取自各自的 home.enter），另带回首页；没有英文默认页", () => {
+    const markup = renderToStaticMarkup(NotFound());
+    const plain = text(markup);
+    expect(plain).toContain("找不到这一页");
+    expect(plain).not.toContain("This page could not be found");
+    for (const id of listCopySpecies()) {
+      const { enter } = loadCopy(id)!.home;
+      expect(markup, `${id} 的入口链接`).toMatch(new RegExp(`<a[^>]*href="/${id}"[^>]*>${enter}</a>`));
+    }
+    expect(markup).toMatch(/<a[^>]*href="\/"[^>]*>回到首页<\/a>/);
+  });
+
+  it("入口和回首页都是 .btn（最小高 2.75rem = 44px，触控目标够大）", () => {
+    const markup = renderToStaticMarkup(NotFound());
+    const links = [...markup.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((a) => /href="\/[^"]*"/.test(a) && !a.includes("#main") && !a.includes("skip-link"));
+    const buttons = links.filter((a) => a.includes('class="btn '));
+    // 页头品牌链接之外，入口数加回首页
+    expect(buttons.length).toBe(listCopySpecies().length + 1);
+  });
+});
+
+describe("免责页的 meta description", () => {
+  for (const id of listCopySpecies()) {
+    it(`${id}：60 到 90 字，概括「仅供娱乐、照片不保存、数据发往模型」三类声明，且比 lead 长`, async () => {
+      const copy = loadCopy(id)!;
+      const meta = await legalMetadata(params(id));
+      const description = String(meta.description);
+      const n = [...description].length;
+      expect(n, description).toBeGreaterThanOrEqual(60);
+      expect(n, description).toBeLessThanOrEqual(90);
+      expect(description).toBe(copy.info.legal.description);
+      expect(description).not.toBe(copy.info.legal.lead);
+      expect(description).toContain("仅供娱乐");
+      expect(description).toContain("不保存");
+      expect(description).toContain("模型");
+    });
+  }
 });

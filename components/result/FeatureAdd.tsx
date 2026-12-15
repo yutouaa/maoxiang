@@ -22,7 +22,8 @@ export function FeatureAddTrigger({ copy, disabled, onOpen }: { copy: Copy; disa
 }
 
 /**
- * 选要补哪一项：下拉选好以后再点按钮才打开表单。
+ * 选要补哪一项：下拉选好以后再点按钮才打开表单。按钮用 addConfirm（补选这一项），不复用入口的 add（补选一项）：
+ * 入口是开始补选，这里是确定补下拉里选中的那一项。
  * 不在 change 时直接打开：Windows 上键盘在收起的下拉上按方向键就会立刻触发 change，
  * 一按就被带走，没法逐项浏览（WCAG 3.2.2：改动控件不应自动引起上下文变化）。
  */
@@ -82,7 +83,7 @@ export function FeatureAddPicker({
       </select>
       <div className="mt-3 flex flex-wrap gap-3">
         <Button type="submit" disabled={!picked} className="px-6!">
-          {copy.add}
+          {copy.addConfirm}
         </Button>
         <Button variant="ghost" onClick={onCancel}>
           {copy.cancel}

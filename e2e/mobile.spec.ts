@@ -161,7 +161,7 @@ test.describe("手机走查：空态与错误态", () => {
 });
 
 test.describe("手机走查：基础 meta 与分享预览", () => {
-  test("首页与输入页：有标题、描述、og:title、og:description、og:locale", async ({ page }) => {
+  test("首页与输入页：有标题、描述、og:title、og:description、og:locale；首页另有 og:image", async ({ page, baseURL }) => {
     for (const path of ["/", "/cat"]) {
       await page.goto(path);
       expect(await page.title(), `${path} 标题`).toContain("毛相");
@@ -170,6 +170,23 @@ test.describe("手机走查：基础 meta 与分享预览", () => {
       expect(await page.locator('meta[property="og:description"]').getAttribute("content"), `${path} og:description`).toBeTruthy();
       expect(await page.locator('meta[property="og:locale"]').getAttribute("content")).toBe("zh_CN");
     }
+
+    // 首页的分享预览：品牌图，绝对地址（微信、飞书等爬虫只认完整 URL），尺寸 1200×630，推特用大图卡
+    await page.goto("/");
+    const origin = new URL(baseURL!).origin;
+    const image = `${origin}/api/brand/og.png`;
+    const meta = (attr: string, key: string) => page.locator(`meta[${attr}="${key}"]`).getAttribute("content");
+    expect(await meta("property", "og:image"), "首页 og:image").toBe(image);
+    expect(await meta("property", "og:image:width")).toBe("1200");
+    expect(await meta("property", "og:image:height")).toBe("630");
+    expect(await meta("property", "og:image:alt"), "首页 og:image:alt").toBeTruthy();
+    expect(await meta("name", "twitter:card")).toBe("summary_large_image");
+    expect(await meta("name", "twitter:image")).toBe(image);
+    // 图真的取得到，是 PNG
+    const res = await page.request.get(image);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+    expect((await res.body()).subarray(1, 4).toString("latin1")).toBe("PNG");
   });
 
   test("主题色 meta 已设置，页面请求外域为 0", async ({ page, baseURL }) => {
