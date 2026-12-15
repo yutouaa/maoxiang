@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { dayKey } from "./sqlite";
+import { dayKey, withDurableWrites } from "./sqlite";
 import type { ReadingStore, StoredReading } from "./store";
 
 /** ReadingStore 的 SQLite 实现。所有 JSON 列在读出时原样解析，契约校验在编排层做。 */
@@ -81,10 +81,11 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
       complete.run(JSON.stringify(reading), id);
     },
     delete(species, id) {
-      return Number(remove.run(id, species).changes) > 0;
+      // 删除要落盘才算数：临时升到 FULL（平时是 NORMAL，见 openDatabase）
+      return withDurableWrites(db, () => Number(remove.run(id, species).changes) > 0);
     },
     purgeExpired(now) {
-      const n = Number(purge.run(now.toISOString()).changes);
+      const n = withDurableWrites(db, () => Number(purge.run(now.toISOString()).changes));
       // 顺手清掉两天前的计数与 90 天前的用量
       const today = new Date(now.getTime());
       purgeCounters.run(dayKey(new Date(today.getTime() - 2 * 24 * 3600 * 1000)));

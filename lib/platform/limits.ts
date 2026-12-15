@@ -28,17 +28,22 @@ export function createRequestGuard(db: DatabaseSync, clock: Clock, limits: Limit
   return {
     admit(kind: AdmitKind, ctx): Admission {
       const now = clock.now();
+      // 先只查、不计数：两道闸都过了才记一次。任何一道拒绝都不会占掉另一道的额度
+      // （被并发限拒绝的请求不烧日配额，被日限拒绝的请求不占并发名额）。
       const dailyMax = limits.dailyLimits[kind];
+      const day = dayKey(now);
       if (dailyMax > 0) {
-        const day = dayKey(now);
         const used = (read.get(day, ctx.client, kind) as { count: number } | undefined)?.count ?? 0;
         if (used >= dailyMax) return { ok: false, retryAfterSec: secondsUntilNextDay(now) };
-        bump.run(day, ctx.client, kind);
       }
-      if (kind === "create") return { ok: true, release() {} };
+      if (kind === "create") {
+        if (dailyMax > 0) bump.run(day, ctx.client, kind);
+        return { ok: true, release() {} };
+      }
 
       const concurrentMax = limits.concurrency[kind];
       if (concurrentMax > 0 && active[kind] >= concurrentMax) return { ok: false, retryAfterSec: CONCURRENT_RETRY_SEC };
+      if (dailyMax > 0) bump.run(day, ctx.client, kind);
       active[kind]++;
       let released = false;
       return {
