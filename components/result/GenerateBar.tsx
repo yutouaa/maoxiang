@@ -2,6 +2,7 @@ import type { FeaturesJSON } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import { Button } from "../ui/Button";
+import { findAtom, type FeatureVocab } from "./vocab";
 
 type ReadingCopy = SpeciesCopy["result"]["reading"];
 
@@ -12,16 +13,18 @@ type ReadingCopy = SpeciesCopy["result"]["reading"];
  */
 export default function GenerateBar({
   features,
+  vocab,
   recognizing,
   copy,
   onGenerate,
 }: {
   features: FeaturesJSON | null;
+  vocab: FeatureVocab | null;
   recognizing: boolean;
   copy: ReadingCopy;
   onGenerate: () => void;
 }) {
-  const values = features?.features.map((f) => f.value) ?? [];
+  const values = features?.features.map((f) => findAtom(vocab, f.feature, f.value)?.plain ?? f.value) ?? [];
   const summary = recognizing ? copy.bar.recognizing : values.length > 0 ? fill(copy.bar.features, { list: values.join(" · ") }) : copy.bar.none;
   return (
     <div className="generate-bar sticky bottom-0 z-20 -mx-5 mt-4 border-t border-(--color-line) bg-ink px-5 pt-1 pb-3 lg:hidden" data-testid="generate-bar">
