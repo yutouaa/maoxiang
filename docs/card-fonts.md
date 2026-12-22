@@ -2,7 +2,7 @@
 
 ## 一句话
 
-分享卡用 satori 出图，而 satori **读不了 WOFF2**、渲染中文**必须显式传入字体**。所以字体在构建期从完整 TTF 裁成只含项目用字的子集：TTF 给服务端出图，WOFF2 给网页标题。
+分享卡用 satori 出图，而 satori **读不了 WOFF2**、渲染中文**必须显式传入字体**。所以字体在构建期从完整 TTF 裁成只含项目用字的子集：TTF 给服务端出图；网页楷体另走分片（见下面「网页楷体」）。
 
 ## 字体与来源
 
@@ -42,7 +42,23 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 - `lib/card/fonts/*.ttf`：satori 用
 - `lib/card/fonts/*.glyphs.txt`：每个字体实际覆盖的字符表，运行时用来过滤猫名
 - `lib/card/fonts/manifest.json`：源包版本、源文件 SHA-256、输出体积、输入指纹
-- `public/fonts/LXGWWenKaiTC-Title.woff2` 与 `OFL-LXGWWenKaiTC.txt`：网页标题字体及其许可文本（OFL 要求随字体分发）
+- `public/fonts/kai.css`、`kai-*.woff2` 与 `OFL-LXGWWenKai.txt`：网页楷体分片及其许可文本（OFL 要求随字体分发）
+
+## 网页楷体
+
+安卓和不少手机没有系统楷体，`--font-kai` 在系统字体之后接了本站的 `"Maoxiang Kai"`（`app/globals.css`），`app/layout.tsx` 用 `<link>` 引 `public/fonts/kai.css`。装了系统楷体的设备不下载任何字体文件。
+
+源字体是**简体版**霞鹜文楷（devDependency `@fontsource/lxgw-wenkai@5.3.1`，OFL-1.1）。分享卡仍用 TC 版：TC 版把「黄」画成「黃」、标点居中，放在简体页面的引文里像改了字。
+
+`scripts/fonts/web.mjs` 按 unicode-range 切片，浏览器只下页面上真出现的那几片：
+
+| 片 | 内容 | 大小（约） |
+|---|---|---|
+| `kai-title` | 短文案与页面里直接写的中文、干支五行、ASCII 与标点 | 140 KB |
+| `kai-lore` | 古籍引文与雅号另外用到的字 | 100 KB |
+| `kai-rest-0…23` | 其余常用字（猫名等用户输入） | 每片 60 到 90 KB |
+
+同一个 family 里区间重叠时后声明的优先，所以 `kai.css` 里的顺序是 rest、lore、title，rest 片只写首尾区间。分片文件名带内容哈希、长期缓存；`kai.css` 每次核对。
 
 ## 许可
 

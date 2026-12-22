@@ -7,12 +7,11 @@ import { Button } from "../ui/Button";
 type Copy = SpeciesCopy["result"]["features"];
 
 /** 「补选一项」入口。data-focus：取消或关掉选择器后，焦点回到这里 */
-export function FeatureAddTrigger({ copy, disabled, onOpen }: { copy: Copy; disabled: boolean; onOpen: () => void }) {
+export function FeatureAddTrigger({ copy, onOpen }: { copy: Copy; onOpen: () => void }) {
   return (
     <Button
       variant="secondary"
       onClick={onOpen}
-      disabled={disabled}
       data-focus="add"
       className="text-base! tracking-[0.15em]!"
     >

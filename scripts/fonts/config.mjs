@@ -4,7 +4,7 @@
 // 输出：
 //   lib/card/fonts/*.ttf          供 satori（服务端出图）使用，不支持 WOFF2
 //   lib/card/fonts/*.glyphs.txt   输出字体实际覆盖的字符表（运行时用来过滤猫名）
-//   public/fonts/*.woff2          供网页标题使用（子集，OFL 文本一并放在同目录）
+//   public/fonts/kai.css、*.woff2  网页楷体，按 unicode-range 分片（见 web.mjs；OFL 文本一并放在同目录）
 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
 // 改动本数字会让 ensure 重新构建
-export const PIPELINE_VERSION = 1
+export const PIPELINE_VERSION = 2
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -43,18 +43,20 @@ export const FONT_JOBS = [
     out: path.join(TTF_DIR, 'LXGWWenKaiTC-Regular.ttf'),
     glyphList: path.join(TTF_DIR, 'LXGWWenKaiTC-Regular.glyphs.txt'),
   },
-  {
-    id: 'title-web',
-    family: 'LXGW WenKai TC',
-    pkg: '@expo-google-fonts/lxgw-wenkai-tc',
-    file: '400Regular/LXGWWenKaiTC_400Regular.ttf',
-    licenseFile: 'LICENSE_FONT',
-    charset: 'body',
-    target: 'woff2',
-    out: path.join(WEB_DIR, 'LXGWWenKaiTC-Title.woff2'),
-    glyphList: null,
-  },
 ]
+
+// 网页楷体：霞鹜文楷简体版切片输出（TC 版会把「黄」画成「黃」、标点居中，简体页面上不能用；
+// 引文要逐字，字形也不能看着像改了字）。family 名要和 app/globals.css 的 --font-kai 一致
+export const WEB_FONT = {
+  family: 'Maoxiang Kai',
+  pkg: '@fontsource/lxgw-wenkai',
+  // 这个包把 Regular 记作 500，文件名里的 latin 是包的叫法，实际是整套字形
+  file: 'files/lxgw-wenkai-latin-500-normal.woff2',
+  licenseFile: 'LICENSE',
+  css: path.join(WEB_DIR, 'kai.css'),
+  license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
+  restBlocks: 24,
+}
 
 // 字体支持不了、也不需要支持的字符：空白与不可见控制符
 export function isIgnorableChar(ch) {
