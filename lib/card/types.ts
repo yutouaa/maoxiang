@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** 模板版本：改了版式、字号、配色任何一项都要加一，它是出图缓存键的一部分。 */
-export const CARD_TEMPLATE_VERSION = '2'
+export const CARD_TEMPLATE_VERSION = '3'
 
 export type FiveElement = '木' | '火' | '土' | '金' | '水'
 
@@ -21,6 +21,8 @@ export interface CardModel {
     stemElement: FiveElement
     branchElement: FiveElement
   }[]
+  /** 古籍雅号（如「乌云盖雪」），毛色与花纹条件全部对上时才有；没有就是 null，卡上不画 */
+  title: string | null
   /** 卡上的一句引文与出处。引文原样来自古籍数据，不得改写、不得截断。 */
   quote: { text: string; cite: string | null } | null
   /** 剪影毛色分组键，必须是 card.json 里 silhouette.groups 的键 */
@@ -65,6 +67,13 @@ export const CardThemeSchema = z.object({
     cinnabar: color,
     elements: z.object({ 木: color, 火: color, 土: color, 金: color, 水: color }),
   }),
+  /**
+   * 雅号表：按顺序优先（越具体越靠前）。entry 是古籍条目编号，只有解读依据里这一条「全部条件满足」时才上卡，
+   * 名字照抄条目的 entry_name（测试守着，不自造）。
+   */
+  titles: z
+    .object({ label: z.string().min(1), entries: z.array(z.object({ entry: z.string().min(1), title: z.string().min(1).max(6) })) })
+    .optional(),
   /** 毛色特征名，从 FeaturesJSON 里取这一项的取值来选剪影分组 */
   coatFeature: z.string().min(1),
   silhouette: z.object({

@@ -1,6 +1,6 @@
 // 字体管线配置（T6-1）。
-// 源字体来自 npm 包 @expo-google-fonts/*（含完整 TTF，OFL-1.1）。
-// 注意：@fontsource/* 与 lxgw-wenkai-webfont 只带 woff2 切片，satori 读不了，不能当源。
+// 源字体：正文来自 @expo-google-fonts/noto-serif-sc（完整 TTF），楷体来自 @fontsource/lxgw-wenkai（整套字形的单个 woff2，
+// 由 subset-font 解出后裁成 TTF；注意 @fontsource 的多数包和 lxgw-wenkai-webfont 是按区间切片的，不能当源）。都是 OFL-1.1。
 // 输出：
 //   lib/card/fonts/*.ttf          供 satori（服务端出图）使用，不支持 WOFF2
 //   lib/card/fonts/*.glyphs.txt   输出字体实际覆盖的字符表（运行时用来过滤猫名）
@@ -34,14 +34,15 @@ export const FONT_JOBS = [
   },
   {
     id: 'title',
-    family: 'LXGW WenKai TC',
-    pkg: '@expo-google-fonts/lxgw-wenkai-tc',
-    file: '400Regular/LXGWWenKaiTC_400Regular.ttf',
-    licenseFile: 'LICENSE_FONT',
+    family: 'LXGW WenKai',
+    // 与网页楷体同一个简体版源（见下面 WEB_FONT）；它只有 woff2，subset-font 能读并输出 satori 要的 TTF
+    pkg: '@fontsource/lxgw-wenkai',
+    file: 'files/lxgw-wenkai-latin-500-normal.woff2',
+    licenseFile: 'LICENSE',
     charset: 'title',
     target: 'truetype',
-    out: path.join(TTF_DIR, 'LXGWWenKaiTC-Regular.ttf'),
-    glyphList: path.join(TTF_DIR, 'LXGWWenKaiTC-Regular.glyphs.txt'),
+    out: path.join(TTF_DIR, 'LXGWWenKai-Regular.ttf'),
+    glyphList: path.join(TTF_DIR, 'LXGWWenKai-Regular.glyphs.txt'),
   },
 ]
 

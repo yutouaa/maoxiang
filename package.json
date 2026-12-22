@@ -54,7 +54,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@expo-google-fonts/lxgw-wenkai-tc": "0.4.3",
     "@expo-google-fonts/noto-serif-sc": "0.4.4",
     "@fontsource/lxgw-wenkai": "5.3.1",
     "@playwright/test": "1.66.1",

@@ -8,7 +8,7 @@ import { forgetReading, getDeleteToken } from "../api/local";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import { dropPhoto } from "../photo/store";
-import { Button } from "../ui/Button";
+import { Button, LinkButton } from "../ui/Button";
 import Notice from "../ui/Notice";
 import { errorMessage } from "./format";
 
@@ -20,7 +20,7 @@ type ActionsCopy = SpeciesCopy["result"]["actions"];
  * 解读流式输出时属性不变，memo 直接跳过。
  * 键盘：点「删除」后焦点进确认框（落在「不删了」上，误按回车也不会删），Esc 或「不删了」把焦点还给「删除」。
  */
-export default memo(function ResultActions({ species, id, copy, className }: { species: string; id: string; copy: ActionsCopy; className?: string }) {
+export default memo(function ResultActions({ species, id, copy, visitorCta, className }: { species: string; id: string; copy: ActionsCopy; visitorCta?: string; className?: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -55,6 +55,15 @@ export default memo(function ResultActions({ species, id, copy, className }: { s
       setDeleting(false);
       setMessage(fill(copy.deleteFailed, { message: errorMessage(err) }));
     }
+  }
+
+  // 访客没有可删的东西：只给一个「测测你家的」入口
+  if (visitorCta) {
+    return (
+      <div className={`border-t border-(--color-line) pt-6 ${className ?? ""}`}>
+        <LinkButton href={`/${species}`}>{visitorCta}</LinkButton>
+      </div>
+    );
   }
 
   return (
