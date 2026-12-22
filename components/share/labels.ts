@@ -24,7 +24,7 @@ export const DEFAULT_SHARE_LABELS: ShareLabels = {
   silhouetteOnly: '不放照片',
   composing: '正在合成照片……',
   composeFailed: '照片合成失败，先用没放照片的这一版。',
-  privacy: '照片只在你的浏览器里合成，不会上传，也不会保存。',
+  privacy: '照片只在你的浏览器里合成，不会上传。',
   wechatHint: '在微信里请长按图片保存。',
   imageAlt: '分享卡',
 }

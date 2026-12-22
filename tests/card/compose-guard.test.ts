@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 // 照片规则：照片只在浏览器里读和画，不上传、不保存、不进日志。
 // 这里静态扫描合成相关的源码，里面不许出现任何网络调用、存储或日志。
-const FILES = ['lib/card/compose.ts', 'lib/card/geometry.ts']
+const FILES = ['lib/card/compose.ts', 'lib/card/scene.ts', 'lib/card/geometry.ts']
 const SHARE_DIR = path.join(process.cwd(), 'components', 'share')
 const FORBIDDEN = [
   /\bfetch\s*\(/,
