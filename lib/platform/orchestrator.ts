@@ -7,6 +7,7 @@ import {
   PHOTO_ACCEPTED_TYPES,
   SCHEMA_VERSION,
   chartSchema,
+  type ChartJSON,
   checkPetInputAgainstClock,
   checkReadingInvariants,
   featuresEditRequestSchema,
@@ -36,6 +37,7 @@ import {
 import { tryGetSpeciesPack } from "@/lib/species";
 import { RateLimitedError } from "./errors";
 import { buildFallbackReading } from "./fallback-reading";
+import { flowChange, hasChange, replaceFlowSections, type FlowChange } from "./flow-refresh";
 import { openBudget, openGuard, type AdmitKind, type BudgetBreaker, type RequestGuard } from "./guards";
 import { nullLogger, type Logger } from "./log";
 import type { ReadingStore, StoredReading } from "./store";
@@ -155,6 +157,46 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     reading: row.reading,
   });
 
+  // ------------------------------------------------------------------ 流年流月按现在算
+
+  /** 重算流年流月。算不出就保留起盘时的值，不让读取失败。 */
+  async function currentChart(row: StoredReading): Promise<{ chart: ChartJSON; change: FlowChange }> {
+    try {
+      const flow = await deps.chart.computeFlow(row.chart, deps.clock);
+      return { chart: { ...row.chart, flow }, change: flowChange(row.chart.flow, flow) };
+    } catch (e) {
+      log.error("flow.failed", { species: row.species, id: row.id, message: e instanceof Error ? e.message : String(e) });
+      return { chart: row.chart, change: { year: false, month: false } };
+    }
+  }
+
+  /** 存着的解读里，过期的两节换成按现在盘面生成的规则版（rulesOnly，不调模型、不占名额）。 */
+  async function refreshReading(row: StoredReading, reading: ReadingJSON, chart: ChartJSON, change: FlowChange): Promise<ReadingJSON> {
+    if (!hasChange(change)) return reading;
+    const wctx = {
+      species: row.species,
+      input: row.input,
+      chart,
+      features: row.features,
+      lore: row.lore ?? { schemaVersion: SCHEMA_VERSION, species: row.species, hits: [] },
+      clock: deps.clock,
+      rulesOnly: "budget" as const,
+    };
+    let fresh: ReadingJSON | null = null;
+    try {
+      for await (const ev of deps.writer.write(wctx)) if (ev.type === "reading") fresh = ev.data;
+    } catch (e) {
+      log.error("flow.writer_failed", { species: row.species, id: row.id, message: e instanceof Error ? e.message : String(e) });
+    }
+    return replaceFlowSections(reading, fresh ?? buildFallbackReading(wctx, { generatedBy: "rules", degradedReason: "budget" }), change);
+  }
+
+  /** 解读生成中（锁还没过期）。这时改面相、换照片会让写出来的解读和页面上的面相对不上。 */
+  const generating = (id: string): boolean => {
+    const held = locks.get(id);
+    return held !== undefined && Date.now() - held < lockMs;
+  };
+
   // ------------------------------------------------------------------ 1. 创建并排盘
 
   async function createReading(species: string, body: unknown, ctx: RequestContext): Promise<CreateReadingResponse> {
@@ -218,6 +260,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   ): Promise<FeaturesJSON> {
     const row = requireRecord(species, id);
     if (row.status !== "draft") throw new ContractError("conflict", "解读已经生成，不能再换照片");
+    if (generating(id)) throw new ContractError("conflict", "解读正在生成，暂时不能换照片");
     if (upload.bytes.byteLength > MAX_PHOTO_BYTES) throw new ContractError("photo_too_large", "照片太大了，请压缩到 2 MB 以内再试");
     const magic = MAGIC.find((m) => m.test(upload.bytes));
     if (!magic || !(PHOTO_ACCEPTED_TYPES as readonly string[]).includes(upload.mimeType) || magic.type !== upload.mimeType) {
@@ -270,6 +313,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   async function editFeatures(species: string, id: string, body: unknown): Promise<FeaturesEditResponse> {
     const row = requireRecord(species, id);
     if (row.status !== "draft") throw new ContractError("conflict", "解读已经生成，不能再改特征");
+    if (generating(id)) throw new ContractError("conflict", "解读正在生成，暂时不能改特征");
     const parsed = featuresEditRequestSchema.safeParse(body);
     if (!parsed.success) throw new ContractError("invalid_input", zodMessage(parsed.error));
 
@@ -329,10 +373,12 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
     // 已完成的记录直接重放，不调模型、不占名额
     if (row.status === "ready" && row.reading) {
-      const replayRow = row;
+      const { chart, change } = await currentChart(row);
+      const reading = await refreshReading(row, row.reading, chart, change);
+      const replayRow = { ...row, reading };
       const events = (async function* (): AsyncGenerator<StreamEvent> {
         yield { type: "lore", data: replayRow.lore ?? { schemaVersion: SCHEMA_VERSION, species, hits: [] } };
-        yield { type: "reading", data: replayRow.reading as ReadingJSON };
+        yield { type: "reading", data: replayRow.reading };
         yield doneEvent;
       })();
       return { events, dispose() {} };
@@ -363,10 +409,13 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
         const now = deps.clock.now();
         const rulesOnly: DegradeReason | undefined = budget.tripped(now) ? "budget" : undefined;
+        // 草稿可能是上个月起的盘：按现在的流年流月写，并存下来，以后判断是否过期以它为准
+        const { chart, change } = await currentChart(row);
+        if (hasChange(change)) deps.store.setChart(id, chart);
         const wctx = {
           species,
           input: row.input,
-          chart: row.chart,
+          chart,
           features: row.features,
           lore,
           clock: deps.clock,
@@ -450,6 +499,14 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     return toRecord(requireRecord(species, id));
   }
 
+  /** 结果页取记录用：流年流月与解读里对应的两节按现在的时间给。分享卡不展示它们，仍用 getRecord。 */
+  async function currentRecord(species: string, id: string): Promise<ReadingRecord> {
+    const row = requireRecord(species, id);
+    const { chart, change } = await currentChart(row);
+    const reading = row.reading ? await refreshReading(row, row.reading, chart, change) : null;
+    return toRecord({ ...row, chart, reading });
+  }
+
   function deleteReading(species: string, id: string, token: string | null): void {
     const row = requireRecord(species, id);
     const given = Buffer.from(sha256Hex(token ?? ""), "hex");
@@ -465,7 +522,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     return deps.store.purgeExpired(deps.clock.now());
   }
 
-  return { createReading, uploadPhoto, editFeatures, openReading, getRecord, deleteReading, purgeExpired };
+  return { createReading, uploadPhoto, editFeatures, openReading, getRecord, currentRecord, deleteReading, purgeExpired };
 }
 
 export type Orchestrator = ReturnType<typeof createOrchestrator>;

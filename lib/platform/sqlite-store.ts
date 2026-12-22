@@ -44,6 +44,7 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
   const get = db.prepare("SELECT * FROM readings WHERE id = ? AND species = ?");
   const setFeatures = db.prepare("UPDATE readings SET features_json = ?, lore_json = ? WHERE id = ?");
   const setLore = db.prepare("UPDATE readings SET lore_json = ? WHERE id = ?");
+  const setChart = db.prepare("UPDATE readings SET chart_json = ? WHERE id = ?");
   const complete = db.prepare("UPDATE readings SET reading_json = ?, status = 'ready' WHERE id = ?");
   const remove = db.prepare("DELETE FROM readings WHERE id = ? AND species = ?");
   const purge = db.prepare("DELETE FROM readings WHERE expires_at <= ?");
@@ -76,6 +77,9 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
     },
     setLore(id, lore) {
       setLore.run(JSON.stringify(lore), id);
+    },
+    setChart(id, chart) {
+      setChart.run(JSON.stringify(chart), id);
     },
     complete(id, reading) {
       complete.run(JSON.stringify(reading), id);

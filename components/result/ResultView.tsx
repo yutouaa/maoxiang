@@ -16,6 +16,7 @@ import Notice from "../ui/Notice";
 import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
+import GenerateBar from "./GenerateBar";
 import { errorMessage } from "./format";
 import ReadingView from "./ReadingView";
 import ResultActions from "./ResultActions";
@@ -206,10 +207,13 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
   }
 
   const streaming = stream.phase === "streaming";
+  // 解读在写或已写好：面相是它的依据，锁住（服务端同样拒绝改）。写失败（没落库）就解锁
+  const locked = streaming || stream.reading !== null;
 
   return (
-    // 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
-    // wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度
+    <>
+    {/* 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
+    // wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度 */}
     <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
       <header className="reveal min-w-0 lg:col-span-2">
         <h1 className="font-kai text-4xl tracking-[0.1em] break-words text-paper">{fill(t.title, { name: record.input.name })}</h1>
@@ -235,7 +239,7 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
             uploadError={uploadError}
             vocab={vocab}
             loreCount={lore ? lore.hits.length : null}
-            busy={streaming}
+            locked={locked}
             onUpload={uploadPicked}
             onSave={saveFeatures}
           />
@@ -259,6 +263,10 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
       <ResultActions species={species} id={id} copy={t.actions} className="lg:col-span-2" />
     </div>
+    {stream.phase === "idle" && !stream.reading && (
+      <GenerateBar features={features} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
+    )}
+    </>
   );
 }
 
@@ -291,10 +299,11 @@ function ReadingCard({
       {!hasReading && !streaming && (
         <>
           <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
-          <Button className="mt-5 w-full" disabled={generateDisabled} onClick={onGenerate}>
+          {/* 窄屏的按钮吸在屏幕底部（GenerateBar），这里只给宽屏 */}
+          <Button className="mt-5 w-full max-lg:hidden" disabled={generateDisabled} onClick={onGenerate}>
             {t.reading.generate}
           </Button>
-          {generateDisabled && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
+          {generateDisabled && <p className="mt-2 text-center text-sm text-paper-dim max-lg:hidden">{t.reading.waitFeatures}</p>}
         </>
       )}
       {streaming && (

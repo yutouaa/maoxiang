@@ -36,6 +36,7 @@ type Action =
   | { type: "save-done" };
 
 const IDLE: Mode = { kind: "idle" };
+const NOTHING_EDITABLE: ReadonlySet<string> = new Set();
 
 function reduce(state: Mode, action: Action): Mode {
   switch (action.type) {
@@ -129,7 +130,7 @@ export default function FeaturePanel({
   uploadError,
   vocab,
   loreCount,
-  busy,
+  locked,
   onUpload,
   onSave,
 }: {
@@ -141,7 +142,8 @@ export default function FeaturePanel({
   uploadError: string | null;
   vocab: FeatureVocab | null;
   loreCount: number | null;
-  busy: boolean;
+  /** 解读在写或已经写好：面相是它的依据，只能看不能改（服务端同样拒绝） */
+  locked: boolean;
   onUpload: (photo: PreparedPhoto) => void;
   onSave: (selections: Selection[]) => Promise<string | null>;
 }) {
@@ -154,7 +156,7 @@ export default function FeaturePanel({
   const editable = useMemo(() => vocab?.features.filter((f) => f.observable) ?? [], [vocab]);
   const editableIds = useMemo(() => new Set(editable.map((f) => f.id)), [editable]);
   const unset = editable.filter((f) => !items.some((i) => i.feature === f.id));
-  const editingFeature = mode.kind === "editing" ? mode.feature : null;
+  const editingFeature = !locked && mode.kind === "editing" ? mode.feature : null;
   const editingDef = editingFeature ? vocab?.features.find((f) => f.id === editingFeature) : undefined;
 
   // 表单刚关（保存成功、取消、Esc、再点芯片收起）：焦点回到那一枚芯片；它没了（这一项被清空）就回「补选一项」。
@@ -187,9 +189,10 @@ export default function FeaturePanel({
   return (
     <Card id="features" title={copy.title}>
       <div ref={rootRef}>
-        <p className="text-sm leading-7 text-paper-dim">{copy.intro}</p>
+        <p className="text-sm leading-7 text-paper-dim">{locked ? copy.locked : copy.intro}</p>
 
-        <FeatureStatus copy={copy} recognizing={recognizing} status={status} reasons={reasons} />
+        {/* 锁定后不再提「请核对、请补选」这类状态 */}
+        <FeatureStatus copy={copy} recognizing={recognizing} status={locked ? undefined : status} reasons={reasons} />
 
         {/* 识别结果到了会长在这里：先占三枚芯片的位置，结果一到原地换成真芯片 */}
         {recognizing && (
@@ -209,7 +212,7 @@ export default function FeaturePanel({
         {!recognizing && items.length > 0 && (
           <FeatureChips
             items={items}
-            editable={editableIds}
+            editable={locked ? NOTHING_EDITABLE : editableIds}
             editing={editingFeature}
             editorId={editorId}
             copy={copy}
@@ -217,11 +220,11 @@ export default function FeaturePanel({
           />
         )}
 
-        {!recognizing && !features && !uploadError && (
+        {!locked && !recognizing && !features && !uploadError && (
           <p className="mt-4 text-sm leading-7 text-paper-dim">{copy.noPhoto}</p>
         )}
 
-        {!recognizing && features && items.length === 0 && status !== "rejected" && (
+        {!locked && !recognizing && features && items.length === 0 && status !== "rejected" && (
           <p className="mt-3 text-sm text-paper-dim">{copy.empty}</p>
         )}
 
@@ -231,7 +234,7 @@ export default function FeaturePanel({
           </p>
         )}
 
-        {editingDef && vocab && mode.kind === "editing" && (
+        {!locked && editingDef && vocab && mode.kind === "editing" && (
           <FeatureEditor
             key={editingDef.id}
             id={editorId}
@@ -246,7 +249,7 @@ export default function FeaturePanel({
           />
         )}
 
-        {!recognizing && !editingDef && vocab && unset.length > 0 && (
+        {!locked && !recognizing && !editingDef && vocab && unset.length > 0 && (
           <div className="mt-4">
             {mode.kind === "adding" ? (
               <FeatureAddPicker
@@ -256,13 +259,13 @@ export default function FeaturePanel({
                 onCancel={cancel}
               />
             ) : (
-              <FeatureAddTrigger copy={copy} disabled={busy} onOpen={() => dispatch({ type: "open-add" })} />
+              <FeatureAddTrigger copy={copy} onOpen={() => dispatch({ type: "open-add" })} />
             )}
           </div>
         )}
 
         {/* 没有识别结果（没传照片、识别失败、被拒）时，可以（重新）上传一张 */}
-        {!recognizing && (!features || status === "manual" || status === "rejected") && (
+        {!locked && !recognizing && (!features || status === "manual" || status === "rejected") && (
           <div className="mt-6 border-t border-(--color-line) pt-4">
             <PhotoPicker
               value={null}

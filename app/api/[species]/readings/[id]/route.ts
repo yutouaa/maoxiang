@@ -8,7 +8,7 @@ type Ctx = { params: Promise<{ species: string; id: string }> };
 export async function GET(req: Request, { params }: Ctx) {
   return handle(req, async (rt) => {
     const { species, id } = await params;
-    return jsonResponse(rt.orchestrator.getRecord(species, id));
+    return jsonResponse(await rt.orchestrator.currentRecord(species, id));
   });
 }
 
