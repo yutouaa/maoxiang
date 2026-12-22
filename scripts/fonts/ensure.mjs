@@ -1,8 +1,9 @@
 // 输入没变就跳过构建；变了或输出缺失就重建，然后做覆盖率检查。
 // predev / prebuild / pretest 都挂这个，所以日常不用手动跑 fonts:build。
 import fs from 'node:fs'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FONT_JOBS, MANIFEST, ROOT } from './config.mjs'
+import { FONT_JOBS, MANIFEST, ROOT, WEB_FONT } from './config.mjs'
 import { buildFonts, inputFingerprint } from './build.mjs'
 import { checkCoverage } from './check.mjs'
 
@@ -11,6 +12,8 @@ export function isUpToDate(root = ROOT) {
   if (!FONT_JOBS.every((j) => fs.existsSync(j.out) && (!j.glyphList || fs.existsSync(j.glyphList)))) return false
   try {
     const m = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
+    const webFiles = [WEB_FONT.css, ...(m.web ?? []).map((f) => path.join(path.dirname(WEB_FONT.css), f.file))]
+    if (!m.web || !webFiles.every((f) => fs.existsSync(f))) return false
     return m.inputFingerprint === inputFingerprint(root)
   } catch {
     return false

@@ -36,6 +36,8 @@ export interface ReadingStore {
   get(species: string, id: string, now: Date): StoredReading | null;
   setFeatures(id: string, features: FeaturesJSON, lore: LoreResult): void;
   setLore(id: string, lore: LoreResult): void;
+  /** 生成解读前更新盘面里的流年流月（草稿跨了节气时）。 */
+  setChart(id: string, chart: ChartJSON): void;
   /** 写入解读并把状态置为 ready。 */
   complete(id: string, reading: ReadingJSON): void;
   delete(species: string, id: string): boolean;
@@ -74,6 +76,10 @@ export function createMemoryStore(): ReadingStore {
     setLore(id, lore) {
       const row = rows.get(id);
       if (row) row.lore = clone(lore);
+    },
+    setChart(id, chart) {
+      const row = rows.get(id);
+      if (row) row.chart = clone(chart);
     },
     complete(id, reading) {
       const row = rows.get(id);

@@ -7,9 +7,10 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import subsetFont from 'subset-font'
-import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_DIR } from './config.mjs'
+import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_FONT } from './config.mjs'
 import { collectCharsets, sortedText } from './charset.mjs'
 import { readCmap } from './cmap.mjs'
+import { buildWebFont, webCharsets } from './web.mjs'
 
 const require = createRequire(import.meta.url)
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
@@ -29,7 +30,13 @@ function resolveSource(job) {
 /** 输入指纹：字符集、源包版本、管线版本。ensure 用它判断要不要重建。 */
 export function inputFingerprint(root = ROOT) {
   const cs = collectCharsets(root)
-  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`]
+  const web = webCharsets(cs.title, root)
+  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`, `web-title:${sortedText(web.title)}`, `web-lore:${sortedText(web.lore)}`, `web:${WEB_FONT.family}:${WEB_FONT.restBlocks}`]
+  let webVersion = 'missing'
+  try {
+    webVersion = resolveSource(WEB_FONT).version
+  } catch {}
+  parts.push(`web-source:${WEB_FONT.pkg}@${webVersion}:${WEB_FONT.file}`)
   for (const job of FONT_JOBS) {
     let version = 'missing'
     try {
@@ -43,7 +50,6 @@ export function inputFingerprint(root = ROOT) {
 export async function buildFonts({ root = ROOT, log = console.log } = {}) {
   const cs = collectCharsets(root)
   fs.mkdirSync(TTF_DIR, { recursive: true })
-  fs.mkdirSync(WEB_DIR, { recursive: true })
   const manifest = { pipelineVersion: PIPELINE_VERSION, inputFingerprint: inputFingerprint(root), builtAt: new Date().toISOString(), counts: { used: cs.used.size, body: cs.body.size, title: cs.title.size }, sourceFiles: cs.files, fonts: [] }
 
   for (const job of FONT_JOBS) {
@@ -54,15 +60,12 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     const text = sortedText(chars)
     const t0 = performance.now()
     const subset = await subsetFont(data, text, { targetFormat: job.target })
-    const ttfForCmap = job.target === 'truetype' ? subset : await subsetFont(data, text, { targetFormat: 'truetype' })
-    const outCmap = readCmap(ttfForCmap)
+    const outCmap = readCmap(subset)
     fs.mkdirSync(path.dirname(job.out), { recursive: true })
     fs.writeFileSync(job.out, subset)
     const covered = [...chars].filter((c) => outCmap.has(c.codePointAt(0)))
     const missing = [...chars].filter((c) => !outCmap.has(c.codePointAt(0)))
     if (job.glyphList) fs.writeFileSync(job.glyphList, sortedText(new Set(covered)), 'utf8')
-    // 字体许可（OFL）随输出放置：网页字体目录必须带
-    if (job.target === 'woff2') fs.copyFileSync(src.license, path.join(path.dirname(job.out), `OFL-${job.family.replace(/\s+/g, '')}.txt`))
     manifest.fonts.push({
       id: job.id,
       family: job.family,
@@ -74,6 +77,8 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     })
     log(`[fonts] ${job.id.padEnd(9)} ${path.basename(job.out)}  ${(subset.length / 1024).toFixed(0)} KB  覆盖 ${covered.length}/${chars.size}  ${(performance.now() - t0).toFixed(0)} ms`)
   }
+  const webSrc = resolveSource(WEB_FONT)
+  manifest.web = await buildWebFont({ data: fs.readFileSync(webSrc.file), licenseFile: webSrc.license, all: cs.title, root, log })
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   return manifest
 }

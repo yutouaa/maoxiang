@@ -24,8 +24,9 @@
   /* 控件边界（输入框底线、选项描边）：在 ink、ink-2、ink-3 上都 ≥ 3:1（WCAG 1.4.11）。0.5 时最深的底上只有 2.76 */
   --color-line-strong: rgba(195, 162, 101, 0.56);
 
-  /* 字体：只用系统字体。标题可由 T6 的子集字体接管（在 --font-title 前面插入即可） */
-  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", "STSong", "SimSun", serif;
+  /* 字体：先用系统字体。楷体在安卓和不少手机上没有，这时落到本站自带的分片子集 "Maoxiang Kai"
+     （public/fonts/kai.css，scripts/fonts/web.mjs 生成）；装了系统楷体的设备一个字节也不下载 */
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Maoxiang Kai", "Noto Serif CJK SC", "STSong", "SimSun", serif;
   --font-song: "Songti SC", "STSong", "SimSun", "宋体", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif;
 
   --breakpoint-xs: 22rem;

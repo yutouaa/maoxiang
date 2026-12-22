@@ -115,7 +115,13 @@ test.describe("手机走查：主流程", () => {
 
     await expect(page).toHaveURL(new RegExp(`/cat/r/${exact.id}$`));
     await expect(page.locator("main h1")).toHaveText("雪团的命盘");
+    // 不用滑动就够得着：按钮吸在屏幕底部，页面上只有这一个
+    await expect(page.getByRole("button", { name: "生成解读" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("generate-bar")).toContainText("还没有面相特征");
     await page.getByRole("button", { name: "生成解读" }).click();
+    await expect(page.getByTestId("generate-bar")).toHaveCount(0);
+    // 生成后面相锁定：没有改选、补选、补传
+    await expect(page.locator("#features").getByRole("button")).toHaveCount(0);
     const panel = page.getByTestId("share-card-panel");
     await expect(panel).toBeVisible();
     await panel.scrollIntoViewIfNeeded();
