@@ -14,4 +14,5 @@ export const FONT_JOBS: {
   out: string
   glyphList: string | null
 }[]
+export const WEB_FONT: { family: string; pkg: string; file: string; licenseFile: string; css: string; license: string; restBlocks: number }
 export function isIgnorableChar(ch: string): boolean

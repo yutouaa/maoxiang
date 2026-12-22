@@ -32,7 +32,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body className="flex flex-col antialiased">{children}</body>
+      <body className="flex flex-col antialiased">
+        {/* 网页楷体的分片声明（构建前由 fonts:ensure 生成，不在打包图里，所以用 link）；React 会把它提到 head 里 */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link rel="stylesheet" href="/fonts/kai.css" precedence="default" />
+        {children}
+      </body>
     </html>
   );
 }
