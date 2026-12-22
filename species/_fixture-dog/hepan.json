@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "species": "fixture-dog",
+  "pillarNames": {
+    "year": "年支",
+    "day": "日支"
+  },
+  "relations": {
+    "合": {
+      "title": "抱团取暖",
+      "comment": "两只的{pillar}{pair}相合，趴在一处都不嫌。"
+    },
+    "冲": {
+      "title": "冤家路窄",
+      "comment": "两只的{pillar}{pair}相冲，饭碗最好分开摆。"
+    },
+    "刑": {
+      "title": "别别扭扭",
+      "comment": "两只的{pillar}{pair}相刑，凑近了总要哼两声。"
+    },
+    "害": {
+      "title": "暗中较劲",
+      "comment": "两只的{pillar}{pair}相害，面上不吭声，背地里抢地盘。"
+    },
+    "破": {
+      "title": "时好时恼",
+      "comment": "两只的{pillar}{pair}相破，刚刚还贴着，转头就挥爪。"
+    },
+    "none": {
+      "title": "相敬如宾",
+      "comment": "两只的年支、日支不合也不冲，各过各的，也算清静。"
+    }
+  },
+  "yields": {
+    "same": "半斤八两",
+    "template": "{first}让着{second}"
+  },
+  "social": {
+    "bothFirst": "两只都爱凑热闹",
+    "mixed": "你热你的，我静我的",
+    "bothSecond": "各占一角，互不打扰"
+  },
+  "seats": {
+    "titles": {
+      "first": "当家的",
+      "last": "老好狗",
+      "middle": [
+        "二把手",
+        "三当家",
+        "四当家"
+      ]
+    },
+    "questions": [
+      {
+        "text": "别的狗在吃饭，它会",
+        "options": [
+          "凑过去抢两口",
+          "只吃自己那碗"
+        ]
+      },
+      {
+        "text": "家里最高的那个地方",
+        "options": [
+          "总是它占着",
+          "它不跟别人争"
+        ]
+      },
+      {
+        "text": "别的狗迎面走过来",
+        "options": [
+          "它不让路",
+          "它先让开"
+        ]
+      }
+    ]
+  }
+}
