@@ -1,6 +1,6 @@
 # 账号（lib/auth）
 
-手机号验证码登录。结果仍然默认匿名，登录是可选的：登录后才能把结果归到账号下、换设备也能看到（见后续的「认领匿名结果」与账号页）。短信通道目前是假实现，真实通道的申请与接入不在代码范围内。
+手机号验证码登录。起盘、照片识别和生成解读要先登录（见「哪些动作要先登录」）；首页、输入页、古籍页、分享出去的结果页与分享卡不用。短信通道目前是假实现，真实通道的申请与接入不在代码范围内。
 
 ## 选型与许可
 
@@ -23,9 +23,25 @@
 
 短信发送是接口（`lib/auth/sms.ts` 的 `SmsSender`），现在只有 `fake`：不联网。验证码只会出现在显式开启的开发用途里：服务端终端（`SMS_FAKE_ECHO`，非 production 默认开）、文件（`SMS_FAKE_OUTBOX`，e2e 用）、测试里传入的内存数组；结构化日志里没有。以后接真实通道，写一个实现 `SmsSender` 的文件、在 `SMS_PROVIDER` 里加一项即可。
 
+## 哪些动作要先登录
+
+用户 12-22 定：起盘和照片识别要先登录。账号功能开着时（`AUTH_METHODS` 非空），下面三个接口没登录返回 401 `unauthorized`，跨站来的请求返回 403（`lib/platform/auth-http.ts` 的 `userIdForAction`）：
+
+| 接口 | 动作 |
+|---|---|
+| `POST /api/{species}/readings` | 起盘 |
+| `POST /api/{species}/readings/{id}/photo` | 照片识别 |
+| `POST /api/{species}/readings/{id}/reading` | 生成解读 |
+
+读记录（分享链接）、分享卡、手改面相、凭删除凭证删除都不要求登录。`AUTH_REQUIRE_LOGIN=0` 关掉这道闸（冒烟、截图与大部分 e2e 这样跑）。
+
+页面上不跳转：输入页与结果页收到 `unauthorized` 就在原地弹出登录框（`components/account/LoginDialog.tsx`），登录完接着做刚才那件事，填过的内容与选好的照片都还在。别的页面要用同一个框：收到 `ApiError.code === "unauthorized"` 时渲染 `<LoginDialog onSignedIn={重试} onClose={收起} />`，注意放在 `<form>` 外面（框里自己有表单）。
+
+本机用生产模式（`npm start`）跑时，假短信默认不把验证码打到终端，要设 `SMS_FAKE_ECHO=1`；不设的话获取验证码会直接报「短信暂时发不出去」，登录不了也就起不了盘（启动日志里有 `sms.fake_silent` 提醒）。
+
 ## 结果归属与认领匿名结果
 
-结果默认仍是匿名的（`readings.owner_id` 为空，编号加删除凭证，凭证存在本机 localStorage）。登录后有两条路把结果归到账号名下：
+每条结果都有编号加删除凭证（凭证存在本机 localStorage）；`readings.owner_id` 为空的是匿名结果（要求登录之前生成的，或关掉登录要求、账号功能时生成的）。两条路把结果归到账号名下：
 
 1. **登录后新建**：`POST /api/{species}/readings` 带着会话 cookie 时，结果顺带记在账号名下。跨站来的请求（`Origin` 对不上）一律当匿名，别的网站借不了你的 cookie 往你的账号里塞东西。
 2. **认领本机已有的匿名结果**：`POST /api/account/claim`，请求体 `{ items: [{ species, id, deleteToken }] }`（一次最多 20 条，与本机最多记 20 条一致）。服务端比对删除凭证的哈希（定长比较），对上了才把 `owner_id` 设成当前账号。每条各自给结果：
@@ -65,7 +81,7 @@
 - 会话不记 IP 与 UA（`session.create` 钩子清空，`disableIpTracking` 打开）；验证码的标识在库里存哈希；验证码本身 5 分钟过期、输错 3 次作废、用过即删。
 - 日志里只有打码的号码（138****8000），没有验证码、令牌、cookie（脱敏键表加了 phone、otp、secret、cookie 等）。
 - 响应体不含会话令牌：它只在 `maoxiang.session_token` cookie 里，`HttpOnly`、`SameSite=Lax`；`SITE_URL` 是 https 开头、或请求经 https 进来（`X-Forwarded-Proto`）时带 `Secure`。
-- 站内的「免责声明与隐私说明」（`species/<id>/copy.json` 的 `info.legal`，`retention` 与 `local` 两节）已写明：登录是可选的、保存手机号只用来登录与发验证码、登录后的结果记在账号名下、注销连同名下结果一并删除、登录后浏览器多一个登录 cookie。**接入真实短信通道时要再补一句「验证码经短信服务商发送」**（现在是假发送器，不出站）。
+- 站内的「免责声明与隐私说明」（`species/<id>/copy.json` 的 `info.legal`，`retention` 与 `local` 两节）已写明：起盘与照片识别要先登录、保存手机号只用来登录与发验证码、登录后的结果记在账号名下、注销连同名下结果一并删除、登录后浏览器多一个登录 cookie。**接入真实短信通道时要再补一句「验证码经短信服务商发送」**（现在是假发送器，不出站）。
 - 会话令牌在 `session.token` 里是明文（Better Auth 的设计）；拿到库文件就等于拿到所有登录态，库文件的保护与结果记录同级。
 
 ## 安全约定
@@ -100,6 +116,7 @@
 | 变量 | 缺省 | 含义 |
 |---|---|---|
 | `AUTH_METHODS` | `phone` | 开启的登录方式，逗号分隔；`none` 或留空关闭账号功能 |
+| `AUTH_REQUIRE_LOGIN` | 1 | 起盘、照片识别、生成解读要先登录；0 为不登录也能用 |
 | `AUTH_SECRET` | 自动生成存库 | 会话签名密钥，至少 32 个字符；`SITE_URL` 是 https 时必填 |
 | `AUTH_SESSION_DAYS` | 30 | 登录有效天数（1 到 365） |
 | `SMS_COOLDOWN_SEC`、`SMS_PER_PHONE_DAILY`、`SMS_PER_CLIENT_HOURLY`、`SMS_PER_CLIENT_DAILY`、`SMS_CLIENT_PHONES_DAILY`、`SMS_DAILY_BUDGET`、`AUTH_VERIFY_PER_CLIENT_HOURLY` | 60、8、10、30、5、2000、60 | 短信防刷的各道闸，见上一节；0 为不限 |
@@ -121,5 +138,6 @@
 - `tests/auth/login.test.ts`：整条链路、错误码、过期（假时钟）、请求体与来源检查、关闭状态、短信失败、隐私（库与日志）、密钥持久与更换。
 - `tests/auth/same-origin.test.ts`：来源检查（Origin 对 Host、SITE_URL、X-Forwarded-Host，不看请求地址）。
 - `tests/auth/account-ui.test.tsx`：账号页的展示小函数与服务端骨架、路由占位（没有物种 id 与站点级路由同名）。
+- `tests/auth/login-gate.test.ts`、`e2e/login-gate.spec.ts`：先登录的那道闸——三个接口的 401 与 403、原地弹框、登录后接着起盘与生成、取消后内容还在、分享链接不用登录。e2e 起两台服务器，只有这个文件跑在开着闸的那台（端口加 1）。
 - `e2e/account.spec.ts`：浏览器里的真实流程——登录、刷新、退出、错误提示、冷却倒计时、收进账号并逐条删除、登录后新建自动归属、注销；手机排版与 axe 扫描走 `e2e/support/walkthrough.ts` 里的 5 个账号页状态。
 - `e2e/auth-api.spec.ts`：生产构建上走真实 HTTP，守着「错误不会变 500」「冷却的 429 带 Retry-After」「别的路径不存在」。

@@ -24,7 +24,7 @@ export default function AccountPage() {
       <section className="pt-10">
         <h1 className="font-kai text-3xl text-paper">账号</h1>
         <p className="mt-4 mb-8 leading-8 text-paper-dim">
-          不登录也能用，结果只记在这台设备上。登录后，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。
+          用手机号登录，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。
         </p>
         <AccountView species={species} />
       </section>

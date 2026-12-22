@@ -28,6 +28,9 @@ describe("账号配置", () => {
     expect(loadAuthConfig({ AUTH_METHODS: "" }).methods).toEqual([]);
     expect(loadAuthConfig({ AUTH_METHODS: "none" }).methods).toEqual([]);
     expect(loadAuthConfig({ AUTH_METHODS: "phone, phone" }).methods).toEqual(["phone"]);
+    expect(loadAuthConfig({}).requireLogin).toBe(true);
+    expect(loadAuthConfig({ AUTH_REQUIRE_LOGIN: "0" }).requireLogin).toBe(false);
+    expect(() => loadAuthConfig({ AUTH_REQUIRE_LOGIN: "no" })).toThrow(/AUTH_REQUIRE_LOGIN/);
   });
 
   it("假短信回显：非 production 默认开，production 默认关，显式设置优先", () => {

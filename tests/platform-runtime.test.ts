@@ -88,7 +88,7 @@ describe("落库与清理", () => {
   it("默认存进 SQLite 文件：重启进程（重建运行时）后记录还在，删除令牌仍有效", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "mx-rt-"));
     dirs.push(dir);
-    const env = { MODEL_MODE: "mock", DATABASE_PATH: path.join(dir, "data", "m.db"), RATE_DAILY_CREATE: "0", DAILY_TOKEN_BUDGET: "0" };
+    const env = { AUTH_REQUIRE_LOGIN: "0", MODEL_MODE: "mock", DATABASE_PATH: path.join(dir, "data", "m.db"), RATE_DAILY_CREATE: "0", DAILY_TOKEN_BUDGET: "0" };
     const make = () => createRuntime({ env, clock: fixedClock("2026-12-10T04:00:00Z"), housekeeping: false, log: createLogger({ sink: () => {} }) });
 
     const rt1 = make();
@@ -121,7 +121,7 @@ describe("落库与清理", () => {
     const { register } = await import("@/instrumentation");
     const saved = { ...process.env };
     try {
-      Object.assign(process.env, { NEXT_RUNTIME: "nodejs", MODEL_MODE: "mock", DATABASE_PATH: ":memory:" });
+      Object.assign(process.env, { NEXT_RUNTIME: "nodejs", MODEL_MODE: "mock", DATABASE_PATH: ":memory:", AUTH_REQUIRE_LOGIN: "0" });
       resetRuntime();
       await register();
       expect((await api.create("cat", catInput())).status).toBe(200); // 单例已就绪

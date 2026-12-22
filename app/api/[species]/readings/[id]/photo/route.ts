@@ -1,4 +1,5 @@
 import { MAX_PHOTO_BYTES, PHOTO_FIELD } from "@/lib/contracts";
+import { userIdForAction } from "@/lib/platform/auth-http";
 import { clientKey, errorBody, jsonResponse, readBodyCapped } from "@/lib/platform/http";
 import { handle } from "@/lib/platform/route";
 
@@ -9,6 +10,7 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
   return handle(req, async (rt) => {
     const { species, id } = await params;
+    await userIdForAction(rt, req); // 默认要先登录；放在读请求体之前
     // 超大的请求不读进内存：声明的长度超限直接拒绝，分块传输（没有 Content-Length）读到上限就停
     const body = await readBodyCapped(req, MAX_PHOTO_BYTES + MULTIPART_OVERHEAD_BYTES);
     if (!body.ok) {
