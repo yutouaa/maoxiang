@@ -13,7 +13,8 @@ export interface FeatureVocab {
     observable: boolean;
     /** many：可多选 */
     many: boolean;
-    atoms: Array<{ id: string; gloss?: string }>;
+    /** plain 是古称的白话叫法，swatch 是色样（毛色、眼色） */
+    atoms: Array<{ id: string; gloss?: string; plain?: string; swatch?: string[] }>;
   }>;
 }
 
@@ -24,7 +25,7 @@ const rawSchema = z.object({
       id: z.string().min(1),
       photo_observable: z.string().optional(),
       cardinality: z.string().optional(),
-      atoms: z.array(z.object({ id: z.string().min(1), gloss: z.string().optional() }).passthrough()),
+      atoms: z.array(z.object({ id: z.string().min(1), gloss: z.string().optional(), plain: z.string().optional(), swatch: z.array(z.string()).optional() }).passthrough()),
     }).passthrough(),
   ),
 });
@@ -38,7 +39,14 @@ export function parseVocab(raw: unknown): FeatureVocab | null {
       id: f.id,
       observable: f.photo_observable === "是" || f.photo_observable === "部分",
       many: f.cardinality === "many",
-      atoms: f.atoms.map((a) => ({ id: a.id, gloss: a.gloss })),
+      atoms: f.atoms.map((a) => ({ id: a.id, gloss: a.gloss, plain: a.plain, swatch: a.swatch })),
     })),
   };
+}
+
+export type FeatureAtom = FeatureVocab["features"][number]["atoms"][number];
+
+/** 按「特征 + 取值」找词表里的原子；词表没有（读不到、「其他」）就是 undefined */
+export function findAtom(vocab: FeatureVocab | null, feature: string, value: string): FeatureAtom | undefined {
+  return vocab?.features.find((f) => f.id === feature)?.atoms.find((a) => a.id === value);
 }
