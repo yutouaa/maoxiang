@@ -9,7 +9,7 @@ export const FONT_FAMILY_BODY = 'Song'
 export interface SatoriFont {
   name: string
   data: Buffer
-  weight: 400
+  weight: 400 | 900
   style: 'normal'
 }
 
@@ -20,8 +20,10 @@ export interface CardFonts {
 }
 
 const FILES = {
-  body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song' },
-  title: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai' },
+  body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song', weight: 400 },
+  title: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai', weight: 400 },
+  /** 宋体特粗（与正文同族，字重 900），只给认定书的固定大标题用 */
+  display: { ttf: 'NotoSerifSC-Black.ttf', glyphs: 'NotoSerifSC-Black.glyphs.txt', name: 'Song', weight: 900 },
 } as const
 
 let cache: Promise<CardFonts> | null = null
@@ -33,7 +35,7 @@ export function fontDir(): string {
 async function readFont(dir: string, spec: (typeof FILES)[keyof typeof FILES]): Promise<{ font: SatoriFont; glyphs: string }> {
   try {
     const [data, glyphs] = await Promise.all([fs.readFile(path.join(dir, spec.ttf)), fs.readFile(path.join(dir, spec.glyphs), 'utf8')])
-    return { font: { name: spec.name, data, weight: 400, style: 'normal' }, glyphs }
+    return { font: { name: spec.name, data, weight: spec.weight, style: 'normal' }, glyphs }
   } catch (e) {
     throw new Error(`找不到分享卡字体（${spec.ttf}）。请先运行 npm run fonts:build。原因：${(e as Error).message}`)
   }
@@ -43,10 +45,10 @@ async function readFont(dir: string, spec: (typeof FILES)[keyof typeof FILES]): 
 export function loadCardFonts(): Promise<CardFonts> {
   if (!cache) {
     const dir = fontDir()
-    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title)])
-      .then(([body, title]) => ({
+    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title), readFont(dir, FILES.display)])
+      .then(([body, title, display]) => ({
         // 标题字体放前面：satori 同一字符优先取靠前的字体
-        satoriFonts: [title.font, body.font],
+        satoriFonts: [title.font, body.font, display.font],
         renderable: new Set([...body.glyphs, ...title.glyphs]),
       }))
       .catch((e) => {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import HomeBackdrop from "@/components/home/HomeBackdrop";
 import LoreMarquee, { type MarqueeQuote } from "@/components/home/LoreMarquee";
+import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
@@ -90,6 +91,7 @@ export default function Home() {
               {only ? only.copy.home.enter : SITE_PICK}
             </LinkButton>
           </div>
+          <QuizEntry species={entries.map((e) => e.id)} />
         </div>
       </section>
 

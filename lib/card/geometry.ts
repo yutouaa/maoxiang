@@ -16,14 +16,18 @@ export const PHOTO_WINDOW = {
   radius: 28,
 } as const
 
-/** 挖空区域：窗口边框的内沿。照片垫在整个窗口外沿下面，金边盖住接缝。 */
-export const PHOTO_HOLE = {
-  x: PHOTO_WINDOW.x + PHOTO_WINDOW.border,
-  y: PHOTO_WINDOW.y + PHOTO_WINDOW.border,
-  width: PHOTO_WINDOW.width - PHOTO_WINDOW.border * 2,
-  height: PHOTO_WINDOW.height - PHOTO_WINDOW.border * 2,
-  radius: PHOTO_WINDOW.radius - PHOTO_WINDOW.border,
+/** 认定书（趣味测试结果卡）的圆形照片窗口。同样由服务端出图与浏览器合成共用。 */
+export const CERT_WINDOW = {
+  x: 272,
+  y: 222,
+  width: 536,
+  height: 536,
+  border: 9,
+  radius: 268,
 } as const
+
+/** 认定书上压在照片窗口右下角的圆戳。浏览器合成照片时要把它原样盖回去。 */
+export const CERT_STAMP = { cx: 758, cy: 704, r: 84 } as const
 
 /** 版面分区（顶部坐标与高度）。overflow 检测按这些区域判断文字有没有溢出。 */
 export const REGIONS = {

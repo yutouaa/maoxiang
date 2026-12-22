@@ -79,5 +79,5 @@ export default defineConfig({
         ]
       : []),
   ],
-  webServer: [server(PORT, { AUTH_REQUIRE_LOGIN: "0" }), server(GATE_PORT, {})],
+  webServer: [server(PORT, { AUTH_REQUIRE_LOGIN: "0" }), server(GATE_PORT, { QUIZ_REQUIRE_LOGIN: "1" })],
 });
