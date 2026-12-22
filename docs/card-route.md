@@ -10,7 +10,7 @@
 
 路由文件是 `app/api/[species]/card/[id]/route.ts`：Next 的动态段不支持 `[id].png` 这种带后缀的写法，所以 `[id]` 接到的是 `abc123.png`，由 `lib/card/handler.ts` 去掉后缀、校验编号（8 到 64 位字母数字下划线连字符）。
 
-返回头：`Content-Type: image/png`、`ETag`、`Cache-Control: public, max-age=3600`、`Content-Disposition: inline`、`X-Card-Cache: HIT|MISS`。
+返回头：`Content-Type: image/png`、`ETag`、`Cache-Control: public, max-age=3600`（没配 `SITE_URL` 时二维码域名取自请求头，改为 `private`）、`Content-Disposition: inline`、`X-Card-Cache: HIT|MISS`。
 
 | 情形 | 响应 |
 |---|---|

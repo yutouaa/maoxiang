@@ -69,10 +69,12 @@ export async function handleCardRequest(request: Request, params: { species: str
   const contractVersion = `${record.chart.schemaVersion}.${record.reading?.schemaVersion ?? 0}`
   const fingerprint = cardFingerprint(model, variant, contractVersion)
   const etag = `"${fingerprint}"`
+  // 没配 SITE_URL 时二维码的域名取自请求头，这样的图不能进共享缓存，否则别人伪造的域名会发给下一个访客
+  const pinned = Boolean((deps.env ?? process.env).SITE_URL?.trim())
   const headers: Record<string, string> = {
     ETag: etag,
     // 同一份数据的图不会变；数据变了指纹就变，ETag 随之变。设一小时是为了删除结果后缓存尽快失效。
-    'Cache-Control': 'public, max-age=3600',
+    'Cache-Control': `${pinned ? 'public' : 'private'}, max-age=3600`,
     'Content-Type': 'image/png',
     'Content-Disposition': `inline; filename="maoxiang-${id}${variant === 'og' ? '-og' : ''}.png"`,
   }

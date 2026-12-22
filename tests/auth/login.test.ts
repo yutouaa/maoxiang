@@ -161,12 +161,22 @@ describe("手机号验证码登录", () => {
   });
 
   it("配了 https 的 SITE_URL：cookie 带 Secure，且只认站点自己的来源", async () => {
-    const h = installAuthRuntime({ env: { SITE_URL: "https://maoxiang.example" } });
+    const h = installAuthRuntime({ env: { SITE_URL: "https://maoxiang.example", AUTH_SECRET: "s".repeat(32) } });
     await authApi.sendCode(PHONE, { origin: "https://maoxiang.example" });
     const res = await authApi.verify(PHONE, h.lastCode(), { origin: "https://maoxiang.example" });
     expect(res.status).toBe(200);
     expect(res.headers.getSetCookie().join("\n")).toMatch(/Secure/i);
     expect((await authApi.sendCode(PHONE, { origin: "https://evil.example" })).status).toBe(403);
+  });
+
+  it("没配 SITE_URL 但请求经 https 进来：登录与退出的 cookie 都带 Secure", async () => {
+    const h = installAuthRuntime();
+    await authApi.sendCode(PHONE);
+    const https = { "x-forwarded-proto": "https" };
+    const res = await authApi.verify(PHONE, h.lastCode(), https);
+    expect(res.headers.getSetCookie()[0]).toMatch(/; Secure/);
+    const out = await authApi.signOut(cookieOf(res), https);
+    for (const c of out.headers.getSetCookie()) expect(c).toMatch(/; Secure/);
   });
 
   it("账号功能关闭：session 说没开，其余三个接口 404", async () => {

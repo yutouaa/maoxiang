@@ -5,7 +5,7 @@ const safety = createContentSafety({ extraWords: ["敏感词甲"] });
 const check = async (s: string) => (await safety.checkText(s, "cat")).reasons;
 
 describe("名字的内容安全", () => {
-  it.each(["雪团", "Luna", "小满 2 号", "麻糬", "Mr.Bean"])("正常名字通过：%s", async (name) => {
+  it.each(["雪团", "Luna", "小满 2 号", "麻糬", "Mr.Bean", "小花（二）", "“团团”"])("正常名字通过：%s", async (name) => {
     expect(await check(name)).toEqual([]);
   });
 
@@ -24,6 +24,10 @@ describe("名字的内容安全", () => {
 
   it("标记与模板符号", async () => {
     for (const bad of ["<b>x</b>", "{{x}}", "a`b", "$(x)", "a|b"]) expect(await check(bad)).toContain("markup");
+  });
+
+  it("引文用的括号（含半角、竖排写法）", async () => {
+    for (const bad of ["「猫」", "『咪』", "〔引:a〕咪", "【店长】", "｢x｣", "﹁y﹂"]) expect(await check(bad)).toContain("markup");
   });
 
   it("提示词注入话术", async () => {

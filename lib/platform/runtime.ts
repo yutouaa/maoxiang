@@ -151,6 +151,18 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
   if (authConfig.methods.length > 0 && authConfig.sms.provider === "fake" && !authConfig.sms.fakeEcho && !authConfig.sms.fakeOutbox) {
     log.warn("sms.fake_silent", { hint: "短信通道是假实现且没有开启回显，验证码不会发给任何人；本机调试设 SMS_FAKE_ECHO=1" });
   }
+  // 生产构建也要能在本机零配置跑起来，所以下面几项只提醒、不拒绝启动
+  if (env.NODE_ENV === "production") {
+    if (config.mode === "mock" && !env.MODEL_MODE?.trim()) {
+      log.warn("model.mock_implicit", { hint: "没有配置模型，看图与解读都是内置假模块的结果；接真实模型设 LLM_BASE_URL、LLM_API_KEY、LLM_MODEL，本来就要用假模型设 MODEL_MODE=mock" });
+    }
+    if (authConfig.methods.length > 0 && authConfig.secret === null) {
+      log.warn("auth.secret_in_db", { hint: "没设 AUTH_SECRET，会话密钥自动生成并和账号数据存在同一个库里；对外提供服务前要显式设置" });
+    }
+    if (authConfig.siteUrl === null) {
+      log.warn("site.url_missing", { hint: "没设 SITE_URL，分享链接与二维码的域名取自请求头" });
+    }
+  }
 
   const orchestrator = createOrchestrator({
     chart: overrides.chart ?? base.chart,
