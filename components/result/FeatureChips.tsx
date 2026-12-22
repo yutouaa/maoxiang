@@ -71,6 +71,8 @@ const FeatureChip = memo(function FeatureChip({
     <>
       {atom?.swatch && <Swatch colors={atom.swatch} />}
       {item.feature}：{item.value}
+      {/* 空格是给文字内容的：芯片是弹性布局，看不出它，但可及名称要和文字内容对得上 */}
+      {atom?.plain && " "}
       {atom?.plain && <span className="text-xs text-paper-dim">{atom.plain}</span>}
       <SourceMark id={markId} item={item} low={low} copy={copy} />
     </>
