@@ -66,6 +66,24 @@ describe("预算熔断经路由生效", () => {
   });
 });
 
+describe("生产环境缺关键配置", () => {
+  const WARNINGS = ["model.mock_implicit", "auth.secret_in_db", "site.url_missing"];
+  const warned = (env: Record<string, string>) => {
+    const logs = installRuntime({ env }).logs.join("\n");
+    resetRuntime();
+    return WARNINGS.filter((w) => logs.includes(w));
+  };
+
+  it("只提醒不拒绝启动；开发环境不提醒", () => {
+    expect(warned({ NODE_ENV: "production", MODEL_MODE: "" })).toEqual(WARNINGS);
+    expect(warned({ NODE_ENV: "development", MODEL_MODE: "" })).toEqual([]);
+  });
+
+  it("配齐了就不提醒；明确写 MODEL_MODE=mock 不算没配", () => {
+    expect(warned({ NODE_ENV: "production", AUTH_SECRET: "s".repeat(32), SITE_URL: "https://maoxiang.example" })).toEqual([]);
+  });
+});
+
 describe("落库与清理", () => {
   it("默认存进 SQLite 文件：重启进程（重建运行时）后记录还在，删除令牌仍有效", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "mx-rt-"));

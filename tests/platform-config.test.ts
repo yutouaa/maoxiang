@@ -43,6 +43,21 @@ describe("loadModelConfig", () => {
     expect(err?.message).not.toContain("secret-value");
   });
 
+  it("没指定模式却只配了一部分模型变量（漏配或拼错）：启动失败，不悄悄退回假模型", () => {
+    for (const missing of ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"] as const) {
+      const env: Record<string, string> = { ...LIVE };
+      delete env[missing];
+      expect(() => loadModelConfig(env)).toThrow(new RegExp(`缺 ${missing}`));
+    }
+    const typo = { LLM_BASE_URL: LIVE.LLM_BASE_URL, LLM_APIKEY: FAKE_KEY, LLM_MODEL: "m1" };
+    expect(() => loadModelConfig(typo)).toThrow(/缺 LLM_API_KEY/);
+    expect(() => loadModelConfig(typo)).not.toThrow(/secret-value|relay\.example/);
+  });
+
+  it("只配了一部分但明确要 mock：照常启动", () => {
+    expect(loadModelConfig({ MODEL_MODE: "mock", LLM_MODEL: "m1" }).mode).toBe("mock");
+  });
+
   it("不合法的取值一次性报全", () => {
     try {
       loadModelConfig({ MODEL_MODE: "weird", LLM_BASE_URL: "not a url", LLM_TIMEOUT_MS: "abc", LLM_REASONING: "maybe", VISION_JSON_MODE: "yaml" });

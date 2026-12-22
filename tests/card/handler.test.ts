@@ -92,6 +92,11 @@ describe('出图路由逻辑', () => {
     expect(buf.length).toBeLessThanOrEqual(600 * 1024)
   })
 
+  it('没配 SITE_URL 时域名来自请求头，图只许浏览器自己缓存；配了才进共享缓存', async () => {
+    expect((await call(deps())).headers.get('cache-control')).toBe('private, max-age=3600')
+    expect((await call(deps({ env: { SITE_URL: 'https://site.example' } }))).headers.get('cache-control')).toBe('public, max-age=3600')
+  })
+
   it('OG 图后缀 .og.png 出 1200×630', async () => {
     const buf = await bytesOf(await call(deps(), `${ID}.og.png`))
     expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([1200, 630])

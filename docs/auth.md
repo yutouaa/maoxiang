@@ -46,14 +46,14 @@
 - 手机号明文存在 `user.phoneNumber`（登录必须），注销账号时随用户行一起删（会话、凭据级联）。邮箱列是 Better Auth 要求非空，填的占位 `u-<号码哈希前 24 位>@phone.invalid`，不含号码。
 - 会话不记 IP 与 UA（`session.create` 钩子清空，`disableIpTracking` 打开）；验证码的标识在库里存哈希；验证码本身 5 分钟过期、输错 3 次作废、用过即删。
 - 日志里只有打码的号码（138****8000），没有验证码、令牌、cookie（脱敏键表加了 phone、otp、secret、cookie 等）。
-- 响应体不含会话令牌：它只在 `maoxiang.session_token` cookie 里，`HttpOnly`、`SameSite=Lax`；`SITE_URL` 是 https 开头时才带 `Secure`。
+- 响应体不含会话令牌：它只在 `maoxiang.session_token` cookie 里，`HttpOnly`、`SameSite=Lax`；`SITE_URL` 是 https 开头、或请求经 https 进来（`X-Forwarded-Proto`）时带 `Secure`。
 - 会话令牌在 `session.token` 里是明文（Better Auth 的设计）；拿到库文件就等于拿到所有登录态，库文件的保护与结果记录同级。
 
 ## 安全约定
 
 - 写操作（发码、校验、退出）要求 `Content-Type: application/json`、请求体不超过 2 KB，并检查来源：`Origin` 的主机必须是站点自己（`SITE_URL`，或请求头里的 `Host` / `X-Forwarded-Host`；不拿 Next 拼出的请求地址比，`next start -H 127.0.0.1` 时它是 localhost），没有 `Origin` 时 `Sec-Fetch-Site: cross-site` 也拒绝（`lib/platform/auth-http.ts`）。
 - Better Auth 自带的限流关掉了：限流用我们自己的同一套可信代理地址（`TRUSTED_PROXY_HOPS`）与同一个库，不另开一套。发验证码的防刷见下一节。
-- `AUTH_SECRET` 显式配置时优先；换了密钥，旧 cookie 全部失效。
+- `AUTH_SECRET` 显式配置时优先；换了密钥，旧 cookie 全部失效。不设时密钥自动生成并和账号数据同库，只适合本机：`SITE_URL` 是 https 时必须显式设置，否则启动失败。
 
 ## 短信防刷（`lib/auth/sms-guard.ts`）
 
@@ -81,13 +81,13 @@
 | 变量 | 缺省 | 含义 |
 |---|---|---|
 | `AUTH_METHODS` | `phone` | 开启的登录方式，逗号分隔；`none` 或留空关闭账号功能 |
-| `AUTH_SECRET` | 自动生成存库 | 会话签名密钥，至少 32 个字符 |
+| `AUTH_SECRET` | 自动生成存库 | 会话签名密钥，至少 32 个字符；`SITE_URL` 是 https 时必填 |
 | `AUTH_SESSION_DAYS` | 30 | 登录有效天数（1 到 365） |
 | `SMS_COOLDOWN_SEC`、`SMS_PER_PHONE_DAILY`、`SMS_PER_CLIENT_HOURLY`、`SMS_PER_CLIENT_DAILY`、`SMS_CLIENT_PHONES_DAILY`、`SMS_DAILY_BUDGET`、`AUTH_VERIFY_PER_CLIENT_HOURLY` | 60、8、10、30、5、2000、60 | 短信防刷的各道闸，见上一节；0 为不限 |
 | `SMS_PROVIDER` | `fake` | 短信通道，目前只有 `fake` |
 | `SMS_FAKE_ECHO` | 非 production 为 1 | 假短信把验证码打印到服务端终端 |
 | `SMS_FAKE_OUTBOX` | - | 假短信把验证码追加写到这个文件，e2e 用 |
-| `SITE_URL` | 取请求地址 | 站点地址（与分享卡共用）；https 开头时 cookie 带 `Secure` |
+| `SITE_URL` | 取请求地址 | 站点地址（与分享卡共用）；https 开头时 cookie 带 `Secure`。没设时二维码域名取请求头，分享卡图只让浏览器缓存 |
 
 ## 本机怎么登录
 

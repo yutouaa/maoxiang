@@ -6,6 +6,6 @@ export async function POST(req: Request) {
   return handle(req, async (rt) => {
     assertSameOrigin(req, rt.siteUrl);
     const setCookie = await rt.auth.signOut(req.headers);
-    return authJson({ ok: true }, { setCookie });
+    return authJson({ ok: true }, { setCookie, req });
   });
 }

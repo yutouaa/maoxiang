@@ -7,10 +7,18 @@ import type { Runtime } from "./runtime";
 /** 账号接口的 JSON 请求体上限：真实请求只有几十字节。 */
 export const MAX_AUTH_BODY_BYTES = 2 * 1024;
 
-/** 响应带零到多条 Set-Cookie（Headers 里同名头要用 append，不能塞进普通对象）。 */
-export function authJson(body: unknown, opts: { status?: number; setCookie?: string[]; headers?: Record<string, string> } = {}): Response {
+/**
+ * 响应带零到多条 Set-Cookie（Headers 里同名头要用 append，不能塞进普通对象）。
+ * 传了 req 且它是经 https 进来的，cookie 一律带上 Secure，不靠 SITE_URL 配没配对。
+ * 依据是 X-Forwarded-Proto：终结 TLS 的代理会写它，直连时 Next 按连接补 http，所以本机与局域网的 http 访问不受影响。
+ */
+export function authJson(
+  body: unknown,
+  opts: { status?: number; setCookie?: string[]; headers?: Record<string, string>; req?: Request } = {},
+): Response {
   const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...opts.headers });
-  for (const c of opts.setCookie ?? []) headers.append("set-cookie", c);
+  const https = opts.req?.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase() === "https";
+  for (const c of opts.setCookie ?? []) headers.append("set-cookie", https && !/;\s*secure(;|$)/i.test(c) ? `${c}; Secure` : c);
   return new Response(JSON.stringify(body), { status: opts.status ?? 200, headers });
 }
 

@@ -51,6 +51,13 @@ describe("账号配置", () => {
   });
 
   it("SITE_URL 只留 origin", () => {
-    expect(loadAuthConfig({ SITE_URL: "https://maoxiang.example/some/path?x=1" }).siteUrl).toBe("https://maoxiang.example");
+    const env = { SITE_URL: "https://maoxiang.example/some/path?x=1", AUTH_SECRET: "s".repeat(32) };
+    expect(loadAuthConfig(env).siteUrl).toBe("https://maoxiang.example");
+  });
+
+  it("SITE_URL 是 https 时必须显式给 AUTH_SECRET；http 或账号功能关闭时不要求", () => {
+    expect(() => loadAuthConfig({ SITE_URL: "https://maoxiang.example" })).toThrow(/AUTH_SECRET/);
+    expect(loadAuthConfig({ SITE_URL: "http://localhost:3000" }).secret).toBeNull();
+    expect(loadAuthConfig({ SITE_URL: "https://maoxiang.example", AUTH_METHODS: "none" }).secret).toBeNull();
   });
 });
