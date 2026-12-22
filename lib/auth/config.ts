@@ -3,7 +3,7 @@
  *
  * - AUTH_METHODS：开启的登录方式，逗号分隔。目前只有 phone（手机号验证码）；缺省 phone；写 none 或留空关闭账号功能。
  * - AUTH_SECRET：会话签名密钥，至少 32 个字符。不设时由服务自己生成并存在库里（重启不变），本机跑不用管；
- *   上线、多实例时必须显式设置（那是部署的事，这里只保证有这个口子）。
+ *   SITE_URL 是 https（站点是对外的）时必须设置：密钥和账号数据同库的话，库一泄露就能伪造任何人的登录。
  * - AUTH_SESSION_DAYS：登录有效天数，缺省 30。
  * - SMS_PROVIDER：短信通道，目前只有 fake（假实现，不真发短信）。
  * - SMS_FAKE_ECHO：假实现是否把验证码打印到服务端终端（缺省：非 production 才打印）。
@@ -94,6 +94,10 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
     } catch {
       problems.push("SITE_URL 不是合法的 http 或 https 地址");
     }
+  }
+
+  if (methods.length > 0 && secret === null && siteUrl?.startsWith("https://")) {
+    problems.push(`SITE_URL 是 https 时必须设置 AUTH_SECRET（至少 ${MIN_SECRET_LENGTH} 个字符的随机串）`);
   }
 
   const daysRaw = str(env.AUTH_SESSION_DAYS);

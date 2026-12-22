@@ -43,7 +43,9 @@
 | 看图 `createVisionAdapter`（T4） | `mocks/vision.ts`：按图片哈希从 `features.json` 的原子取值里挑 | `lib/vision`，模型为 `models.vision`，JSON 约束方式取 `VISION_JSON_MODE` |
 | 写作器 `createReadingWriter`（T5） | `mocks/writer.ts` | `lib/reading`，模型为 `models.text` |
 
-没设 `MODEL_MODE` 时：三个 live 变量齐了就是 `live`，否则是 `mock`。live 缺变量时启动失败，提示只列变量名。
+没设 `MODEL_MODE` 时：三个 live 变量齐了就是 `live`，三个都没有就是 `mock`，只有一部分（漏配或拼错）则启动失败；确实要用假模型就写 `MODEL_MODE=mock`。live 缺变量时同样启动失败，提示只列变量名。
+
+生产构建（`NODE_ENV=production`）下有三项只提醒、不拒绝启动，各写一行 `warn` 日志：没配模型而用了假模块（`model.mock_implicit`）、没设 `AUTH_SECRET`（`auth.secret_in_db`）、没设 `SITE_URL`（`site.url_missing`）。
 
 ### 环境变量
 
@@ -79,6 +81,7 @@
 - 文件库开 WAL 加 `synchronous = NORMAL`：提交不逐次 fsync，写入快得多；进程崩溃不丢数据，整机断电最多丢最近几次提交（结果可重新生成，计数只是限流依据）。**删除不受影响**：`delete` 与 `purgeExpired` 经 `withDurableWrites` 临时升到 `FULL`，落盘后才返回，用户删了就不会因断电又冒出来。该设置不能在事务里改，所以只在事务外用。
 - 迁移在 `lib/platform/sqlite.ts` 的 `MIGRATIONS` 数组里追加，版本号递增，不要改已发布的版本。
 - 单进程部署假设：并发计数与解读锁在内存里；多进程要换成库里的租约，目前不需要。
+- 不带代理直接访问时：请求没有 `X-Forwarded-For`，Next 会按连接地址补上，所以正常访客仍按各自地址分别计数；但客户端自带的同名头优先于补上的值，换着写就能绕过按来源的限流。按来源限流要可靠，前面得有会追加该头的代理。
 
 ## 健康检查、请求 id 与错误上报
 
@@ -156,8 +159,15 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 | 看图给出词表外取值 | 丢弃该项，`status` 降为 `partial` |
 | 客户端断开 | 写作器与模型调用收到取消信号，锁与名额释放，记录保持草稿，可重新生成 |
 | 同一条记录并发生成 | 后来者 409 `conflict`；锁 3 分钟后视为陈旧 |
+| 解读生成中改面相、换照片 | 409 `conflict`（写出来的解读要和页面上的面相一致） |
 | 准入被拒（限流） | 429 加 `Retry-After` |
 | 排盘引擎抛异常 | 500 `internal`（确定性代码的缺陷，不是外部故障），不泄露细节 |
+
+## 流年流月按读取时间给
+
+起盘时算的流年流月会过期（记录默认留 180 天）。`orchestrator.currentRecord`（`GET` 取记录）和解读重放都用 `computeFlow` 按现在重算盘面里的 `flow`；过了节气或立春，存着的解读里对应的「本月」「今年」两节换成写作器 `rulesOnly` 的规则版（不调模型、不占名额），节首注明重推过，总评与面相原样。库里不改写这份解读。
+
+草稿跨了节气才生成时，解读按现在的流年流月写，并用 `store.setChart` 把盘面存下来，以后判断是否过期以它为准。分享卡不展示流年流月，仍用 `getRecord`。
 
 ## 请求体上限、超时与响应头
 
@@ -165,7 +175,7 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 - 浏览器端 JSON 类请求等响应头最多 30 秒，超时提示「请求超时」；照片识别与解读流不设限（它们本来就慢）。
 - 解读流：客户端流结束、事件校验失败或不再迭代时，会取消响应体，服务端随即中止模型调用（省模型费用）。
 - 分享卡路由取数出意外时回中文纯文本 500 并记日志，不漏出 Next 默认的英文页。
-- `next.config.ts`：`htmlLimitedBots: /.*/` 让所有请求（包括微信、QQ、飞书、钉钉、微博的爬虫）都在 `<head>` 里拿到 `og:title`、`og:image`，否则 Next 默认只对名单里的爬虫阻塞出 head，其余 UA 的元数据被流式推迟到 `<body>`，分享预览读不到。元数据只读本地文案，阻塞开销几乎为零。`/fonts/*` 的标题字体文件名不带哈希，缓存 1 天并允许后台更新 7 天。`Permissions-Policy` 只关掉地理位置、麦克风、支付、USB（相机不在其列）。
+- `next.config.ts`：`htmlLimitedBots: /.*/` 让所有请求（包括微信、QQ、飞书、钉钉、微博的爬虫）都在 `<head>` 里拿到 `og:title`、`og:image`，否则 Next 默认只对名单里的爬虫阻塞出 head，其余 UA 的元数据被流式推迟到 `<body>`，分享预览读不到。元数据只读本地文案，阻塞开销几乎为零。网页楷体的分片（`/fonts/*.woff2`）文件名带内容哈希，缓存一年；固定文件名的 `/fonts/kai.css` 每次核对。`Permissions-Policy` 只关掉地理位置、麦克风、支付、USB（相机不在其列）。
 - 分享卡出图用 `renderAsync`，不堵事件循环（同步 `render()` 每张约 100 到 150 毫秒）；输出的 PNG 字节与同步版一致。
 
 ## mock 看图的测试钩子

@@ -43,10 +43,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // 自托管的标题字体（约 1 MB）文件名不带哈希，Next 默认 max-age=0，每次访问都要回源核对。
-        // 一天内直接用缓存，之后先用旧的、后台更新：字体重新子集化后，最多晚一天生效。
-        source: "/fonts/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+        // 网页楷体的分片文件名带内容哈希，换了字就换名，可以长期缓存。
+        source: "/fonts/:file*.woff2",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        // 分片声明文件名固定、里面指向带哈希的文件：每次核对（未变回 304），免得指向已经换掉的旧文件。
+        source: "/fonts/kai.css",
+        headers: [{ key: "Cache-Control", value: "public, no-cache" }],
       },
     ];
   },

@@ -251,10 +251,27 @@ describe("面相芯片", () => {
     uploadError: null,
     vocab,
     loreCount: null,
-    busy: false,
+    locked: false,
     onUpload: () => {},
     onSave: async () => null,
   };
+
+  it("解读在写或已写好：面相只能看，不给改、补、传，也不再催着核对", () => {
+    const out = html(<FeaturePanel {...baseProps} locked features={catFixtures.exact.features} recognizing={false} />);
+    for (const f of catFixtures.exact.features.features) expect(text(out)).toContain(`${f.feature}：${f.value}`);
+    expect(out).not.toContain("<button");
+    expect(out).not.toContain('type="file"');
+    expect(text(out)).toContain(copy.result.features.locked);
+    expect(text(out)).not.toContain(copy.result.features.intro);
+    expect(text(out)).not.toContain(copy.result.features.status.ok);
+  });
+
+  it("锁定且没有面相：不再提手选与补传", () => {
+    const out = html(<FeaturePanel {...baseProps} locked features={null} recognizing={false} />);
+    expect(out).not.toContain("<button");
+    expect(out).not.toContain('type="file"');
+    expect(text(out)).not.toContain(copy.result.features.noPhoto);
+  });
 
   it("识别完整：芯片可点（按钮），写明可修改", () => {
     const out = html(<FeaturePanel {...baseProps} features={catFixtures.exact.features} recognizing={false} />);

@@ -160,6 +160,8 @@ export const copySchema = z.object({
     features: z.object({
       title: text,
       intro: text,
+      /** 解读在写或已写好时代替 intro：面相已锁定 */
+      locked: text,
       recognizing: text,
       status: z.object({ ok: text, partial: text, manual: text, rejected: text }),
       noPhoto: text,
@@ -193,6 +195,8 @@ export const copySchema = z.object({
       generating: text,
       hint: text,
       waitFeatures: text,
+      /** 窄屏吸底的「生成解读」条：现在按哪些面相写 */
+      bar: z.object({ features: text, none: text, recognizing: text, review: text, pick: text }),
       sections: mapOf(SECTION_KEYS),
       basis: z.object({ classic: text, derived: text }),
       basisHint: z.object({ classic: text, derived: text }),

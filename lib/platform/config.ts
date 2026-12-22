@@ -3,7 +3,8 @@ import { z } from "zod";
 /**
  * 配置从环境变量读取并校验（总则 7、13）。地址、密钥、模型名只来自环境变量。
  * - MODEL_MODE：live（真实调用中转站）、mock（内置假模块，无需密钥）、replay（回放录制的模型响应，无需密钥，CI 用）。
- *   未设置时：LLM_BASE_URL、LLM_API_KEY、LLM_MODEL 三个都有就是 live，否则 mock。
+ *   未设置时：LLM_BASE_URL、LLM_API_KEY、LLM_MODEL 三个都有就是 live，三个都没有就是 mock，
+ *   只有一部分（漏配或变量名拼错）则启动失败：否则站点会悄悄拿假模型的结果给人看。
  * - live 缺必需变量时启动失败并给出清晰提示；mock、replay 不需要任何密钥。
  * - 错误信息只写变量名，不回显变量值。
  */
@@ -94,6 +95,15 @@ export function loadModelConfig(env: Env = process.env): ModelConfig {
     : llmUrl && llmKey && llmModel
       ? "live"
       : "mock") as ModelConfig["mode"];
+
+  if (explicit === undefined) {
+    // 按“写没写”判断，不按“合不合法”：写错的地址已经在上面单独报过
+    const given = { LLM_BASE_URL: str(env.LLM_BASE_URL), LLM_API_KEY: llmKey, LLM_MODEL: llmModel };
+    const missing = Object.entries(given).flatMap(([name, value]) => (value === undefined ? [name] : []));
+    if (missing.length > 0 && missing.length < Object.keys(given).length) {
+      problems.push(`模型变量只配了一部分，缺 ${missing.join("、")}；补齐后走真实模型，确实要用内置假模型就设 MODEL_MODE=mock`);
+    }
+  }
 
   const jsonModeRaw = str(env.VISION_JSON_MODE) ?? "schema";
   if (!(JSON_MODES as readonly string[]).includes(jsonModeRaw)) problems.push("VISION_JSON_MODE 只能是 schema、object、prompt");

@@ -10,6 +10,6 @@ export async function POST(req: Request) {
     const phone = requireString(body, "phone", 32);
     const code = requireString(body, "code", 16);
     const { value, setCookie } = await rt.auth.verifyCode(phone, code, { client: clientKey(req), headers: req.headers });
-    return authJson({ user: value }, { setCookie });
+    return authJson({ user: value }, { setCookie, req });
   });
 }
