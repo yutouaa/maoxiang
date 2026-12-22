@@ -5,7 +5,8 @@ import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import { Button } from "../ui/Button";
 import Notice from "../ui/Notice";
-import type { FeatureVocab } from "./vocab";
+import Swatch from "./Swatch";
+import type { FeatureAtom, FeatureVocab } from "./vocab";
 
 type Copy = SpeciesCopy["result"]["features"];
 
@@ -79,7 +80,7 @@ export default function FeatureEditor({
     if (error) errorRef.current?.focus();
   }, [error]);
 
-  const options = [...feature.atoms, { id: residual, gloss: undefined as string | undefined }];
+  const options: FeatureAtom[] = [...feature.atoms, { id: residual }];
   const toggle = (value: string) =>
     setPicked((p) => (feature.many ? (p.includes(value) ? p.filter((x) => x !== value) : [...p, value]) : [value]));
 
@@ -108,7 +109,13 @@ export default function FeatureEditor({
         <div className="-mx-2 mt-3 flex flex-col gap-2">
           {options.map((o) => (
             <OptionRow key={o.id} type={type} name={name} checked={picked.includes(o.id)} onChange={() => toggle(o.id)}>
+              {o.swatch && (
+                <span className="mr-2 inline-flex">
+                  <Swatch colors={o.swatch} />
+                </span>
+              )}
               <span className="text-paper">{o.id}</span>
+              {o.plain && <span className="ml-2 text-sm text-gold">{o.plain}</span>}
               {o.gloss && <span className="ml-2 text-sm text-paper-dim">{o.gloss}</span>}
             </OptionRow>
           ))}

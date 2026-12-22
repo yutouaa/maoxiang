@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { dayKey, withDurableWrites } from "./sqlite";
-import { sameHash, type ReadingStore, type StoredReading } from "./store";
+import { sameHash, type FeatureEditCount, type ReadingStore, type StoredReading } from "./store";
 
 /** ReadingStore 的 SQLite 实现。所有 JSON 列在读出时原样解析，契约校验在编排层做。 */
 
@@ -48,6 +48,10 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
   const setLore = db.prepare("UPDATE readings SET lore_json = ? WHERE id = ?");
   const setChart = db.prepare("UPDATE readings SET chart_json = ? WHERE id = ?");
   const complete = db.prepare("UPDATE readings SET reading_json = ?, status = 'ready' WHERE id = ?");
+  const countEdit = db.prepare(
+    "INSERT INTO feature_edits (species, feature, from_value, to_value, count) VALUES (?, ?, ?, ?, 1) ON CONFLICT (species, feature, from_value, to_value) DO UPDATE SET count = count + 1",
+  );
+  const editCounts = db.prepare('SELECT feature, from_value AS "from", to_value AS "to", count FROM feature_edits WHERE species = ? ORDER BY count DESC, feature, from_value, to_value');
   const remove = db.prepare("DELETE FROM readings WHERE id = ? AND species = ?");
   const purge = db.prepare("DELETE FROM readings WHERE expires_at <= ?");
   const listOwned = db.prepare(
@@ -89,6 +93,13 @@ export function createSqliteStore(db: DatabaseSync): ReadingStore {
     },
     setChart(id, chart) {
       setChart.run(JSON.stringify(chart), id);
+    },
+    countFeatureEdits(species, edits) {
+      for (const e of edits) countEdit.run(species, e.feature, e.from, e.to);
+    },
+    featureEditCounts(species) {
+      // node:sqlite 的行是空原型对象，摊开成普通对象
+      return editCounts.all(species).map((r) => ({ ...r }) as unknown as FeatureEditCount);
     },
     complete(id, reading) {
       complete.run(JSON.stringify(reading), id);

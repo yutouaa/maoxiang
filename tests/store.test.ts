@@ -144,7 +144,8 @@ describe("SQLite：账号注销级联", () => {
     db.prepare(
       "INSERT INTO readings (id, species, status, created_at, expires_at, input_json, chart_json, delete_token_hash) VALUES (?, 'cat', 'draft', ?, ?, ?, ?, ?)",
     ).run("legacyRecord00000001", NOW.toISOString(), new Date(NOW.getTime() + 86400_000).toISOString(), JSON.stringify({ name: "老记录", sex: "female", mode: "exact" }), JSON.stringify(fx.chart), "a".repeat(64));
-    expect(migrate(db, MIGRATIONS)).toEqual([5]);
+    // 5 以及之后的版本一次补齐
+    expect(migrate(db, MIGRATIONS)).toEqual(MIGRATIONS.filter((m) => m.version > 4).map((m) => m.version));
     const s = createSqliteStore(db);
     expect(s.get("cat", "legacyRecord00000001", NOW)?.ownerId).toBeNull();
   });

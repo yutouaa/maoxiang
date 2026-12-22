@@ -34,6 +34,9 @@ const featureSpecSchema = {
                 extract: { type: "boolean" },
                 gloss: { type: "string" },
                 brief: { type: "string" },
+                // 只给界面用：古称的白话叫法与色样，不进提示词
+                plain: { type: "string", minLength: 1 },
+                swatch: { type: "array", minItems: 1, items: { type: "string", pattern: "^#[0-9a-fA-F]{6}$" } },
               },
             },
           },

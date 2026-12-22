@@ -218,6 +218,7 @@ export default function FeaturePanel({
             editable={locked ? NOTHING_EDITABLE : editableIds}
             editing={editingFeature}
             editorId={editorId}
+            vocab={vocab}
             copy={copy}
             onEdit={edit}
           />

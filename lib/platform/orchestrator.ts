@@ -39,6 +39,7 @@ import { tryGetSpeciesPack } from "@/lib/species";
 import { RateLimitedError } from "./errors";
 import { buildFallbackReading } from "./fallback-reading";
 import { flowChange, hasChange, replaceFlowSections, type FlowChange } from "./flow-refresh";
+import { modelCorrections } from "./feature-edits";
 import { openBudget, openGuard, type AdmitKind, type BudgetBreaker, type RequestGuard } from "./guards";
 import { nullLogger, type Logger } from "./log";
 import type { ReadingStore, StoredReading } from "./store";
@@ -358,6 +359,8 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     };
     const lore = await matchLore(species, features);
     deps.store.setFeatures(id, features, lore);
+    const ran = row.features !== null && row.features.model.provider !== NO_FEATURES_MODEL.provider;
+    deps.store.countFeatureEdits(species, modelCorrections(row.features?.features ?? [], chosen, ran));
     return { features, lore };
   }
 

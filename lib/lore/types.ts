@@ -112,6 +112,9 @@ export interface AtomSpec {
   gloss?: string;
   /** 给写作模型看的一句话描述；没有就用 gloss。判断要点留在 gloss 里，免得写作模型把它照抄进正文。 */
   brief?: string;
+  /** 界面用的白话叫法（古称才需要）与色样，不进提示词。 */
+  plain?: string;
+  swatch?: string[];
 }
 
 export interface FeatureDef {
