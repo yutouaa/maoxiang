@@ -2,9 +2,10 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-/** satori 的字体族名。Kai 是标题字体，Song 是正文字体；标题里缺的字（如「繵」）回退到 Song。 */
-export const FONT_FAMILY_TITLE = 'Kai, Song'
+/** satori 的字体族名，和网页同一套分工：标题、名字、干支用半粗宋体，说明用常规宋体，古籍引文用楷体。缺的字都回退到 Song。 */
+export const FONT_FAMILY_TITLE = 'SongTitle, Song'
 export const FONT_FAMILY_BODY = 'Song'
+export const FONT_FAMILY_QUOTE = 'Kai, Song'
 
 export interface SatoriFont {
   name: string
@@ -21,7 +22,8 @@ export interface CardFonts {
 
 const FILES = {
   body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song' },
-  title: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai' },
+  title: { ttf: 'NotoSerifSC-SemiBold.ttf', glyphs: 'NotoSerifSC-SemiBold.glyphs.txt', name: 'SongTitle' },
+  quote: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai' },
 } as const
 
 let cache: Promise<CardFonts> | null = null
@@ -43,10 +45,10 @@ async function readFont(dir: string, spec: (typeof FILES)[keyof typeof FILES]): 
 export function loadCardFonts(): Promise<CardFonts> {
   if (!cache) {
     const dir = fontDir()
-    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title)])
-      .then(([body, title]) => ({
+    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title), readFont(dir, FILES.quote)])
+      .then(([body, title, quote]) => ({
         // 标题字体放前面：satori 同一字符优先取靠前的字体
-        satoriFonts: [title.font, body.font],
+        satoriFonts: [title.font, quote.font, body.font],
         renderable: new Set([...body.glyphs, ...title.glyphs]),
       }))
       .catch((e) => {

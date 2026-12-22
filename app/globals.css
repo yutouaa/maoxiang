@@ -256,7 +256,7 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(8, 51, 46, 0.92) 20%, rgba(8, 51, 46, 0.35)),
+    linear-gradient(rgba(8, 51, 46, 0.78), rgba(8, 51, 46, 0.78)),
     url("/art/shanshui-wide.webp") 60% 88% / max(100%, 78rem) auto no-repeat;
 }
 .page-head::after {
@@ -285,6 +285,10 @@ body::before {
 @media (min-width: 48rem) {
   .page-head {
     padding-block: 4rem 5rem;
+  }
+  /* 宽屏：字在左边，左边压得深，山从右边露出来 */
+  .page-head::before {
+    background-image: linear-gradient(90deg, rgba(8, 51, 46, 0.92) 42%, rgba(8, 51, 46, 0.3)), url("/art/shanshui-wide.webp");
   }
 }
 
@@ -344,8 +348,7 @@ body::before {
   --leaf-line: 2.9rem;
   writing-mode: vertical-rl;
   height: 22rem;
-  margin-inline: auto;
-  width: fit-content;
+  width: 100%;
   padding-block: 0.5rem;
   font-family: var(--font-kai);
   font-size: 1.375rem;
@@ -361,6 +364,11 @@ body::before {
     height: 24rem;
     font-size: 1.75rem;
   }
+}
+/* 短句（十来个字以内）只有一列，字放大，书页才压得住 */
+.leaf[data-short="true"] {
+  --leaf-line: 4.25rem;
+  font-size: 2rem;
 }
 
 /* 日柱是命主自己：实金一块，和按钮同一种金 */

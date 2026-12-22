@@ -18,7 +18,7 @@ export default function LoreList({ species, index, copy }: { species: string; in
   return (
     <div className="wide-page mt-10 grid gap-10 lg:grid-cols-[14rem_1fr] lg:gap-14">
       {/* 书与门类的目录：整页在手机上有一万多像素，先给一个跳转入口；宽屏放在左边吸顶，看到哪都能跳 */}
-      <nav aria-label="按书与门类跳转" className="frame self-start px-5 py-5 lg:sticky lg:top-24">
+      <nav aria-label="按书与门类跳转" className="frame self-start px-5 py-5 lg:sticky! lg:top-24">
         <ul className="space-y-2 lg:space-y-5">
           {groups.map((g) => (
             <li key={g.book} className="flex flex-wrap items-center gap-x-5 lg:block">

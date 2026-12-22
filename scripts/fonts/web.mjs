@@ -110,10 +110,12 @@ export async function buildWebFont({ font, data, licenseFile, all, root = ROOT, 
   slices.push({ name: 'title', chars: [...title], range: unicodeRange(title) })
 
   const t0 = performance.now()
+  // 先裁出全部要用的字、转成 TrueType，再从它切片：不必每片都把整套源字体解一遍
+  const base = await subsetFont(data, slices.flatMap((s) => s.chars).join(''), { targetFormat: 'truetype' })
   const files = []
   const rules = []
   for (const s of slices) {
-    const buf = await subsetFont(data, s.chars.join(''), { targetFormat: 'woff2' })
+    const buf = await subsetFont(base, s.chars.join(''), { targetFormat: 'woff2' })
     // 文件名带内容哈希：可以长期缓存，换了字就换名
     const file = `${font.id}-${s.name}.${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`
     fs.writeFileSync(path.join(dir, file), buf)

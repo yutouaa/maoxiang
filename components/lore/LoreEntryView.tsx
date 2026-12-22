@@ -54,7 +54,7 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
       {/* 书页：原文竖排，一列一道朱线；列高固定，最长的一条（57 字）在最窄的手机上也放得下 */}
       <figure className="frame frame-corners reveal mt-10 px-6 py-8 sm:mt-12 sm:px-10 sm:py-10">
         <figcaption className="sr-only">{f.quote}</figcaption>
-        <blockquote data-testid="lore-quote" className="leaf">
+        <blockquote data-testid="lore-quote" data-short={[...entry.quote].length <= 10} className="leaf">
           {entry.quote}
         </blockquote>
       </figure>

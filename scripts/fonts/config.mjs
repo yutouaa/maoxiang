@@ -1,5 +1,5 @@
 // 字体管线配置（T6-1）。
-// 源字体：正文来自 @expo-google-fonts/noto-serif-sc（完整 TTF），楷体来自 @fontsource/lxgw-wenkai（整套字形的单个 woff2，
+// 源字体：正文与标题宋体来自 @expo-google-fonts/noto-serif-sc（完整 TTF），楷体来自 @fontsource/lxgw-wenkai（整套字形的单个 woff2，
 // 由 subset-font 解出后裁成 TTF；注意 @fontsource 的多数包和 lxgw-wenkai-webfont 是按区间切片的，不能当源）。都是 OFL-1.1。
 // 输出：
 //   lib/card/fonts/*.ttf          供 satori（服务端出图）使用，不支持 WOFF2
@@ -15,7 +15,7 @@ export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
 // 改动本数字会让 ensure 重新构建
-export const PIPELINE_VERSION = 3
+export const PIPELINE_VERSION = 4
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -33,13 +33,26 @@ export const FONT_JOBS = [
     glyphList: path.join(TTF_DIR, 'NotoSerifSC-Regular.glyphs.txt'),
   },
   {
+    // 标题、宠物名、干支：和网页标题同一个字重（见下面 WEB_SONG）
     id: 'title',
+    family: 'Noto Serif SC SemiBold',
+    pkg: '@expo-google-fonts/noto-serif-sc',
+    file: '600SemiBold/NotoSerifSC_600SemiBold.ttf',
+    licenseFile: 'LICENSE_FONT',
+    charset: 'title',
+    target: 'truetype',
+    out: path.join(TTF_DIR, 'NotoSerifSC-SemiBold.ttf'),
+    glyphList: path.join(TTF_DIR, 'NotoSerifSC-SemiBold.glyphs.txt'),
+  },
+  {
+    // 楷体只写古籍引文，用字和正文同一套
+    id: 'quote',
     family: 'LXGW WenKai',
     // 与网页楷体同一个简体版源（见下面 WEB_FONT）；它只有 woff2，subset-font 能读并输出 satori 要的 TTF
     pkg: '@fontsource/lxgw-wenkai',
     file: 'files/lxgw-wenkai-latin-500-normal.woff2',
     licenseFile: 'LICENSE',
-    charset: 'title',
+    charset: 'body',
     target: 'truetype',
     out: path.join(TTF_DIR, 'LXGWWenKai-Regular.ttf'),
     glyphList: path.join(TTF_DIR, 'LXGWWenKai-Regular.glyphs.txt'),
