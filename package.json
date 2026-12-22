@@ -8,10 +8,10 @@
     "node": ">=22.13.0 <23"
   },
   "scripts": {
-    "predev": "npm run fonts:ensure",
+    "predev": "npm run fonts:ensure && npm run cutout:ensure",
     "dev": "next dev",
     "dev:mock": "node scripts/dev-mock.mjs",
-    "prebuild": "npm run fonts:ensure",
+    "prebuild": "npm run fonts:ensure && npm run cutout:ensure",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -19,7 +19,7 @@
     "pretest": "npm run fonts:ensure",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "pree2e": "npm run fonts:ensure",
+    "pree2e": "npm run fonts:ensure && npm run cutout:ensure",
     "e2e": "playwright test",
     "check:secrets": "node scripts/check-secrets.mjs",
     "check:licenses": "node scripts/check-licenses.mjs",
@@ -34,6 +34,7 @@
     "fonts:build": "node scripts/fonts/build.mjs",
     "fonts:check": "node scripts/fonts/check.mjs",
     "fonts:ensure": "node scripts/fonts/ensure.mjs",
+    "cutout:ensure": "node scripts/pet-cutout/assets.mjs",
     "smoke:model": "tsx scripts/model-smoke.ts",
     "acceptance": "tsx scripts/acceptance.ts",
     "chart:crosscheck": "tsx scripts/chart/crosscheck.ts"
@@ -44,6 +45,7 @@
     "better-auth": "1.7.30",
     "nanoid": "6.0.2",
     "next": "16.5.3",
+    "onnxruntime-web": "1.31.1",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",

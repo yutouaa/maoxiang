@@ -21,6 +21,12 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+/**
+ * 抠图推理线程（public/pet-cutout/）要编译 WebAssembly，需要 'wasm-unsafe-eval'。
+ * 专用 worker 用的是它自己脚本响应上的策略，所以只放在这个目录上，页面的策略不放宽。
+ */
+const workerCsp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self'", "object-src 'none'"].join("; ");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 结果页的分享预览（og:title、og:image）要写在 <head> 里，爬虫才读得到。
@@ -40,6 +46,14 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "same-origin" },
           // 站内没有用到这些能力，显式关掉（相机不在其列：照片选择用的是系统相机，不走网页权限）
           { key: "Permissions-Policy", value: "geolocation=(), microphone=(), payment=(), usb=()" },
+        ],
+      },
+      {
+        // 抠图的运行时、模型、worker：换版本就换目录名，可以长期缓存
+        source: "/pet-cutout/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: workerCsp },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
         ],
       },
       {

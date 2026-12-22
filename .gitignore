@@ -174,3 +174,6 @@ next-env.d.ts
 /lib/card/fonts/*.glyphs.txt
 /lib/card/fonts/manifest.json
 /public/fonts/
+
+# 抠图运行时由 scripts/pet-cutout 从 node_modules 复制，不进 git
+/public/pet-cutout/v1/ort*
