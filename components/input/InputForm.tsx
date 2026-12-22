@@ -85,6 +85,27 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const onYearMonthBirth = useCallback((birth: DateFields) => patch({ birth }, ["birth", "home"]), [patch]);
   const onHome = useCallback((home: DateFields) => patch({ home }, ["home"]), [patch]);
 
+  /**
+   * 表单挂上时先认领控件上已有的值。脚本还没到齐时（慢网、慢手机）人可能已经在填名字、点单选了：
+   * 水合不改控件上的值，但状态还是初始值，下一次重渲染会把名字盖成空的，单选则停在「界面上选中、状态里没选」。
+   * 用回调 ref：它在提交阶段执行，早于任何一次重渲染。下拉不用认领：年份的选项要接管后才有。
+   */
+  const adoptTyped = useCallback(
+    (form: HTMLFormElement | null) => {
+      if (!form) return;
+      const value = (selector: string) => form.querySelector<HTMLInputElement>(selector)?.value;
+      const name = value("#field-name");
+      const sex = value('input[name="sex"]:checked') as Sex | undefined;
+      const mode = value('input[name="birth-mode"]:checked') as BirthMode | undefined;
+      const typed: Partial<InputDraft> = {};
+      if (name) typed.name = name;
+      if (sex && sex !== EMPTY_DRAFT.sex) typed.sex = sex;
+      if (mode && mode !== EMPTY_DRAFT.mode) typed.mode = mode;
+      if (Object.keys(typed).length > 0) patch(typed);
+    },
+    [patch],
+  );
+
   /** 换图或移除：旧副本的 blob: 地址立即回收 */
   const changePhoto = useCallback((next: PreparedPhoto | null) => {
     ownedPhoto.current?.release();
@@ -156,7 +177,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const sexOptions = useMemo(() => (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] })), [copy.sex.options]);
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-8" aria-label={copy.title}>
+    <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-8" aria-label={copy.title}>
       {errorList.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} className="outline-none">
           <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>

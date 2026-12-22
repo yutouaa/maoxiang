@@ -23,9 +23,26 @@
 
 短信发送是接口（`lib/auth/sms.ts` 的 `SmsSender`），现在只有 `fake`：不联网。验证码只会出现在显式开启的开发用途里：服务端终端（`SMS_FAKE_ECHO`，非 production 默认开）、文件（`SMS_FAKE_OUTBOX`，e2e 用）、测试里传入的内存数组；结构化日志里没有。以后接真实通道，写一个实现 `SmsSender` 的文件、在 `SMS_PROVIDER` 里加一项即可。
 
+## 结果归属与认领匿名结果
+
+结果默认仍是匿名的（`readings.owner_id` 为空，编号加删除凭证，凭证存在本机 localStorage）。登录后有两条路把结果归到账号名下：
+
+1. **登录后新建**：`POST /api/{species}/readings` 带着会话 cookie 时，结果顺带记在账号名下。跨站来的请求（`Origin` 对不上）一律当匿名，别的网站借不了你的 cookie 往你的账号里塞东西。
+2. **认领本机已有的匿名结果**：`POST /api/account/claim`，请求体 `{ items: [{ species, id, deleteToken }] }`（一次最多 20 条，与本机最多记 20 条一致）。服务端比对删除凭证的哈希（定长比较），对上了才把 `owner_id` 设成当前账号。每条各自给结果：
+   - `claimed` 认领成功；`already` 本来就是我的（重复认领不报错）；
+   - `taken` 凭证对但已经归了别的账号（凭证外泄时先到先得，后来者认领不走）；
+   - `gone` 找不到、已过期、物种不认识或凭证不对——**不区分**，免得被拿来探测哪些编号存在。
+   认领是 `UPDATE … WHERE owner_id IS NULL`，两个账号同时认领同一条只有一个能成。
+
+登录后的其它接口：`GET /api/account/readings`（我的结果，新的在前，最多 100 条，只有编号、物种、状态、名字、创建与到期时间，不含生日、盘面和解读）；`DELETE /api/account/readings/{species}/{id}`（删我名下的一条，**不需要**删除凭证，换了设备也能删，只能删自己的）。三个接口都要登录（401），写操作只认同源（403）。
+
+不变的部分：结果页与分享链接仍然凭编号就能看，不要求登录；原来的「凭删除凭证删除」照旧可用；结果的保留期（`RETENTION_DAYS`，缺省 180 天）对名下的结果同样生效，到期自动清理，列表里也不再出现。**账号名下的结果要不要保留更久，是产品决定，这里没有改。**
+
+注销账号时 `user` 行被删，名下的结果随外键级联一并删除（`readings.owner_id … ON DELETE CASCADE`，迁移 5）。
+
 ## 数据与隐私
 
-- 表在 `lib/auth/schema.ts`（迁移 3、4）：`user`、`session`、`account`、`verification`，外加 `app_secrets`（没配 `AUTH_SECRET` 时服务自己生成的会话密钥，只有一行）与 `auth_events`（防刷事件，见下）。结构由 `tests/auth/schema.test.ts` 对照 Better Auth 自己生成的迁移逐列核对，升级它导致表结构变化时测试会报。
+- 表在 `lib/auth/schema.ts`（迁移 3、4，迁移 5 给 `readings` 加 `owner_id`）：`user`、`session`、`account`、`verification`，外加 `app_secrets`（没配 `AUTH_SECRET` 时服务自己生成的会话密钥，只有一行）与 `auth_events`（防刷事件，见下）。结构由 `tests/auth/schema.test.ts` 对照 Better Auth 自己生成的迁移逐列核对，升级它导致表结构变化时测试会报。
 - 手机号明文存在 `user.phoneNumber`（登录必须），注销账号时随用户行一起删（会话、凭据级联）。邮箱列是 Better Auth 要求非空，填的占位 `u-<号码哈希前 24 位>@phone.invalid`，不含号码。
 - 会话不记 IP 与 UA（`session.create` 钩子清空，`disableIpTracking` 打开）；验证码的标识在库里存哈希；验证码本身 5 分钟过期、输错 3 次作废、用过即删。
 - 日志里只有打码的号码（138****8000），没有验证码、令牌、cookie（脱敏键表加了 phone、otp、secret、cookie 等）。
@@ -81,5 +98,6 @@
 - `tests/auth/phone.test.ts`、`config.test.ts`：号码规范化与打码、配置校验。
 - `tests/auth/schema.test.ts`：表结构与 Better Auth 迁移一致、外键级联。
 - `tests/auth/sms-guard.test.ts`：每一道闸的边界（冷却倒计时不被拒绝顺延、窗口滑动、次日恢复、被拒不记账、不限）、号码只存哈希、接到接口后的 429 与 `Retry-After`、发送失败也占额度、清理。
+- `tests/auth/ownership.test.ts`：登录后创建归属、认领的每种结果（成功、重复、被别人占、gone）、未登录与跨站、请求体校验、换设备删除；`tests/store.test.ts` 里两种存储的归属行为约定与账号注销级联、老库升级。
 - `tests/auth/login.test.ts`：整条链路、错误码、过期（假时钟）、请求体与来源检查、关闭状态、短信失败、隐私（库与日志）、密钥持久与更换。
 - `e2e/auth-api.spec.ts`：生产构建上走真实 HTTP，守着「错误不会变 500」「冷却的 429 带 Retry-After」「别的路径不存在」。

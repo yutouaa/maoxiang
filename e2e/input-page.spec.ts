@@ -115,6 +115,31 @@ test("输入页：后端报错时显示可读提示并留在页面", async ({ pa
   await expect(page).toHaveURL(/\/cat$/);
 });
 
+test("输入页：脚本还没到齐时就填了名字、点了单选，接管后不丢，提交的就是界面上看到的", async ({ page }) => {
+  // 慢手机、慢网：页面先画出来，脚本晚到。水合前填的值如果不认领，名字会被清空，单选停在「看着选了、状态里没选」
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  let sent: { name?: string; sex?: string } | undefined;
+  await page.route("**/api/cat/readings", async (route) => {
+    sent = route.request().postDataJSON() as typeof sent;
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "到这里就够了" } }) });
+  });
+
+  await page.goto("/cat", { waitUntil: "commit" });
+  await page.locator("#field-name").fill("雪团");
+  await page.getByText("母", { exact: true }).click();
+  // 年份选项要等页面接管后才有：选上它就说明脚本已经接管、并重渲染过了
+  await page.getByLabel("出生日期：年").selectOption("2024");
+  await page.getByLabel("出生日期：月").selectOption("5");
+  await page.getByLabel("出生日期：日").selectOption("20");
+
+  await expect(page.locator("#field-name")).toHaveValue("雪团");
+  await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
+  await expect.poll(() => sent).toMatchObject({ name: "雪团", sex: "female" });
+});
+
 test.describe("照片前处理", () => {
   test("带 GPS 的大图：长边 ≤ 1280，预览能在 CSP 下显示", async ({ page }) => {
     await page.goto("/cat");
