@@ -145,10 +145,10 @@ describe('品牌图：文字来源与缺字降级', () => {
 })
 
 describe('品牌图：调色板与站点主题、物种卡一致', () => {
-  const css = fs.readFileSync(path.join(ROOT, 'app', 'globals.css'), 'utf8')
+  const css = fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')
   const token = (name: string) => new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]
 
-  it('ink、ink2、paper、paperDim、gold、cinnabar 与 app/globals.css 的 @theme 一致', () => {
+  it('ink、ink2、paper、paperDim、gold、cinnabar 与 app/theme.css 的 @theme 一致', () => {
     expect(BRAND_PALETTE.ink).toBe(token('ink'))
     expect(BRAND_PALETTE.ink2).toBe(token('ink-2'))
     expect(BRAND_PALETTE.paper).toBe(token('paper'))

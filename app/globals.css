@@ -565,7 +565,7 @@ select.field-input option {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--color-gold) 0%, rgba(199, 159, 58, 0.1) 70%, transparent 72%);
+  background: radial-gradient(circle, var(--color-gold) 0%, color-mix(in srgb, var(--color-gilt) 10%, transparent) 70%, transparent 72%);
   animation: ink-spread 1.4s ease-in-out infinite;
 }
 @keyframes ink-spread {
@@ -774,7 +774,7 @@ body:has(.wide-page) main {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(199, 159, 58, 0.28), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gilt) 28%, transparent), transparent);
     transform: translateX(-100%);
     animation: skeleton-shimmer 1.8s linear infinite;
   }

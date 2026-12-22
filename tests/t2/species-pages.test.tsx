@@ -93,8 +93,8 @@ describe("信息页（验收：三类声明、纯静态、不放运营方信息�
 });
 
 describe("站点级 404：直接列出物种入口", () => {
-  it("每个登记过文案的物种一个入口（文字取自各自的 home.enter），另带回首页；没有英文默认页", () => {
-    const markup = renderToStaticMarkup(NotFound());
+  it("每个登记过文案的物种一个入口（文字取自各自的 home.enter），另带回首页；没有英文默认页", async () => {
+    const markup = renderToStaticMarkup(await NotFound());
     const plain = text(markup);
     expect(plain).toContain("找不到这一页");
     expect(plain).not.toContain("This page could not be found");
@@ -105,8 +105,8 @@ describe("站点级 404：直接列出物种入口", () => {
     expect(markup).toMatch(/<a[^>]*href="\/"[^>]*>回到首页<\/a>/);
   });
 
-  it("入口和回首页都是 .btn（最小高 2.75rem = 44px，触控目标够大）", () => {
-    const markup = renderToStaticMarkup(NotFound());
+  it("入口和回首页都是 .btn（最小高 2.75rem = 44px，触控目标够大）", async () => {
+    const markup = renderToStaticMarkup(await NotFound());
     const links = [...markup.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((a) => /href="\/[^"]*"/.test(a) && !a.includes("#main") && !a.includes("skip-link"));
     const buttons = links.filter((a) => a.includes('class="btn '));
     // 页头品牌链接之外，入口数加回首页

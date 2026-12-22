@@ -110,14 +110,14 @@ describe('网页楷体分片', () => {
     }
   }, 240_000)
 
-  it('声明的文件都在，family 与 globals.css 的 --font-kai 一致', () => {
+  it('声明的文件都在，family 与 theme.css 的 --font-kai 一致', () => {
     const { slices } = load()
     expect(slices.length).toBeGreaterThan(2)
     for (const s of slices) {
       expect(s.family).toBe(WEB_FONT.family)
       expect(fs.existsSync(path.join(path.dirname(WEB_FONT.css), s.file)), s.file).toBe(true)
     }
-    const css = fs.readFileSync(path.join(ROOT, 'app', 'globals.css'), 'utf8')
+    const css = fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')
     expect(css).toMatch(new RegExp(`--font-kai:[^;]*"${WEB_FONT.family}"`))
   })
 

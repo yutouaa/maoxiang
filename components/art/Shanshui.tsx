@@ -11,7 +11,7 @@ export default function Shanshui({ figure, sun = false, priority = false }: { fi
         {sun && <span className="shanshui__sun" />}
         <picture>
           <source media="(min-width: 48rem)" srcSet="/art/shanshui-wide.webp" width={2200} height={880} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- 已按两种尺寸切好的静态图，不走图片优化 */}
+          { }
           <img src="/art/shanshui-tall.webp" alt="" width={900} height={760} decoding="async" fetchPriority={priority ? "high" : undefined} />
         </picture>
         {figure && (
