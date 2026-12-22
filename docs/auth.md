@@ -40,6 +40,24 @@
 
 注销账号时 `user` 行被删，名下的结果随外键级联一并删除（`readings.owner_id … ON DELETE CASCADE`，迁移 5）。
 
+## 账号页（`/account`）
+
+页面本身是静态的（`app/account/page.tsx`，`noindex`），登录状态由浏览器端向 `GET /api/auth/session` 问（会话在 HttpOnly cookie 里，页面读不到），所以每次进来都先问一次。五种画面（`components/account/AccountView.tsx`）：
+
+| 状态 | 画面 |
+|---|---|
+| 正在问 | 墨滴加载态 |
+| 问失败（断网、服务出错） | 错误提示加「重试」 |
+| 账号功能关闭（`AUTH_METHODS` 为空） | 说明「暂未开放，不登录也可以照常使用」，并给各物种的入口 |
+| 未登录 | `LoginForm`：先填手机号拿验证码，再填验证码；没有账号会顺带创建，页面不区分登录与注册 |
+| 已登录 | `SignedIn`：打码后的手机号、退出登录、注销账号（两步确认，写明「名下所有结果一并删除，无法恢复」），下面是「我的结果」 |
+
+登录表单的细节：号码在浏览器里先校验格式（与服务端同一个 `normalizePhone`）；验证码框 `autocomplete="one-time-code"`、只留数字、粘贴带空格的「123 456」也行；「重新获取」按服务端给的 `resendAfterSec` 倒计时，倒计时中按钮是 `aria-disabled`（保留键盘焦点）；服务端回冷却类的 429（`Retry-After` ≤ 60 秒）时，页面直接带用户去填验证码，而不是停在第一步对着一个不动的按钮；验证码错了或失效，输入框清空并保持焦点，次数用完或过期要重新获取。号码只在内存里，页面上只出现打码形态。
+
+「我的结果」（`MyReadings.tsx`）：列表（名字、物种、生成日、保留至、已解读／未生成解读，物种名取自各物种的文案，页面代码里不写物种名）、「查看」进结果页、「删除」行内两步确认（不需要删除凭证）。**本机有登录前生成、还没收进账号的结果**时，列表上方出现「收进账号」：把本机记着的（`maoxiang.readings.v1`）发给认领接口。认领前先按服务端的校验规则筛掉形状不对的条目（一批一起校验，一条坏数据会让整批 400）；认领后「过期或已删除」的条目在本机清掉；「已在别的账号名下」的只记进跳过清单（`maoxiang.claim-skip.v1`）、不再提示，本机记录保留（结果页靠它认出这台设备起过的盘）；成功收入的条目本机仍留着凭证，结果页上原来的「凭凭证删除」照旧可用。
+
+浏览器端的代码（`components/account/`）只从 `lib/auth/api-paths`、`lib/auth/phone` 取常量与类型，不带 zod、Better Auth 与 node 内置模块，`tests/t2/client-bundle.test.ts` 守着。
+
 ## 数据与隐私
 
 - 表在 `lib/auth/schema.ts`（迁移 3、4，迁移 5 给 `readings` 加 `owner_id`）：`user`、`session`、`account`、`verification`，外加 `app_secrets`（没配 `AUTH_SECRET` 时服务自己生成的会话密钥，只有一行）与 `auth_events`（防刷事件，见下）。结构由 `tests/auth/schema.test.ts` 对照 Better Auth 自己生成的迁移逐列核对，升级它导致表结构变化时测试会报。
@@ -47,6 +65,7 @@
 - 会话不记 IP 与 UA（`session.create` 钩子清空，`disableIpTracking` 打开）；验证码的标识在库里存哈希；验证码本身 5 分钟过期、输错 3 次作废、用过即删。
 - 日志里只有打码的号码（138****8000），没有验证码、令牌、cookie（脱敏键表加了 phone、otp、secret、cookie 等）。
 - 响应体不含会话令牌：它只在 `maoxiang.session_token` cookie 里，`HttpOnly`、`SameSite=Lax`；`SITE_URL` 是 https 开头、或请求经 https 进来（`X-Forwarded-Proto`）时带 `Secure`。
+- 站内的「免责声明与隐私说明」（`species/<id>/copy.json` 的 `info.legal`，`retention` 与 `local` 两节）已写明：登录是可选的、保存手机号只用来登录与发验证码、登录后的结果记在账号名下、注销连同名下结果一并删除、登录后浏览器多一个登录 cookie。**接入真实短信通道时要再补一句「验证码经短信服务商发送」**（现在是假发送器，不出站）。
 - 会话令牌在 `session.token` 里是明文（Better Auth 的设计）；拿到库文件就等于拿到所有登录态，库文件的保护与结果记录同级。
 
 ## 安全约定
@@ -91,7 +110,7 @@
 
 ## 本机怎么登录
 
-`npm run dev:mock`，打开账号页（后续 PR），输入任意 `1[3-9]` 开头的 11 位号码，验证码会打印在运行 `dev:mock` 的终端里（`[假短信·仅开发用] 发给 138****8000 的验证码：123456`）。生产构建（`npm run build && npm start`）默认不回显，要试就加 `SMS_FAKE_ECHO=1`（Windows PowerShell：`$env:SMS_FAKE_ECHO="1"; npm start`）。
+`npm run dev:mock`，打开账号页（`/account`，页头右上角的「账号」），输入任意 `1[3-9]` 开头的 11 位号码，验证码会打印在运行 `dev:mock` 的终端里（`[假短信·仅开发用] 发给 138****8000 的验证码：123456`）。生产构建（`npm run build && npm start`）默认不回显，要试就加 `SMS_FAKE_ECHO=1`（Windows PowerShell：`$env:SMS_FAKE_ECHO="1"; npm start`）。
 
 ## 测试
 
@@ -100,4 +119,7 @@
 - `tests/auth/sms-guard.test.ts`：每一道闸的边界（冷却倒计时不被拒绝顺延、窗口滑动、次日恢复、被拒不记账、不限）、号码只存哈希、接到接口后的 429 与 `Retry-After`、发送失败也占额度、清理。
 - `tests/auth/ownership.test.ts`：登录后创建归属、认领的每种结果（成功、重复、被别人占、gone）、未登录与跨站、请求体校验、换设备删除；`tests/store.test.ts` 里两种存储的归属行为约定与账号注销级联、老库升级。
 - `tests/auth/login.test.ts`：整条链路、错误码、过期（假时钟）、请求体与来源检查、关闭状态、短信失败、隐私（库与日志）、密钥持久与更换。
+- `tests/auth/same-origin.test.ts`：来源检查（Origin 对 Host、SITE_URL、X-Forwarded-Host，不看请求地址）。
+- `tests/auth/account-ui.test.tsx`：账号页的展示小函数与服务端骨架、路由占位（没有物种 id 与站点级路由同名）。
+- `e2e/account.spec.ts`：浏览器里的真实流程——登录、刷新、退出、错误提示、冷却倒计时、收进账号并逐条删除、登录后新建自动归属、注销；手机排版与 axe 扫描走 `e2e/support/walkthrough.ts` 里的 5 个账号页状态。
 - `e2e/auth-api.spec.ts`：生产构建上走真实 HTTP，守着「错误不会变 500」「冷却的 429 带 Retry-After」「别的路径不存在」。

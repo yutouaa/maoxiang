@@ -6,11 +6,12 @@
  * 2. POST /api/auth/send-code  给手机号发验证码
  * 3. POST /api/auth/verify     校验验证码，成功即登录（没有账号会顺带注册）
  * 4. POST /api/auth/sign-out   退出登录
+ * 5. POST /api/auth/delete-account  { confirm: true }  注销账号：账号、会话与名下所有结果一并删除，不可恢复
  *
  * 登录之后的「我的结果」：
- * 5. GET    /api/account/readings                      我名下的结果列表（新的在前）
- * 6. POST   /api/account/claim                         把本机记着的匿名结果（编号加删除凭证）认领到我名下
- * 7. DELETE /api/account/readings/{species}/{id}       删除我名下的一条结果（不需要删除凭证，换了设备也能删）
+ * 6. GET    /api/account/readings                      我名下的结果列表（新的在前）
+ * 7. POST   /api/account/claim                         把本机记着的匿名结果（编号加删除凭证）认领到我名下
+ * 8. DELETE /api/account/readings/{species}/{id}       删除我名下的一条结果（不需要删除凭证，换了设备也能删）
  *
  * 错误体与结果接口同形：{ error: { code, message } }，message 一律中文、可直接展示；code 见 ./errors。
  */
@@ -19,6 +20,7 @@ export const AUTH_PATHS = {
   sendCode: "/api/auth/send-code",
   verify: "/api/auth/verify",
   signOut: "/api/auth/sign-out",
+  deleteAccount: "/api/auth/delete-account",
   readings: "/api/account/readings",
   claim: "/api/account/claim",
   deleteReading: (species: string, id: string) => `/api/account/readings/${species}/${id}`,

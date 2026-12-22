@@ -42,6 +42,28 @@ export interface WalkPage {
 
 const json = (status: number, body: unknown) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
 
+// 账号页的接口模拟：登录状态与「我的结果」都由页面向服务端问，这里替它答，画面不依赖真实的验证码与会话
+const accountUser = { id: "u_walk", phoneMasked: "138****8000", createdAt: "2026-12-01T08:00:00.000Z" };
+const accountReadings = [
+  { id: "walkAaaaaaaaaaaaaaaa1", species: "cat", status: "ready", name: "阿墨", createdAt: "2026-12-08T03:00:00.000Z", expiresAt: "2027-06-06T03:00:00.000Z" },
+  { id: "walkBbbbbbbbbbbbbbbb2", species: "cat", status: "draft", name: "名字特别长的一只小猫咪阿雪雪", createdAt: "2026-12-09T03:00:00.000Z", expiresAt: "2027-06-07T03:00:00.000Z" },
+];
+async function mockAccount(page: Page, opts: { user: boolean; readings?: unknown[]; local?: boolean }) {
+  await page.route("**/api/auth/session", (r) =>
+    r.fulfill(json(200, { enabled: true, methods: ["phone"], user: opts.user ? accountUser : null })),
+  );
+  await page.route("**/api/auth/send-code", (r) => r.fulfill(json(200, { ok: true, resendAfterSec: 60, expiresInSec: 300 })));
+  await page.route("**/api/account/readings", (r) => r.fulfill(json(200, { items: opts.readings ?? [] })));
+  if (opts.local) {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "maoxiang.readings.v1",
+        JSON.stringify([{ id: "walkLocalllllllllllll3", species: "cat", name: "本机的", deleteToken: "t".repeat(24), createdAt: "2026-12-10T01:00:00.000Z" }]),
+      );
+    });
+  }
+}
+
 export const WALK_PAGES: WalkPage[] = [
   { name: "品牌首页", path: "/", ready: "main h1" },
   { name: "输入页", path: "/cat", ready: "main form" },
@@ -96,6 +118,43 @@ export const WALK_PAGES: WalkPage[] = [
       await page.route("**/api/cat/readings/**", (r) => r.fulfill(json(500, { error: { code: "internal", message: "服务暂时出了点问题。" } })));
     },
     ready: 'main [role="alert"]',
+  },
+  {
+    name: "账号页：未登录",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: false }),
+    ready: 'form[aria-label="手机号登录"]',
+  },
+  {
+    name: "账号页：验证码一步",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: false }),
+    act: async (page) => {
+      await page.getByLabel("手机号", { exact: true }).fill("13800138000");
+      await page.getByRole("button", { name: "获取验证码" }).click();
+    },
+    ready: 'form[aria-label="输入验证码"]',
+  },
+  {
+    name: "账号页：已登录，有结果与待收入的本机结果",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: true, readings: accountReadings, local: true }),
+    ready: '[data-testid="my-readings"]',
+  },
+  {
+    name: "账号页：已登录，还没有结果",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: true, readings: [] }),
+    ready: 'nav[aria-label="开始"]',
+  },
+  {
+    name: "账号页：注销确认框",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: true, readings: accountReadings }),
+    act: async (page) => {
+      await page.getByRole("button", { name: "注销账号" }).click();
+    },
+    ready: '[role="alertdialog"]',
   },
   { name: "站点 404：路径不存在", path: "/nope/never", ready: "main h1", status: 404 },
   { name: "站点 404：物种未登记", path: "/dog", ready: "main h1", status: 404 },

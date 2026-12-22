@@ -10,12 +10,14 @@
 | `app/[species]/page.tsx` | 输入页（猫名、性别、三种生日模式、照片） |
 | `app/[species]/r/[id]/page.tsx` | 结果页（动态路由，`noindex`） |
 | `app/[species]/lore`、`lore/[id]` | 古籍条文总表与条目页，静态生成；数据取 `lib/lore` 的展示集（隐藏、贬义、暂不展示的条目没有页面） |
+| `app/account/page.tsx` | 账号页（登录、我的结果、认领本机结果、退出、注销；`noindex`），说明见 `docs/auth.md`。**物种 id 不能与 `app/` 下的站点级路由同名**（`tests/auth/account-ui.test.tsx` 守着） |
 | `app/[species]/about`、`legal` | 信息页：关于本站、免责声明与隐私说明（各物种各一份，来自该物种的 `copy.json`） |
 | `components/ui/` | 主题与基础组件（Seal、Chip、Card、Divider、Button、Notice、PageShell、ChoiceGroup 等） |
 | `components/input/` | 输入页：校验（`validate.ts`）、日期选择、照片选择、表单 |
 | `components/photo/` | 照片前处理（`prepare.ts`、`exif.ts`）和内存暂存（`store.ts`） |
 | `components/result/` | 结果页各块：盘面、流年流月、识别芯片、解读、依据标签、引文、分享位 |
 | `components/api/` | 编排接口客户端（`client.ts`，不依赖 zod）、解读事件流（`stream.ts`，只有结果页用）、错误翻译、本机结果记录 |
+| `components/account/` | 账号页：登录表单、已登录视图、我的结果；浏览器端不带 zod 与 Better Auth |
 | `components/copy/` | `copy.json` 的 schema、占位符替换、服务端加载 |
 | `species/<id>/copy.json` | 页面文案（含 `result` 与 `info` 两块） |
 
@@ -70,7 +72,7 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 ## 手机走查与可访问性（T2-5）
 
-用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、古籍总表与条目页、结果页的 7 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
+用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、古籍总表与条目页、结果页的 7 个状态、账号页的 5 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
 
 | Playwright 项目 | 设备 | 引擎 | 跑什么 | 默认 |
 |---|---|---|---|---|
