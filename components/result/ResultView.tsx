@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
+import LoginDialog from "../account/LoginDialog";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
 import { ownedByAccount } from "../api/account";
 import { isMine } from "../api/local";
@@ -110,6 +111,8 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
   );
 }
 
+const needsLogin = (err: unknown) => err instanceof ApiError && err.code === "unauthorized";
+
 /**
  * 记录到手之后：盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
  * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
@@ -126,6 +129,8 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
   const [recognizing, setRecognizing] = useState(() => !record.features && peekPhoto(id) !== undefined);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [stream, dispatch] = useReducer(reduceStream, record.reading, initStream);
+  // 服务端说要先登录时记下刚才要做的事，登录完接着做
+  const [loginFor, setLoginFor] = useState<{ photo: PreparedPhoto | null } | null>(null);
   const abortRef = useRef<AbortController | null>(null); // 解读流
   const uploadRef = useRef<AbortController | null>(null); // 识别上传
 
@@ -152,7 +157,9 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
         const next = await uploadPhoto(species, id, photo.blob, ctl.signal);
         if (!ctl.signal.aborted) setFeatures(next);
       } catch (err) {
-        if (!ctl.signal.aborted) setUploadError(errorMessage(err));
+        if (ctl.signal.aborted) return;
+        setUploadError(errorMessage(err));
+        if (needsLogin(err)) setLoginFor({ photo });
       } finally {
         if (uploadRef.current === ctl) {
           uploadRef.current = null;
@@ -219,6 +226,7 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
     } catch (err) {
       if (ctl.signal.aborted) return;
       dispatch({ type: "fail", code: err instanceof ApiError ? err.code : "internal", message: errorMessage(err) });
+      if (needsLogin(err)) setLoginFor({ photo: null });
     }
   }
 
@@ -288,6 +296,16 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
       </div>
       {mine && stream.phase === "idle" && !stream.reading && (
         <GenerateBar features={features} vocab={vocab} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
+      )}
+      {loginFor && (
+        <LoginDialog
+          onClose={() => setLoginFor(null)}
+          onSignedIn={() => {
+            setLoginFor(null);
+            if (loginFor.photo) void recognize(loginFor.photo);
+            else void generate();
+          }}
+        />
       )}
     </>
   );

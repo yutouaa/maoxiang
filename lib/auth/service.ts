@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { Clock } from "@/lib/contracts";
+import { withDurableWrites } from "@/lib/platform/sqlite";
 import { betterAuth } from "better-auth";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { CODE_LENGTH, type AccountUser, type SendCodeResponse } from "./api-paths";
@@ -45,6 +46,11 @@ export interface AuthService {
   /** 未登录返回 null；会话快过期时会带续期的 Set-Cookie。 */
   getSession(headers: Headers): Promise<WithCookies<AccountUser> | null>;
   signOut(headers: Headers): Promise<string[]>;
+  /**
+   * 注销账号：删掉 user 行，会话、登录凭据与名下的结果随外键级联一并删除，返回清 cookie 的 Set-Cookie。
+   * 没登录抛 unauthorized。手机号随用户行一起没了（验证码标识是哈希，5 分钟内自己过期；防刷事件只有哈希，两天后清掉）。
+   */
+  deleteAccount(headers: Headers): Promise<string[]>;
   /** 清理过期的验证码、会话与防刷事件，返回清掉的行数；运行时的定时清理会调它。 */
   housekeep(now: Date): number;
 }
@@ -95,6 +101,7 @@ export function createDisabledAuth(): AuthService {
     verifyCode: async () => off(),
     getSession: async () => null,
     signOut: async () => off(),
+    deleteAccount: async () => off(),
     housekeep: () => 0,
   };
 }
@@ -206,7 +213,7 @@ export function createAuthService(deps: AuthDeps): AuthService {
     return phone;
   };
 
-  return {
+  const service: AuthService = {
     enabled: true,
     methods: config.methods,
 
@@ -274,6 +281,17 @@ export function createAuthService(deps: AuthDeps): AuthService {
       }
     },
 
+    async deleteAccount(headers) {
+      const session = await service.getSession(headers);
+      if (!session) throw new AuthError("unauthorized");
+      // 先退出拿到清 cookie 的头（会话行还在时才能退），再删用户
+      const cleared = await service.signOut(headers);
+      const removed = withDurableWrites(db, () => Number(db.prepare(`DELETE FROM "user" WHERE id = ?`).run(session.value.id).changes));
+      if (removed === 0) throw new AuthError("unauthorized");
+      log.info("auth.account_deleted", {});
+      return cleared;
+    },
+
     housekeep(now) {
       const iso = now.toISOString();
       const expiredCodes = Number(db.prepare("DELETE FROM verification WHERE expiresAt < ?").run(iso).changes);
@@ -281,4 +299,5 @@ export function createAuthService(deps: AuthDeps): AuthService {
       return expiredCodes + expiredSessions + guard.purge(now);
     },
   };
+  return service;
 }

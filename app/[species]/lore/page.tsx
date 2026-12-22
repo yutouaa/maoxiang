@@ -4,6 +4,7 @@ import LoreList from "@/components/lore/LoreList";
 import { loadDisplayLore } from "@/components/lore/load";
 import { fill } from "@/components/copy/fill";
 import { loadCopy } from "@/components/copy/load";
+import PageHead from "@/components/ui/PageHead";
 
 type Props = { params: Promise<{ species: string }> };
 
@@ -21,13 +22,12 @@ export default async function LorePage({ params }: Props) {
   if (!copy || !index) notFound();
   return (
     <>
-      <header className="reveal pt-6">
-        <h1 className="font-kai text-4xl tracking-[0.15em] text-balance text-paper">{copy.lore.title}</h1>
-        <p className="mt-4 leading-8 text-pretty text-paper-dim">{copy.lore.intro}</p>
-        <p className="mt-2 text-sm text-paper-dim" data-testid="lore-count">
+      <PageHead title={copy.lore.title}>
+        <p className="mt-4 max-w-2xl leading-8 text-pretty text-paper-dim">{copy.lore.intro}</p>
+        <p className="font-song mt-2 font-semibold tracking-[0.08em] text-gold" data-testid="lore-count">
           {fill(copy.lore.count, { count: index.entries.length })}
         </p>
-      </header>
+      </PageHead>
       <LoreList species={species} index={index} copy={copy.lore} />
     </>
   );

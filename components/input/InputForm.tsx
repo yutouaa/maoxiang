@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
+import LoginDialog from "../account/LoginDialog";
 import { ApiError } from "../api/errors";
 import { createReading } from "../api/client";
 import { rememberReading } from "../api/local";
@@ -65,6 +66,8 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  /** 服务端说要先登录：在原页面弹出登录框 */
+  const [needLogin, setNeedLogin] = useState(false);
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   /** 同步的防重复提交锁：state 要等重渲染才变，两次点击挤在同一帧里它拦不住 */
@@ -130,8 +133,12 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
     if (submitError) submitErrorRef.current?.focus();
   }, [submitError]);
 
-  async function onSubmit(e: FormEvent) {
+  function onSubmit(e: FormEvent) {
     e.preventDefault();
+    void submit();
+  }
+
+  async function submit() {
     // 照片还在处理时不提交，否则选了图却被悄悄丢掉
     if (inFlight.current || photoBusy) return;
     setSubmitError(null);
@@ -156,7 +163,9 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
     } catch (err) {
       inFlight.current = false;
       setSubmitting(false);
-      setSubmitError(fill(copy.submitFailed, { message: err instanceof ApiError ? err.message : "请稍后再试。" }));
+      // 要先登录：弹框登录，登录完接着提交
+      if (err instanceof ApiError && err.code === "unauthorized") setNeedLogin(true);
+      else setSubmitError(fill(copy.submitFailed, { message: err instanceof ApiError ? err.message : "请稍后再试。" }));
     }
   }
 
@@ -177,97 +186,111 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const sexOptions = useMemo(() => (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] })), [copy.sex.options]);
 
   return (
-    <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-9" aria-label={copy.title}>
-      {errorList.length > 0 && (
-        <div ref={summaryRef} tabIndex={-1} className="outline-none">
-          <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>
-            <ul className="list-disc pl-5">
-              {errorList.map((e) => (
-                <li key={e.field}>
-                  <a href={`#${FIELD_ANCHOR[e.field]}`} onClick={(ev) => jumpTo(ev, e.field)} className="underline underline-offset-4">
-                    {e.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </Notice>
+    <>
+      <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-9" aria-label={copy.title}>
+        {errorList.length > 0 && (
+          <div ref={summaryRef} tabIndex={-1} className="outline-none">
+            <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>
+              <ul className="list-disc pl-5">
+                {errorList.map((e) => (
+                  <li key={e.field}>
+                    <a href={`#${FIELD_ANCHOR[e.field]}`} onClick={(ev) => jumpTo(ev, e.field)} className="underline underline-offset-4">
+                      {e.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </Notice>
+          </div>
+        )}
+
+        <div>
+          <label className="field-label" htmlFor="field-name">
+            {copy.name.label}
+          </label>
+          <input
+            id="field-name"
+            // 别叫 name：浏览器会当成「姓名」去自动填充人的名字
+            name="pet-name"
+            className="field-input"
+            value={draft.name}
+            onChange={(e) => patch({ name: e.target.value }, ["name"])}
+            placeholder={copy.name.placeholder}
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            required
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "name-error name-hint" : "name-hint"}
+          />
+          <p id="name-hint" className="mt-2 text-sm text-paper-dim">
+            {copy.name.hint}
+          </p>
+          {/* 常驻的播报区：超长提示是边敲边出现的，读屏要靠它才听得到 */}
+          <div aria-live="polite">
+            {nameError && (
+              <p id="name-error" className="mt-1 text-sm text-cinnabar-text">
+                {copy.errors[nameError]}
+              </p>
+            )}
+          </div>
         </div>
-      )}
 
-      <div>
-        <label className="field-label" htmlFor="field-name">
-          {copy.name.label}
-        </label>
-        <input
-          id="field-name"
-          // 别叫 name：浏览器会当成「姓名」去自动填充人的名字
-          name="pet-name"
-          className="field-input"
-          value={draft.name}
-          onChange={(e) => patch({ name: e.target.value }, ["name"])}
-          placeholder={copy.name.placeholder}
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="go"
-          required
-          aria-invalid={nameError ? true : undefined}
-          aria-describedby={nameError ? "name-error name-hint" : "name-hint"}
-        />
-        <p id="name-hint" className="mt-2 text-sm text-paper-dim">
-          {copy.name.hint}
-        </p>
-        {/* 常驻的播报区：超长提示是边敲边出现的，读屏要靠它才听得到 */}
-        <div aria-live="polite">
-          {nameError && (
-            <p id="name-error" className="mt-1 text-sm text-cinnabar-text">
-              {copy.errors[nameError]}
-            </p>
-          )}
-        </div>
-      </div>
+        <Choices name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={onSex} />
 
-      <Choices name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={onSex} />
+        <div className="space-y-5">
+          <Choices
+            name="birth-mode"
+            legend={copy.birth.label}
+            options={modeOptions}
+            value={draft.mode}
+            onChange={onMode}
+            columns="stack"
+            describedBy="mode-hint"
+          />
+          <p id="mode-hint" className="text-sm leading-6 text-paper-dim">
+            {copy.birth.modes[draft.mode].hint}
+          </p>
 
-      <div className="space-y-5">
-        <Choices
-          name="birth-mode"
-          legend={copy.birth.label}
-          options={modeOptions}
-          value={draft.mode}
-          onChange={onMode}
-          columns="stack"
-          describedBy="mode-hint"
-        />
-        <p id="mode-hint" className="text-sm leading-6 text-paper-dim">
-          {copy.birth.modes[draft.mode].hint}
-        </p>
-
-        {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉；已填的值都留在 draft 里，换回来还在 */}
-        <div key={draft.mode} className="swap-in space-y-5">
-          {draft.mode === "exact" && (
-            <DateSelects
-              id="field-birth"
-              legend={dateLabels.birthDate}
-              value={draft.birth}
-              onChange={onExactBirth}
-              years={years}
-              parts="ymd"
-              labels={dateLabels}
-              error={errors.birth && copy.errors[errors.birth]}
-            />
-          )}
-          {draft.mode === "year_month" && (
-            <>
+          {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉；已填的值都留在 draft 里，换回来还在 */}
+          <div key={draft.mode} className="swap-in space-y-5">
+            {draft.mode === "exact" && (
               <DateSelects
                 id="field-birth"
-                legend={dateLabels.birthYearMonth}
+                legend={dateLabels.birthDate}
                 value={draft.birth}
-                onChange={onYearMonthBirth}
+                onChange={onExactBirth}
                 years={years}
-                parts="ym"
+                parts="ymd"
                 labels={dateLabels}
                 error={errors.birth && copy.errors[errors.birth]}
               />
+            )}
+            {draft.mode === "year_month" && (
+              <>
+                <DateSelects
+                  id="field-birth"
+                  legend={dateLabels.birthYearMonth}
+                  value={draft.birth}
+                  onChange={onYearMonthBirth}
+                  years={years}
+                  parts="ym"
+                  labels={dateLabels}
+                  error={errors.birth && copy.errors[errors.birth]}
+                />
+                <DateSelects
+                  id="field-home"
+                  legend={dateLabels.homeDate}
+                  value={draft.home}
+                  onChange={onHome}
+                  years={years}
+                  parts="ymd"
+                  labels={dateLabels}
+                  error={errors.home && copy.errors[errors.home]}
+                />
+              </>
+            )}
+            {draft.mode === "adoption" && (
               <DateSelects
                 id="field-home"
                 legend={dateLabels.homeDate}
@@ -278,40 +301,38 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
                 labels={dateLabels}
                 error={errors.home && copy.errors[errors.home]}
               />
-            </>
-          )}
-          {draft.mode === "adoption" && (
-            <DateSelects
-              id="field-home"
-              legend={dateLabels.homeDate}
-              value={draft.home}
-              onChange={onHome}
-              years={years}
-              parts="ymd"
-              labels={dateLabels}
-              error={errors.home && copy.errors[errors.home]}
-            />
-          )}
+            )}
+          </div>
+
+          <details className="cite text-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
+            <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
+          </details>
         </div>
 
-        <details className="cite text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
-          <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
-        </details>
-      </div>
+        <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
 
-      <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
+        {submitError && (
+          <div ref={submitErrorRef} tabIndex={-1} className="outline-none">
+            <Notice tone="error">{submitError}</Notice>
+          </div>
+        )}
 
-      {submitError && (
-        <div ref={submitErrorRef} tabIndex={-1} className="outline-none">
-          <Notice tone="error">{submitError}</Notice>
-        </div>
+        {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
+        <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="min-h-15! w-full text-xl!">
+          {submitting ? copy.submitting : copy.submit}
+        </Button>
+      </form>
+      {/* 放在表单外面：登录框里自己有表单，表单不能套表单 */}
+      {needLogin && (
+        <LoginDialog
+          onClose={() => setNeedLogin(false)}
+          onSignedIn={() => {
+            setNeedLogin(false);
+            void submit();
+          }}
+        />
       )}
-
-      {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
-      <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="min-h-15! w-full text-xl!">
-        {submitting ? copy.submitting : copy.submit}
-      </Button>
-    </form>
+    </>
   );
 }

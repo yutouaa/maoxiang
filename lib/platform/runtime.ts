@@ -71,6 +71,8 @@ export interface Runtime {
   guard: RequestGuard;
   budget: BudgetBreaker;
   auth: AuthService;
+  /** 起盘、照片识别、生成解读是否要先登录（账号功能开着且没设 AUTH_REQUIRE_LOGIN=0）。 */
+  loginRequired: boolean;
   /** 站点地址（SITE_URL），账号接口检查请求来源用；没配为 null。 */
   siteUrl: string | null;
   log: Logger;
@@ -149,7 +151,9 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     errorReportHost: platform.errorReportUrl ? new URL(platform.errorReportUrl).host : null,
   });
   if (authConfig.methods.length > 0 && authConfig.sms.provider === "fake" && !authConfig.sms.fakeEcho && !authConfig.sms.fakeOutbox) {
-    log.warn("sms.fake_silent", { hint: "短信通道是假实现且没有开启回显，验证码不会发给任何人；本机调试设 SMS_FAKE_ECHO=1" });
+    log.warn("sms.fake_silent", {
+      hint: `短信通道是假实现且没有开启回显，获取验证码会失败；本机调试设 SMS_FAKE_ECHO=1${authConfig.requireLogin ? "（起盘要先登录，不设就起不了盘）" : ""}`,
+    });
   }
   // 生产构建也要能在本机零配置跑起来，所以下面几项只提醒、不拒绝启动
   if (env.NODE_ENV === "production") {
@@ -210,7 +214,8 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     clearInterval(timer);
     store.close();
   };
-  return { config, platform, orchestrator, models, store, guard, budget, auth, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
+  const loginRequired = auth.enabled && authConfig.requireLogin;
+  return { config, platform, orchestrator, models, store, guard, budget, auth, loginRequired, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
 }
 
 const GLOBAL_KEY = Symbol.for("maoxiang.runtime");

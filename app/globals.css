@@ -269,6 +269,13 @@ body::before {
     var(--fret) 50% 55% / 26px 14px repeat-x,
     var(--color-deep);
 }
+.page-head__figure {
+  position: absolute;
+  right: max(1.5rem, 50vw - 50%);
+  bottom: 18px;
+  width: clamp(5rem, 12vw, 8.5rem);
+  pointer-events: none;
+}
 .page-title {
   font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.25rem);
   line-height: 1.3;
@@ -330,6 +337,30 @@ body::before {
   line-height: 1.2;
   color: var(--color-gold);
   background: linear-gradient(180deg, color-mix(in srgb, var(--color-gold) 12%, transparent), transparent 70%);
+}
+
+/* 书页：竖排原文，一列一道淡朱线（背景画的，间距等于行高） */
+.leaf {
+  --leaf-line: 2.9rem;
+  writing-mode: vertical-rl;
+  height: 22rem;
+  margin-inline: auto;
+  width: fit-content;
+  padding-block: 0.5rem;
+  font-family: var(--font-kai);
+  font-size: 1.375rem;
+  line-height: var(--leaf-line);
+  letter-spacing: 0.12em;
+  color: var(--color-paper);
+  border-right: 1px solid rgba(156, 50, 36, 0.32);
+  background: repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), rgba(156, 50, 36, 0.32) calc(var(--leaf-line) - 1px) var(--leaf-line));
+}
+@media (min-width: 40rem) {
+  .leaf {
+    --leaf-line: 3.75rem;
+    height: 24rem;
+    font-size: 1.75rem;
+  }
 }
 
 /* 日柱是命主自己：实金一块，和按钮同一种金 */
@@ -1203,7 +1234,7 @@ body:has(.scene) .footer-art {
 .lore-row {
   position: relative;
   display: block;
-  padding: 0.75rem 0.25rem 0.75rem 0.75rem;
+  padding: 0.9rem 1rem 0.9rem 1.25rem;
   text-underline-offset: 4px;
   transition: background-color var(--dur-base) var(--ease-ink);
 }
@@ -1218,7 +1249,7 @@ body:has(.scene) .footer-art {
   transition: opacity var(--dur-base) var(--ease-ink);
 }
 .lore-row:focus-visible {
-  background: var(--color-ink-2);
+  background: var(--color-ink-3);
 }
 .lore-row:focus-visible::before {
   opacity: 1;
@@ -1228,7 +1259,7 @@ body:has(.scene) .footer-art {
 }
 @media (hover: hover) {
   .lore-row:hover {
-    background: var(--color-ink-2);
+    background: var(--color-ink-3);
   }
   .lore-row:hover::before {
     opacity: 1;

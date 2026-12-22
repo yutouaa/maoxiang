@@ -4,6 +4,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly status: number,
+    /** 限流时服务端给的建议等待秒数（Retry-After），没有就是 undefined。 */
+    readonly retryAfterSec?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -31,7 +33,8 @@ export async function readApiError(res: Response): Promise<ApiError> {
   } catch {
     // 响应体不是 JSON：保留兜底文字
   }
-  return new ApiError(code, message, res.status);
+  const retryAfter = Number(res.headers.get("retry-after"));
+  return new ApiError(code, message, res.status, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
 }
 
 /** 把 fetch 抛出的异常（断网、被中止）转成可展示的 ApiError */
