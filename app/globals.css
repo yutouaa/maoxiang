@@ -1,92 +1,6 @@
-/*
- * 主题：青绿山水。米黄纸底、深青大色块、泥金描线、朱砂印。
- * 版式与字号的尺度对标青囊（qingnang.cc），画面、纹样、文案都是自己做的：山水见 scripts/art/shanshui.mjs，纹样是下面的内联 SVG。
- *
- * 变量名沿用旧主题，按「角色」读，不按字面读：
- *   ink / ink-2 / ink-3   页面底、卡片底、凹下去的底（现在是三档米黄）
- *   paper / paper-dim     正文、次要文字（现在是深青）
- *   gold                  能写字的金（在当前底色上 ≥ 4.5:1）；gilt 是描线、纹样用的亮金，不写字
- * 放进 .on-deep 的内容整体换成深青底的一套值，.on-paper 再换回来，组件本身不用分两种写法。
- * 对比度（WCAG AA）由 tests/t2/contrast.test.ts 校验，两套都查。
- * 最初的骨架来自 ZhiMing（MIT，固定提交 470558e），见 THIRD_PARTY_NOTICES.md。
- */
+/* 版式与组件样式。颜色、纹样、画面全部取自 theme.css 里的变量，这里不写死色值 */
 @import "tailwindcss";
-
-@theme {
-  --color-ink: #f4f0df;
-  --color-ink-2: #fbf8ec;
-  --color-ink-3: #ebe5cd;
-  --color-paper: #10332d;
-  --color-paper-dim: #4a625b;
-  --color-cinnabar: #a8372a;
-  --color-cinnabar-deep: #8a2a1f;
-  --color-cinnabar-text: #9c3224;
-  --color-seal-ink: #fbf4e2;
-  --color-gold: #7a5a10;
-  --color-gilt: #c79f3a;
-  --color-line: rgba(140, 110, 36, 0.3);
-  /* 控件边界：在三档米黄上都 ≥ 3:1（WCAG 1.4.11） */
-  --color-line-strong: #927a3c;
-
-  /* 深青：大色块、选中态、页脚。山水图的下沿就收在 deep 上 */
-  --color-deep: #08332e;
-  --color-deep-2: #0f433c;
-  --color-deep-3: #17524a;
-
-  /* 三种字各管一摊：宋体写标题、按钮、干支；黑体写正文与说明；楷体只写古籍原文。
-     都先用系统自带的，没有才下载本站自带的分片子集（public/fonts，scripts/fonts/web.mjs 生成）。
-     Windows 自带的 SimSun 不进标题：没有粗体，放大了很单薄 */
-  --font-song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Maoxiang Song", "Noto Serif CJK SC", serif;
-  --font-sans: system-ui, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
-  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Maoxiang Kai", "Noto Serif CJK SC", "STSong", serif;
-
-  /* 摊在桌上的一张纸的影子：带一点青，不用纯黑 */
-  --shadow-sheet: 0 28px 60px -34px rgba(8, 51, 46, 0.65);
-
-  --breakpoint-xs: 22rem;
-
-  /* 动效：整站共用一条先快后慢的曲线（指数缓出），时长三档 */
-  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 0.18s;
-  --dur-base: 0.3s;
-  --dur-slow: 0.8s;
-}
-
-:root {
-  /* 回纹与角花（自绘） */
-  --fret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='14' viewBox='0 0 26 14'%3E%3Cpath d='M0 12H22V2H5V8.5H17V5H10M22 12H26' fill='none' stroke='%23c79f3a' stroke-width='1.3'/%3E%3C/svg%3E");
-  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(0 15 15)' fill='none' stroke='%23c79f3a'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M6.5 24V6.5H24' stroke-width='1'/%3E%3Cpath d='M6.5 14.5H14.5V6.5M10.5 14V10.5H14' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(90 15 15)' fill='none' stroke='%23c79f3a'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M6.5 24V6.5H24' stroke-width='1'/%3E%3Cpath d='M6.5 14.5H14.5V6.5M10.5 14V10.5H14' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(180 15 15)' fill='none' stroke='%23c79f3a'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M6.5 24V6.5H24' stroke-width='1'/%3E%3Cpath d='M6.5 14.5H14.5V6.5M10.5 14V10.5H14' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(270 15 15)' fill='none' stroke='%23c79f3a'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M6.5 24V6.5H24' stroke-width='1'/%3E%3Cpath d='M6.5 14.5H14.5V6.5M10.5 14V10.5H14' stroke-width='1'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-.on-deep {
-  --color-ink: #08332e;
-  --color-ink-2: #0f433c;
-  --color-ink-3: #17524a;
-  --color-paper: #f5f0dc;
-  --color-paper-dim: #bccbc0;
-  --color-gold: #e8cb7e;
-  --color-cinnabar-text: #f4ab95;
-  --color-line: rgba(232, 203, 126, 0.28);
-  --color-line-strong: rgba(232, 203, 126, 0.66);
-  background-color: var(--color-ink);
-  color: var(--color-paper);
-}
-.on-paper {
-  --color-ink: #f4f0df;
-  --color-ink-2: #fbf8ec;
-  --color-ink-3: #ebe5cd;
-  --color-paper: #10332d;
-  --color-paper-dim: #4a625b;
-  --color-gold: #7a5a10;
-  --color-cinnabar-text: #9c3224;
-  --color-line: rgba(140, 110, 36, 0.3);
-  --color-line-strong: #927a3c;
-  background-color: var(--color-ink);
-  color: var(--color-paper);
-}
+@import "./theme.css";
 
 html {
   color-scheme: light;
@@ -98,7 +12,7 @@ html {
   /* 出现滚动条（经典滚动条，如 Windows）时内容不左右跳：加载态、404 与长页面之间切换也稳 */
   scrollbar-gutter: stable;
   /* 点按高亮改成淡金，不用系统默认的灰块 */
-  -webkit-tap-highlight-color: rgba(199, 159, 58, 0.22);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--color-gilt) 22%, transparent);
 }
 
 body {
@@ -192,8 +106,8 @@ body::before {
   border-radius: 2px;
   box-shadow:
     inset 0 0 0 2px var(--color-cinnabar),
-    inset 0 0 0 3px rgba(251, 244, 226, 0.75),
-    0 2px 6px -2px rgba(138, 42, 31, 0.5);
+    inset 0 0 0 3px color-mix(in srgb, var(--color-seal-ink) 75%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--color-cinnabar-deep) 50%, transparent);
   user-select: none;
 }
 
@@ -256,7 +170,7 @@ body::before {
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(rgba(8, 51, 46, 0.78), rgba(8, 51, 46, 0.78)),
+    linear-gradient(color-mix(in srgb, var(--color-deep) 78%, transparent), color-mix(in srgb, var(--color-deep) 78%, transparent)),
     url("/art/shanshui-wide.webp") 60% 88% / max(100%, 78rem) auto no-repeat;
 }
 .page-head::after {
@@ -280,7 +194,7 @@ body::before {
   font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.25rem);
   line-height: 1.3;
   letter-spacing: 0.06em;
-  color: #f0d68e;
+  color: var(--title-on-deep);
 }
 @media (min-width: 48rem) {
   .page-head {
@@ -288,7 +202,7 @@ body::before {
   }
   /* 宽屏：字在左边，左边压得深，山从右边露出来 */
   .page-head::before {
-    background-image: linear-gradient(90deg, rgba(8, 51, 46, 0.92) 42%, rgba(8, 51, 46, 0.3)), url("/art/shanshui-wide.webp");
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--color-deep) 92%, transparent) 42%, color-mix(in srgb, var(--color-deep) 30%, transparent)), url("/art/shanshui-wide.webp");
   }
 }
 
@@ -355,8 +269,8 @@ body::before {
   line-height: var(--leaf-line);
   letter-spacing: 0.12em;
   color: var(--color-paper);
-  border-right: 1px solid rgba(156, 50, 36, 0.32);
-  background: repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), rgba(156, 50, 36, 0.32) calc(var(--leaf-line) - 1px) var(--leaf-line));
+  border-right: 1px solid var(--rule);
+  background: repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), var(--rule) calc(var(--leaf-line) - 1px) var(--leaf-line));
 }
 @media (min-width: 40rem) {
   .leaf {
@@ -373,8 +287,8 @@ body::before {
 
 /* 日柱是命主自己：实金一块，和按钮同一种金 */
 .plaque[data-self="true"] {
-  background: linear-gradient(180deg, #ecd189, #cda43b);
-  color: #08332e;
+  background: linear-gradient(180deg, var(--self-from), var(--self-to));
+  color: var(--self-ink);
 }
 /* 没有的那一柱：空着，虚线框 */
 .plaque[data-none="true"] {
@@ -433,7 +347,7 @@ select.field-input {
   border: 1px solid var(--color-line-strong);
   border-radius: 3px;
   background-color: var(--color-ink-3);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2310332d' stroke-width='1.6'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+  background-image: var(--caret);
   background-position: calc(100% - 0.75rem) 50%;
   background-repeat: no-repeat;
   padding: 0.6rem 1.8rem 0.6rem 0.8rem;
@@ -484,21 +398,21 @@ select.field-input option {
   transform: translateY(1px);
 }
 .btn-primary {
-  background-color: #d6b04c;
-  background-image: linear-gradient(180deg, #e3c36a, #cda43b);
-  color: var(--color-deep);
-  border: 1px solid #a98427;
+  background-color: var(--action-to);
+  background-image: linear-gradient(180deg, var(--action-from), var(--action-to));
+  color: var(--action-ink);
+  border: 1px solid var(--action-edge);
   box-shadow:
-    inset 0 0 0 3px rgba(255, 246, 214, 0.28),
-    inset 0 0 0 4px rgba(8, 51, 46, 0.28),
-    0 10px 24px -14px rgba(122, 90, 16, 0.75);
+    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 28%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 28%, transparent),
+    0 10px 24px -14px color-mix(in srgb, var(--action-edge) 75%, transparent);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: #e0bd5c;
+  background-color: var(--action-from);
   box-shadow:
-    inset 0 0 0 3px rgba(255, 246, 214, 0.45),
-    inset 0 0 0 4px rgba(8, 51, 46, 0.4),
-    0 14px 28px -14px rgba(122, 90, 16, 0.9);
+    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 45%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 40%, transparent),
+    0 14px 28px -14px color-mix(in srgb, var(--action-edge) 90%, transparent);
 }
 /* 光泽扫过：悬停或键盘聚焦时扫一次；data-sheen="idle" 的主按钮每隔几秒自己扫一次 */
 .btn-primary::after {
@@ -507,7 +421,7 @@ select.field-input option {
   inset: 0 auto 0 0;
   width: 38%;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255, 250, 230, 0.6), transparent);
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--action-glint) 60%, transparent), transparent);
   transform: translateX(-170%) skewX(-18deg);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"])::after,
@@ -587,9 +501,9 @@ select.field-input option {
 }
 .choice[data-active="true"] {
   background: var(--color-deep);
-  color: #f0d68e;
+  color: var(--title-on-deep);
   font-weight: 600;
-  box-shadow: 0 3px 8px -4px rgba(8, 51, 46, 0.7);
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--color-deep) 70%, transparent);
 }
 
 /* 金线分隔 */
@@ -755,7 +669,7 @@ select.field-input option {
     background-color: var(--color-ink-3);
     transform: translateY(-2px);
     box-shadow:
-      0 18px 34px -22px rgba(8, 51, 46, 0.55);
+      0 18px 34px -22px color-mix(in srgb, var(--color-deep) 55%, transparent);
   }
 }
 
@@ -891,7 +805,7 @@ body:has(.wide-page) main {
 @keyframes header-edge {
   to {
     border-bottom-color: var(--color-line);
-    box-shadow: 0 12px 28px -22px rgba(8, 51, 46, 0.6);
+    box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--color-deep) 60%, transparent);
   }
 }
 
@@ -926,8 +840,8 @@ body:has(.wide-page) main {
   width: 11%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #d0573f, #ad3a29 72%);
-  box-shadow: 0 0 60px 18px rgba(208, 110, 70, 0.2);
+  background: radial-gradient(circle at 38% 34%, var(--orb-from), var(--orb-to) 72%);
+  box-shadow: 0 0 60px 18px var(--orb-glow);
 }
 .shanshui__figure {
   position: absolute;
@@ -974,12 +888,12 @@ body:has(.wide-page) main {
 .foil-text {
   color: var(--color-gold); /* 无障碍检查与不支持裁剪的环境按这个颜色算 */
   background:
-    linear-gradient(105deg, transparent 42%, rgba(255, 249, 226, 0.95) 50%, transparent 58%) no-repeat 250% 0 / 60% 100%,
-    linear-gradient(168deg, #d9b04a 0%, #c0922b 38%, #dcb657 58%, #a97c1d 100%);
+    linear-gradient(105deg, transparent 42%, var(--foil-glint) 50%, transparent 58%) no-repeat 250% 0 / 60% 100%,
+    var(--foil);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 0 rgba(122, 90, 16, 0.18));
+  filter: drop-shadow(0 2px 0 var(--foil-shadow));
   animation: foil-sheen 1.8s linear 1s both;
 }
 @keyframes foil-sheen {
@@ -1044,7 +958,7 @@ body:has(.wide-page) main {
   display: flex;
   justify-content: center;
   min-height: max(calc(100svh - 4.1rem), 44rem);
-  background: linear-gradient(180deg, transparent 30%, rgba(238, 206, 164, 0.42) 68%, transparent 94%);
+  background: var(--hero-sky);
 }
 .hero__text {
   position: relative;
@@ -1077,7 +991,7 @@ body:has(.wide-page) main {
   border-radius: 50%;
   overflow: hidden;
   /* 山水图的右半边，山脊正好在坐着的那一位脚下 */
-  background: #f4f0df url("/art/shanshui-wide.webp") 76% 100% / 42rem auto no-repeat;
+  background: var(--sky) url("/art/shanshui-wide.webp") 76% 100% / 42rem auto no-repeat;
   box-shadow:
     0 0 0 1px var(--color-gilt),
     0 0 0 5px var(--color-ink-2),
@@ -1127,11 +1041,11 @@ body:has(.wide-page) main {
   line-height: 1;
   padding-inline: 0.25rem;
   padding-block: 0.75em;
-  border-left: 1px solid rgba(156, 50, 36, 0.32);
+  border-left: 1px solid var(--rule);
   white-space: nowrap;
 }
 .ruled > li:first-child {
-  border-right: 1px solid rgba(156, 50, 36, 0.32);
+  border-right: 1px solid var(--rule);
 }
 .ruled__source {
   font-family: var(--font-song);
@@ -1169,7 +1083,7 @@ body:has(.wide-page) main {
   inset: 0 0 auto;
   z-index: -1;
   height: 42rem;
-  background-color: #f4f0df;
+  background-color: var(--sky);
 }
 /* 深青通栏收尾的页面：正文底部不留白，页脚也不再画一遍山 */
 main:has(> .scene, > * > .scene) {
