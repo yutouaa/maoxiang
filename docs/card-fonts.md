@@ -9,6 +9,7 @@
 | 用途 | 字体 | 源包（devDependencies，精确版本） | 许可 |
 |---|---|---|---|
 | 正文、引文、小字（`Song`） | Noto Serif SC Regular | `@expo-google-fonts/noto-serif-sc@0.4.4` | OFL-1.1 |
+| 认定书的大字（`Song` 900） | Noto Serif SC Black | 同上 | OFL-1.1 |
 | 标题、猫名、三柱、雅号（`Kai`） | 霞鹜文楷 Regular（简体版） | `@fontsource/lxgw-wenkai@5.3.1` | OFL-1.1 |
 
 楷体源是 `@fontsource/lxgw-wenkai` 里那份**整套字形**的单个 woff2（文件名里叫 `latin-500`，实际是全部字形的 Regular）。satori 读不了 woff2，`subset-font` 能解开它并输出 TTF。注意 `@fontsource/*` 的多数包和 `lxgw-wenkai-webfont` 是按 unicode-range 切片的，没有整套字形，不能当源。

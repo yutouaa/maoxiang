@@ -15,7 +15,7 @@ export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
 // 改动本数字会让 ensure 重新构建
-export const PIPELINE_VERSION = 4
+export const PIPELINE_VERSION = 5
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -31,6 +31,18 @@ export const FONT_JOBS = [
     target: 'truetype',
     out: path.join(TTF_DIR, 'NotoSerifSC-Regular.ttf'),
     glyphList: path.join(TTF_DIR, 'NotoSerifSC-Regular.glyphs.txt'),
+  },
+  {
+    // 认定书的大标题用宋体特粗；与正文同一个字体包、同一个族名，字重 900
+    id: 'display',
+    family: 'Noto Serif SC',
+    pkg: '@expo-google-fonts/noto-serif-sc',
+    file: '900Black/NotoSerifSC_900Black.ttf',
+    licenseFile: 'LICENSE_FONT',
+    charset: 'body',
+    target: 'truetype',
+    out: path.join(TTF_DIR, 'NotoSerifSC-Black.ttf'),
+    glyphList: path.join(TTF_DIR, 'NotoSerifSC-Black.glyphs.txt'),
   },
   {
     // 标题、宠物名、干支：和网页标题同一个字重（见下面 WEB_SONG）

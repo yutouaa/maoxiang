@@ -7,7 +7,7 @@
 // 合成顺序：先把服务端卡片画满画布，再把照片窗口内沿的区域挖空（destination-out），
 // 最后在整个窗口外沿的范围里把照片垫在下面（destination-over）。金边盖住照片边缘，没有接缝。
 
-import { CARD_HEIGHT, CARD_WIDTH, PHOTO_HOLE, PHOTO_WINDOW } from './geometry'
+import { CARD_HEIGHT, CARD_WIDTH, PHOTO_WINDOW } from './geometry'
 
 export type PhotoSource = Blob | ImageBitmap | HTMLImageElement
 export type TemplateSource = ImageBitmap | HTMLImageElement | HTMLCanvasElement
@@ -17,6 +17,10 @@ export interface ComposeOptions {
   photo: PhotoSource
   /** 裁切时脸大致在照片的纵向位置，0 是顶、1 是底。猫脸通常偏上，默认 0.42。 */
   focusY?: number
+  /** 照片窗口；缺省是分享卡的窗口，认定书传自己的圆窗。 */
+  window?: { x: number; y: number; width: number; height: number; border: number; radius: number }
+  /** 压在窗口上的圆形图案（印戳）。挖窗时会一起被挖掉，垫完照片后从模板原样盖回。 */
+  keep?: readonly { cx: number; cy: number; r: number }[]
 }
 
 export class ComposeError extends Error {
@@ -107,20 +111,31 @@ export async function composeCardWithPhoto(opts: ComposeOptions): Promise<Blob> 
     ctx.drawImage(opts.template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
 
     // 2. 挖空窗口内沿（里面原来是剪影）
+    const win = opts.window ?? PHOTO_WINDOW
     ctx.globalCompositeOperation = 'destination-out'
-    roundRectPath(ctx, PHOTO_HOLE.x, PHOTO_HOLE.y, PHOTO_HOLE.width, PHOTO_HOLE.height, PHOTO_HOLE.radius)
+    roundRectPath(ctx, win.x + win.border, win.y + win.border, win.width - win.border * 2, win.height - win.border * 2, win.radius - win.border)
     ctx.fillStyle = '#000'
     ctx.fill()
 
     // 3. 把照片垫在下面，铺满整个窗口外沿，金边盖住边缘
     ctx.globalCompositeOperation = 'destination-over'
     ctx.save()
-    roundRectPath(ctx, PHOTO_WINDOW.x, PHOTO_WINDOW.y, PHOTO_WINDOW.width, PHOTO_WINDOW.height, PHOTO_WINDOW.radius - 2)
+    roundRectPath(ctx, win.x, win.y, win.width, win.height, win.radius - 2)
     ctx.clip()
-    const { sx, sy, sw, sh } = coverCrop(decoded.width, decoded.height, PHOTO_WINDOW.width, PHOTO_WINDOW.height, opts.focusY ?? 0.42)
-    ctx.drawImage(decoded.source, sx, sy, sw, sh, PHOTO_WINDOW.x, PHOTO_WINDOW.y, PHOTO_WINDOW.width, PHOTO_WINDOW.height)
+    const { sx, sy, sw, sh } = coverCrop(decoded.width, decoded.height, win.width, win.height, opts.focusY ?? 0.42)
+    ctx.drawImage(decoded.source, sx, sy, sw, sh, win.x, win.y, win.width, win.height)
     ctx.restore()
     ctx.globalCompositeOperation = 'source-over'
+
+    // 4. 印戳压在照片上面
+    for (const { cx, cy, r } of opts.keep ?? []) {
+      ctx.save()
+      ctx.beginPath()
+      ctx.arc(cx, cy, r - 1, 0, Math.PI * 2)
+      ctx.clip()
+      ctx.drawImage(opts.template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
+      ctx.restore()
+    }
 
     return await encodePng(canvas)
   } finally {

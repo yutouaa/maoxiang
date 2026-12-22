@@ -95,3 +95,23 @@ test("结果页：登录失效后点生成解读会弹框，登录完接着生�
   await expect(other.getByRole("dialog")).toHaveCount(0);
   await visitor.close();
 });
+
+test("开了测试登录开关：结果页原地弹框，登录后出认定书，答过的题还在", async ({ page }, info) => {
+  await page.goto("/cat/quiz");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("它叫什么").fill("团子");
+  await page.getByRole("button", { name: "开始测" }).click();
+  for (let i = 0; i < 12; i++) await page.getByTestId("quiz-option").first().click();
+
+  await expect(page.getByTestId("quiz-certificate")).toHaveCount(0);
+  await page.getByTestId("quiz-result").getByRole("button", { name: "登录", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "先登录，再继续" });
+  await expect(dialog).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+
+  await loginInDialog(page, phoneFor(info, 7));
+  await expect(page.getByTestId("quiz-certificate")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("团子");
+  await expect(page).toHaveURL(/\/cat\/quiz$/);
+});

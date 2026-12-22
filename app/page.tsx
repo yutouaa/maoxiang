@@ -7,6 +7,7 @@ import { loadFigure } from "@/components/art/figure";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import DriftGlyphs from "@/components/home/DriftGlyphs";
 import { FigurePicture, PillarsPicture, QuotePicture } from "@/components/home/StepPictures";
+import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_CLOSING, SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
@@ -139,6 +140,7 @@ export default async function Home() {
             </li>
           ))}
         </ol>
+        <QuizEntry species={entries.map((e) => e.id)} />
       </section>
 
       {sources.length > 0 && quotes.length > 0 && (

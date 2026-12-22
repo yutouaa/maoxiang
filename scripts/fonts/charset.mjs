@@ -5,7 +5,7 @@ import path from 'node:path'
 import { ROOT, isIgnorableChar } from './config.mjs'
 
 // 这些文件和目录里的字符串都会被收集（相对仓库根）。提示词、校验词表不显示，不收。
-const SPECIES_DATA_FILES = ['copy.json', 'card.json', 'pack.json', 'features.json']
+const SPECIES_DATA_FILES = ['copy.json', 'card.json', 'pack.json', 'features.json', 'quiz.json']
 const SPECIES_DATA_DIRS = ['lore', 'rules']
 const SKIP_FILES = new Set(['schema.json'])
 

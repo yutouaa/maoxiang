@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "species": "fixture-dog",
+  "copy": {
+    "title": "看看你的狗是 i 狗还是 e 狗",
+    "intro": "12 道题，大约 1 分钟。照它平时的样子选，拿不准就选更像的那个。答完发一张狗格认定书。",
+    "description": "12 道题测出狗咪的狗格，领一张狗格认定书。趣味测试，仅供娱乐。",
+    "note": "趣味测试，仅供娱乐。题目和称号都是毛相自己编的，与任何人格测评机构无关。",
+    "homeEntry": "看看你的狗是 i 狗还是 e 狗",
+    "homeNote": "几道题，领一张认定书",
+    "nameLabel": "它叫什么",
+    "namePlaceholder": "比如：团子",
+    "fallbackName": "主子",
+    "start": "开始测",
+    "previous": "上一题",
+    "progress": "第 {n} 题，共 {total} 题",
+    "resultHeadline": "{name}是只 {tag}",
+    "certificateBrand": "毛相小帖",
+    "certificateTitle": "狗格认定书",
+    "certificateLead": "兹认定 {name} 为",
+    "certificateSeal": "毛相认定",
+    "witnessRight": "东王公见证",
+    "witnessLeft": "西王母见证",
+    "certificateNote": "趣味测试，仅供娱乐",
+    "scan": "测测你家主子",
+    "serial": "认定编号",
+    "generating": "正在写认定书……",
+    "failed": "认定书暂时生成不了，请稍后再试。",
+    "retry": "再试一次",
+    "save": "保存认定书",
+    "share": "分享",
+    "retake": "重新测",
+    "toChart": "再看看它的生日命盘",
+    "loginRequired": "登录后才能领认定书。",
+    "login": "登录",
+    "imageAlt": "狗格认定书：{name}，{title}，{code}",
+    "photoLabel": "放一张它的照片（可不放）",
+    "photoHint": "照片只在你的浏览器里合成到认定书上，不会上传，也不会保存。"
+  },
+  "axes": [
+    {
+      "key": "social",
+      "label": "社交",
+      "letters": [
+        "E",
+        "I"
+      ],
+      "poles": [
+        "串门",
+        "独处"
+      ],
+      "tags": [
+        "e 狗",
+        "i 狗"
+      ]
+    },
+    {
+      "key": "mind",
+      "label": "心思",
+      "letters": [
+        "S",
+        "N"
+      ],
+      "poles": [
+        "实在",
+        "琢磨"
+      ]
+    },
+    {
+      "key": "cling",
+      "label": "黏度",
+      "letters": [
+        "T",
+        "F"
+      ],
+      "poles": [
+        "高冷",
+        "贴人"
+      ]
+    },
+    {
+      "key": "rhythm",
+      "label": "节奏",
+      "letters": [
+        "J",
+        "P"
+      ],
+      "poles": [
+        "守时",
+        "随性"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "axis": "social",
+      "text": "测试题 1",
+      "options": [
+        "甲",
+        "乙"
+      ]
+    },
+    {
+      "axis": "mind",
+      "text": "测试题 2",
+      "options": [
+        "甲",
+        "乙"
+      ]
+    },
+    {
+      "axis": "cling",
+      "text": "测试题 3",
+      "options": [
+        "甲",
+        "乙"
+      ]
+    },
+    {
+      "axis": "rhythm",
+      "text": "测试题 4",
+      "options": [
+        "甲",
+        "乙"
+      ]
+    }
+  ],
+  "types": {
+    "ESTJ": {
+      "title": "测试型ESTJ",
+      "comment": "测试评语。"
+    },
+    "ESTP": {
+      "title": "测试型ESTP",
+      "comment": "测试评语。"
+    },
+    "ESFJ": {
+      "title": "测试型ESFJ",
+      "comment": "测试评语。"
+    },
+    "ESFP": {
+      "title": "测试型ESFP",
+      "comment": "测试评语。"
+    },
+    "ENTJ": {
+      "title": "测试型ENTJ",
+      "comment": "测试评语。"
+    },
+    "ENTP": {
+      "title": "测试型ENTP",
+      "comment": "测试评语。"
+    },
+    "ENFJ": {
+      "title": "测试型ENFJ",
+      "comment": "测试评语。"
+    },
+    "ENFP": {
+      "title": "测试型ENFP",
+      "comment": "测试评语。"
+    },
+    "ISTJ": {
+      "title": "测试型ISTJ",
+      "comment": "测试评语。"
+    },
+    "ISTP": {
+      "title": "测试型ISTP",
+      "comment": "测试评语。"
+    },
+    "ISFJ": {
+      "title": "测试型ISFJ",
+      "comment": "测试评语。"
+    },
+    "ISFP": {
+      "title": "测试型ISFP",
+      "comment": "测试评语。"
+    },
+    "INTJ": {
+      "title": "测试型INTJ",
+      "comment": "测试评语。"
+    },
+    "INTP": {
+      "title": "测试型INTP",
+      "comment": "测试评语。"
+    },
+    "INFJ": {
+      "title": "测试型INFJ",
+      "comment": "测试评语。"
+    },
+    "INFP": {
+      "title": "测试型INFP",
+      "comment": "测试评语。"
+    }
+  }
+}
