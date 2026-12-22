@@ -12,7 +12,7 @@ import { el, frame, type El } from './template'
 import type { CardTheme } from './types'
 
 /** 改了版式、字号、配色任何一项都要加一：它是 ETag 的一部分。与 CARD_TEMPLATE_VERSION 各自独立，互不牵连。 */
-export const BRAND_CARD_VERSION = '1'
+export const BRAND_CARD_VERSION = '2'
 
 /**
  * 站点主题的色值（app/globals.css 的 @theme）。品牌图不属于某个物种，所以不从物种的 card.json 取；

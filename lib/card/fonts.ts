@@ -21,7 +21,7 @@ export interface CardFonts {
 
 const FILES = {
   body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song' },
-  title: { ttf: 'LXGWWenKaiTC-Regular.ttf', glyphs: 'LXGWWenKaiTC-Regular.glyphs.txt', name: 'Kai' },
+  title: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai' },
 } as const
 
 let cache: Promise<CardFonts> | null = null

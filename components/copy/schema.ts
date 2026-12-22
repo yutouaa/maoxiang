@@ -123,6 +123,8 @@ export const copySchema = z.object({
     ready: text,
     notFound: z.object({ title: text, body: text, back: text }),
     loadFailedTitle: text,
+    /** 访客（点开别人分享链接的人）看到的话：不能改面相、不能生成解读、不能删 */
+    visitor: z.object({ note: text, cta: text, noReading: text, locked: text }),
     loadFailed: text,
     retry: text,
     chart: z.object({

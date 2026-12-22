@@ -32,6 +32,36 @@
       "水": "#6f93b8"
     }
   },
+  "titles": {
+    "label": "雅号",
+    "entries": [
+      { "entry": "maoyuan-maose-064", "title": "挂印拖枪" },
+      { "entry": "maoyuan-maose-067", "title": "负印拖枪" },
+      { "entry": "maoyuan-maose-074", "title": "金被银床" },
+      { "entry": "maoyuan-maose-059", "title": "乌云盖雪" },
+      { "entry": "maocheng-minghao-002", "title": "乌云罩雪" },
+      { "entry": "maoyuan-maose-061", "title": "雪里拖枪" },
+      { "entry": "maoyuan-maose-075", "title": "金索挂银瓶" },
+      { "entry": "maocheng-minghao-003", "title": "金钩挂玉瓶" },
+      { "entry": "maoyuan-maose-068", "title": "银枪拖铁瓶" },
+      { "entry": "maoyuan-maose-070", "title": "银枪插铁板" },
+      { "entry": "maoyuan-maose-063", "title": "垂珠" },
+      { "entry": "maoyuan-maose-071", "title": "衔蝉奴" },
+      { "entry": "maoyuan-maose-072", "title": "绣虎" },
+      { "entry": "maoyuan-maose-073", "title": "梅花豹" },
+      { "entry": "maoyuan-maose-076", "title": "将军挂印" },
+      { "entry": "maoyuan-maose-077", "title": "缠得过" },
+      { "entry": "maocheng-xingti-013", "title": "缠得过" },
+      { "entry": "maoyuan-zhonglei-008", "title": "金银眼" },
+      { "entry": "maoyuan-zhonglei-009", "title": "麒麟尾" },
+      { "entry": "maoyuan-maose-058", "title": "玳瑁猫" },
+      { "entry": "maoyuan-maose-054", "title": "金丝褐" },
+      { "entry": "maoyuan-maose-049", "title": "金丝" },
+      { "entry": "maoyuan-maose-050", "title": "铁色" },
+      { "entry": "maocheng-minghao-001", "title": "一块玉" },
+      { "entry": "maoyuan-maose-052", "title": "四时好" }
+    ]
+  },
   "coatFeature": "毛色",
   "silhouette": {
     "asset": "assets/silhouette-sit.svg",

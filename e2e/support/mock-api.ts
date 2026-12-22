@@ -22,6 +22,8 @@ export interface MockOptions {
   /** 创建草稿的响应 */
   created?: { id: string; deleteToken: string };
   deleteStatus?: number;
+  /** 按点开分享链接的访客打开结果页。缺省是主人：本机记着这份结果的删除凭证 */
+  visitor?: boolean;
 }
 
 export interface Seen {
@@ -43,6 +45,16 @@ export async function mockApi(page: Page, sample: FixtureSample, opts: MockOptio
   await page.route("**/api/cat/card/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: PNG_1X1 }));
   const base = sample.record;
   const record = opts.record ?? base;
+  if (!opts.visitor) {
+    // 只在打开这份结果的结果页时补记一条，别的页面（起盘后看本机记录的用例）不受影响
+    await page.addInitScript(
+      ([id]) => {
+        if (!location.pathname.endsWith(`/r/${id}`) || localStorage.getItem("maoxiang.readings.v1")) return;
+        localStorage.setItem("maoxiang.readings.v1", JSON.stringify([{ id, species: "cat", name: "雪团", deleteToken: "owner-token-0123456789", createdAt: "2026-12-10T00:00:00Z" }]));
+      },
+      [sample.id],
+    );
+  }
   await page.route("**/api/cat/readings**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());

@@ -9,11 +9,11 @@
 | 用途 | 字体 | 源包（devDependencies，精确版本） | 许可 |
 |---|---|---|---|
 | 正文、引文、小字（`Song`） | Noto Serif SC Regular | `@expo-google-fonts/noto-serif-sc@0.4.4` | OFL-1.1 |
-| 标题、猫名、三柱（`Kai`） | 霞鹜文楷 TC Regular | `@expo-google-fonts/lxgw-wenkai-tc@0.4.3` | OFL-1.1 |
+| 标题、猫名、三柱、雅号（`Kai`） | 霞鹜文楷 Regular（简体版） | `@fontsource/lxgw-wenkai@5.3.1` | OFL-1.1 |
 
-为什么不用 `@fontsource/*` 和 `lxgw-wenkai-webfont`：它们只带按 unicode-range 切开的 woff/woff2 切片，没有完整 TTF，satori 没法直接用（2026-12-10 逐包核对）。`@expo-google-fonts/*` 里是完整静态 TTF。
+楷体源是 `@fontsource/lxgw-wenkai` 里那份**整套字形**的单个 woff2（文件名里叫 `latin-500`，实际是全部字形的 Regular）。satori 读不了 woff2，`subset-font` 能解开它并输出 TTF。注意 `@fontsource/*` 的多数包和 `lxgw-wenkai-webfont` 是按 unicode-range 切片的，没有整套字形，不能当源。
 
-霞鹜文楷用的是 TC（繁体字形）版，因为只有它在 npm 上有完整 TTF；简体字也都有，只是个别异体字形按台湾标准。它缺《猫苑》里的「繵」「騟」两个字，渲染时自动回退到 Noto Serif。
+分享卡以前用的是 TC（繁体字形）版：它把「黄」画成「黃」、标点居中，放在简体引文里像改了字，所以换掉了。它缺《猫苑》里个别生僻字（如「繵」「騟」），缺的字渲染时回退到 Noto Serif。
 
 ## 字符集
 
@@ -48,7 +48,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 安卓和不少手机没有系统楷体，`--font-kai` 在系统字体之后接了本站的 `"Maoxiang Kai"`（`app/globals.css`），`app/layout.tsx` 用 `<link>` 引 `public/fonts/kai.css`。装了系统楷体的设备不下载任何字体文件。
 
-源字体是**简体版**霞鹜文楷（devDependency `@fontsource/lxgw-wenkai@5.3.1`，OFL-1.1）。分享卡仍用 TC 版：TC 版把「黄」画成「黃」、标点居中，放在简体页面的引文里像改了字。
+源字体与分享卡是同一份简体版霞鹜文楷（devDependency `@fontsource/lxgw-wenkai@5.3.1`，OFL-1.1）。
 
 `scripts/fonts/web.mjs` 按 unicode-range 切片，浏览器只下页面上真出现的那几片：
 

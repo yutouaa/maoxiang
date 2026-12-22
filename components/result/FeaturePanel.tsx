@@ -131,6 +131,7 @@ export default function FeaturePanel({
   vocab,
   loreCount,
   locked,
+  lockedNote,
   onUpload,
   onSave,
 }: {
@@ -144,6 +145,8 @@ export default function FeaturePanel({
   loreCount: number | null;
   /** 解读在写或已经写好：面相是它的依据，只能看不能改（服务端同样拒绝） */
   locked: boolean;
+  /** 锁住的原因不是解读时（访客），换这句话 */
+  lockedNote?: string;
   onUpload: (photo: PreparedPhoto) => void;
   onSave: (selections: Selection[]) => Promise<string | null>;
 }) {
@@ -189,7 +192,7 @@ export default function FeaturePanel({
   return (
     <Card id="features" title={copy.title}>
       <div ref={rootRef}>
-        <p className="text-sm leading-7 text-paper-dim">{locked ? copy.locked : copy.intro}</p>
+        <p className="text-sm leading-7 text-paper-dim">{locked ? (lockedNote ?? copy.locked) : copy.intro}</p>
 
         {/* 锁定后不再提「请核对、请补选」这类状态 */}
         <FeatureStatus copy={copy} recognizing={recognizing} status={locked ? undefined : status} reasons={reasons} />

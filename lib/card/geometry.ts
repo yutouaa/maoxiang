@@ -27,6 +27,8 @@ export const PHOTO_HOLE = {
 
 /** 版面分区（顶部坐标与高度）。overflow 检测按这些区域判断文字有没有溢出。 */
 export const REGIONS = {
+  /** 雅号的题款：照片窗口右侧的空白处，竖排。不在窗口里，放上照片也不会被盖住 */
+  title: { left: 892, top: 262, width: 64, height: 520 },
   name: { left: 100, top: 866, width: 880, height: 112 },
   pillars: { left: 100, top: 996, width: 880, height: 140 },
   quote: { left: 100, top: 1156, width: 700, height: 196 },
