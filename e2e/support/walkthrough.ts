@@ -97,6 +97,17 @@ export const WALK_PAGES: WalkPage[] = [
     },
     ready: 'main [role="alert"]',
   },
+  { name: "猫格测试：起始页", path: "/cat/quiz", ready: "main form" },
+  {
+    name: "猫格测试：结果与认定书",
+    path: "/cat/quiz",
+    act: async (page) => {
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: "开始测" }).click();
+      for (let i = 0; i < 12; i++) await page.getByTestId("quiz-question").locator("button.choice").first().click();
+    },
+    ready: '[data-testid="quiz-certificate"]',
+  },
   { name: "站点 404：路径不存在", path: "/nope/never", ready: "main h1", status: 404 },
   { name: "站点 404：物种未登记", path: "/dog", ready: "main h1", status: 404 },
 ];
