@@ -73,7 +73,7 @@ async function cut(photo: HTMLCanvasElement): Promise<CutoutRecord | null> {
   const radius = Math.max(2, Math.round(Math.max(w, h) / 160))
   const mask = guidedFilter(luma, resize(normalize(raw), MODEL_SIZE, MODEL_SIZE, w, h), w, h, radius, 1e-4)
   // 两头压实，免得背景上蒙一层淡影
-  for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, Math.max(0, (mask[i] - 0.08) / 0.84))
+  for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, Math.max(0, (mask[i] - 0.3) / 0.6))
   const share = keepLargest(mask, w, h)
   const stats = analyze(mask, w, h, share)
   if (!isGoodMatte(stats)) return null
