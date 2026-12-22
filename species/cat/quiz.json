@@ -32,7 +32,7 @@
     "retake": "重新测",
     "toChart": "再看看它的生日命盘",
     "loginRequired": "登录后才能领认定书。",
-    "login": "去登录",
+    "login": "登录",
     "imageAlt": "猫格认定书：{name}，{title}，{code}。{comment}",
     "photoLabel": "放一张它的照片（可不放）",
     "photoHint": "照片只在你的浏览器里合成到认定书上，不会上传，也不会保存。"

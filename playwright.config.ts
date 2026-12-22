@@ -2,6 +2,35 @@ import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+// 第二台服务器开着「起盘要先登录」（缺省行为），只给 login-gate.spec 用；其余用例在第一台上免登录跑主流程
+const GATE_PORT = PORT + 1;
+
+// 两台服务器都跑生产构建，模型固定走 mock，不需要任何密钥；内存库、关闭限流，每次启动都是干净的
+const serverEnv = {
+  MODEL_MODE: "mock",
+  DATABASE_PATH: ":memory:",
+  RATE_DAILY_CREATE: "0",
+  RATE_DAILY_PHOTO: "0",
+  RATE_DAILY_READING: "0",
+  DAILY_TOKEN_BUDGET: "0",
+  // 假短信不回显验证码，改写到文件，e2e 从那里取（e2e/support/sms-outbox.ts）
+  SMS_FAKE_ECHO: "0",
+  SMS_FAKE_OUTBOX: path.join(process.cwd(), ".data", "e2e-sms-outbox.jsonl"),
+  // 所有 e2e 请求在服务端看来是同一个来源，来源级的防刷闸关掉；冷却与号码日限保留（每个用例用自己的号码）
+  SMS_PER_CLIENT_HOURLY: "0",
+  SMS_PER_CLIENT_DAILY: "0",
+  SMS_CLIENT_PHONES_DAILY: "0",
+  SMS_DAILY_BUDGET: "0",
+  AUTH_VERIFY_PER_CLIENT_HOURLY: "0",
+};
+const server = (port: number, env: Record<string, string>) => ({
+  // 先 `npm run build`
+  command: `npx next start -p ${port} -H 127.0.0.1`,
+  url: `http://127.0.0.1:${port}`,
+  reuseExistingServer: !process.env.CI,
+  env: { ...serverEnv, ...env },
+  timeout: 120_000,
+});
 
 // 开发容器里 Chromium 预装在固定路径，用 PLAYWRIGHT_CHROMIUM_EXECUTABLE 指过去；
 // CI 与本机直接用 `npx playwright install chromium` 装的那份。
@@ -45,34 +74,10 @@ export default defineConfig({
     ...(withWebkit
       ? [
           // iPhone SE（320 宽，最小的屏）与 iPhone 14 Pro Max，WebKit 引擎
-          { name: "webkit-phone-small", testMatch: mobileSpecs, use: { ...devices["iPhone SE"] } },
+          { name: "webkit-phone-small", testMatch: [mobileSpecs, /login-gate\.spec\.ts/], use: { ...devices["iPhone SE"] } },
           { name: "webkit-phone-large", testMatch: mobileSpecs, use: { ...devices["iPhone 14 Pro Max"] } },
         ]
       : []),
   ],
-  webServer: {
-    // 先 `npm run build`；e2e 跑的是生产构建，模型固定走 mock，不需要任何密钥
-    command: `npx next start -p ${PORT} -H 127.0.0.1`,
-    url: `http://127.0.0.1:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    // 内存库、关闭限流：每次启动都是干净的，E2E 不会被每日限额挡住
-    env: {
-      MODEL_MODE: "mock",
-      DATABASE_PATH: ":memory:",
-      RATE_DAILY_CREATE: "0",
-      RATE_DAILY_PHOTO: "0",
-      RATE_DAILY_READING: "0",
-      DAILY_TOKEN_BUDGET: "0",
-      // 假短信不回显验证码，改写到文件，e2e 从那里取（e2e/support/sms-outbox.ts）
-      SMS_FAKE_ECHO: "0",
-      SMS_FAKE_OUTBOX: path.join(process.cwd(), ".data", "e2e-sms-outbox.jsonl"),
-      // 所有 e2e 请求在服务端看来是同一个来源，来源级的防刷闸关掉；冷却与号码日限保留（每个用例用自己的号码）
-      SMS_PER_CLIENT_HOURLY: "0",
-      SMS_PER_CLIENT_DAILY: "0",
-      SMS_CLIENT_PHONES_DAILY: "0",
-      SMS_DAILY_BUDGET: "0",
-      AUTH_VERIFY_PER_CLIENT_HOURLY: "0",
-    },
-    timeout: 120_000,
-  },
+  webServer: [server(PORT, { AUTH_REQUIRE_LOGIN: "0" }), server(GATE_PORT, { QUIZ_REQUIRE_LOGIN: "1" })],
 });

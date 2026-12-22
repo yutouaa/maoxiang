@@ -43,15 +43,18 @@ function valueImports(source: string): string[] {
   return specs;
 }
 
-/** 从入口爬，返回第一条通到 zod 的路径；没有就返回 null */
-function findPathToZod(entry: string): string[] | null {
+/** 浏览器里绝不该出现的服务端依赖：Better Auth、node 内置模块（node:sqlite 等） */
+const isServerOnly = (spec: string) => spec === "better-auth" || spec.startsWith("better-auth/") || spec.startsWith("node:");
+
+/** 从入口爬，返回第一条通到 zod 的路径（传 isBad 则换成别的目标）；没有就返回 null */
+function findPathToZod(entry: string, isBad: (spec: string) => boolean = (spec) => spec === "zod" || spec.startsWith("zod/")): string[] | null {
   const seen = new Set<string>();
   const walk = (file: string, trail: string[]): string[] | null => {
     if (seen.has(file)) return null;
     seen.add(file);
     const here = [...trail, path.relative(ROOT, file).replaceAll("\\", "/")];
     for (const spec of valueImports(readFileSync(file, "utf8"))) {
-      if (spec === "zod" || spec.startsWith("zod/")) return [...here, "zod"];
+      if (isBad(spec)) return [...here, spec];
       if (!spec.startsWith("@/") && !spec.startsWith(".")) continue; // react、next 等第三方包
       const next = resolveLocal(spec, file);
       if (!next) continue;
@@ -79,6 +82,25 @@ describe("输入页的客户端代码不带 zod", () => {
   it("探测能识别经 barrel 引入的情况", () => {
     // 契约总入口（barrel）一定会带上校验器：把它当入口，必须爬得到
     expect(findPathToZod("lib/contracts/index.ts")).not.toBeNull();
+  });
+
+  it("账号页的客户端代码既不带 zod，也不带 Better Auth 与 node 内置模块", () => {
+    const entries = [
+      "components/account/AccountView.tsx",
+      "components/account/LoginForm.tsx",
+      "components/account/LoginDialog.tsx",
+      "components/account/SignedIn.tsx",
+      "components/account/MyReadings.tsx",
+      "components/account/client.ts",
+    ];
+    for (const entry of entries) {
+      expect(findPathToZod(entry), `${entry}：账号页只从 lib/auth/api-paths、phone 取常量与类型，别引 lib/auth 的总入口`).toBeNull();
+      expect(findPathToZod(entry, isServerOnly), `${entry} 引到了只能在服务端用的模块`).toBeNull();
+    }
+  });
+
+  it("服务端探测可用：lib/auth 的总入口会带上 Better Auth", () => {
+    expect(findPathToZod("lib/auth/index.ts", isServerOnly)).not.toBeNull();
   });
 
   it("不依赖 zod 的两个契约模块保持干净", () => {

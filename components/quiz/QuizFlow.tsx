@@ -4,6 +4,7 @@
 // 认定书由服务端按答案重算后出图。照片只在浏览器里合成到认定书上，不上传、不保存。
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import LoginDialog from "@/components/account/LoginDialog";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
 import type { PreparedPhoto } from "@/components/photo/prepare";
@@ -25,8 +26,6 @@ export interface QuizFlowProps {
   photoCopy: SpeciesCopy["input"]["photo"];
   photoErrors: SpeciesCopy["input"]["photoErrors"];
   requireLogin: boolean;
-  /** 账号页地址；登录开关打开时用 */
-  loginHref: string;
   /** 生日命盘入口 */
   chartHref: string;
   /** 两类结果的插画（data URI），顺序与题库里的标签一致；没有就不画 */
@@ -47,7 +46,7 @@ const canShareFiles = () => {
   }
 };
 
-export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, loginHref, chartHref, art }: QuizFlowProps) {
+export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, chartHref, art }: QuizFlowProps) {
   const { copy, questions } = quiz;
   const [name, setName] = useState("");
   /** -1 是起始页，questions.length 是结果页 */
@@ -183,7 +182,6 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, l
       photoCopy={photoCopy}
       photoErrors={photoErrors}
       requireLogin={requireLogin}
-      loginHref={loginHref}
       chartHref={chartHref}
       onRetake={() => {
         setAnswers([]);
@@ -218,7 +216,6 @@ function Result({
   photoCopy,
   photoErrors,
   requireLogin,
-  loginHref,
   chartHref,
   onRetake,
   title,
@@ -230,6 +227,7 @@ function Result({
 
   /** null：还在查登录状态；false：需要登录 */
   const [allowed, setAllowed] = useState<boolean | null>(requireLogin ? null : true);
+  const [loginOpen, setLoginOpen] = useState(false);
   const [cert, setCert] = useState<Certificate | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -259,6 +257,8 @@ function Result({
     let url: string | null = null;
     (async () => {
       const res = await fetch(`/api/${species}/quiz/card`, { method: "POST", headers: { "Content-Type": "application/json" }, body, signal: ctl.signal });
+      // 登录过期：回到「请先登录」，在原页面弹框登录后重新出图
+      if (res.status === 401) return setAllowed(false);
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
         throw new Error(data?.error?.message ?? copy.failed);
@@ -338,11 +338,20 @@ function Result({
           <>
             <p className="text-center leading-8 text-paper-dim">{result.comment}</p>
             <Notice tone="warn" className="mt-6">
-              {copy.loginRequired}{" "}
-              <Link href={loginHref} className="underline underline-offset-4">
-                {copy.login}
-              </Link>
+              {copy.loginRequired}
             </Notice>
+            <Button className="mt-4 w-full" onClick={() => setLoginOpen(true)}>
+              {copy.login}
+            </Button>
+            {loginOpen ? (
+              <LoginDialog
+                onSignedIn={() => {
+                  setLoginOpen(false);
+                  setAllowed(true);
+                }}
+                onClose={() => setLoginOpen(false)}
+              />
+            ) : null}
           </>
         ) : (
           <>

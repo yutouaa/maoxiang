@@ -34,8 +34,8 @@ export function installRuntime(overrides: RuntimeOverrides = {}): Harness {
   };
   const { env, ...rest } = overrides;
   const rt = createRuntime({
-    // 测试用内存库；限流与预算默认关闭（专门的测试再打开）
-    env: { MODEL_MODE: "mock", DATABASE_PATH: ":memory:", SMS_FAKE_ECHO: "0", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
+    // 测试用内存库；限流与预算默认关闭、起盘不要求登录（专门的测试再打开）
+    env: { AUTH_REQUIRE_LOGIN: "0", MODEL_MODE: "mock", DATABASE_PATH: ":memory:", SMS_FAKE_ECHO: "0", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
     clock: clock as Clock,
     housekeeping: false,
     log: createLogger({ sink: (l) => logs.push(l), level: "debug" }),
@@ -76,10 +76,10 @@ export const api = {
       new Request(url(`/api/${species}/readings/${id}`), { method: "DELETE", headers: token ? { "x-delete-token": token } : {} }),
       ctx({ species, id }),
     ),
-  photo: (species: string, id: string, bytes: Uint8Array | null, mimeType = "image/jpeg") => {
+  photo: (species: string, id: string, bytes: Uint8Array | null, mimeType = "image/jpeg", headers: Record<string, string> = {}) => {
     const form = new FormData();
     if (bytes) form.set("photo", new File([bytes as BlobPart], "p", { type: mimeType }));
-    return photoRoute.POST(new Request(url(`/api/${species}/readings/${id}/photo`), { method: "POST", body: form }), ctx({ species, id }));
+    return photoRoute.POST(new Request(url(`/api/${species}/readings/${id}/photo`), { method: "POST", headers, body: form }), ctx({ species, id }));
   },
   features: (species: string, id: string, body: unknown) =>
     featuresRoute.PUT(
@@ -90,8 +90,8 @@ export const api = {
       }),
       ctx({ species, id }),
     ),
-  reading: (species: string, id: string, signal?: AbortSignal) =>
-    readingRoute.POST(new Request(url(`/api/${species}/readings/${id}/reading`), { method: "POST", signal }), ctx({ species, id })),
+  reading: (species: string, id: string, signal?: AbortSignal, headers: Record<string, string> = {}) =>
+    readingRoute.POST(new Request(url(`/api/${species}/readings/${id}/reading`), { method: "POST", signal, headers }), ctx({ species, id })),
 };
 
 export async function createOk(species: string, body: unknown): Promise<CreateReadingResponse> {

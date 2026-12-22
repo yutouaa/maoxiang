@@ -102,3 +102,13 @@ export async function optionalUserId(rt: Runtime, req: Request): Promise<string 
   }
   return (await rt.auth.getSession(req.headers))?.value.id ?? null;
 }
+
+/**
+ * 起盘、照片识别、生成解读这些建记录、花钱的动作用：要求登录时没登录报 unauthorized，跨站请求直接拒绝；
+ * 不要求登录时同 optionalUserId。返回账号 id 或 null。
+ */
+export async function userIdForAction(rt: Runtime, req: Request): Promise<string | null> {
+  if (!rt.loginRequired) return optionalUserId(rt, req);
+  assertSameOrigin(req, rt.siteUrl);
+  return requireUserId(rt, req);
+}

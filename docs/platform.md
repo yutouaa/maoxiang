@@ -70,7 +70,7 @@
 | `TRUSTED_PROXY_HOPS` | 1 | 前面有几层会追加 `X-Forwarded-For` 的代理；限流取从右数第几项地址。0 表示不信任代理头，所有请求共用一个计数 |
 | `LOG_LEVEL` | `info` | `debug` 时多输出调试日志 |
 | `ERROR_REPORT_URL` | - | 错误上报的接收地址（http 或 https）；不设置则只写日志。地址不进日志（只在启动日志里记主机名） |
-| `AUTH_METHODS`、`AUTH_SECRET`、`AUTH_SESSION_DAYS`、`SMS_PROVIDER`、`SMS_FAKE_ECHO`、`SMS_FAKE_OUTBOX`、`SITE_URL` | 见 [auth.md](auth.md) | 账号（手机号验证码登录）与假短信 |
+| `AUTH_METHODS`、`AUTH_REQUIRE_LOGIN`、`AUTH_SECRET`、`AUTH_SESSION_DAYS`、`SMS_PROVIDER`、`SMS_FAKE_ECHO`、`SMS_FAKE_OUTBOX`、`SITE_URL` | 见 [auth.md](auth.md) | 账号（手机号验证码登录）与假短信 |
 
 ## 存储、限流与预算
 

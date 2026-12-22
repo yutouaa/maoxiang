@@ -32,12 +32,14 @@ export interface FakeSmsOptions {
 /**
  * 假短信：不联网、不真发。验证码只会出现在三个地方，都是显式开启的开发用途：
  * 终端（SMS_FAKE_ECHO）、文件（SMS_FAKE_OUTBOX）、测试传入的内存数组。结构化日志里一概不出现。
+ * 三处都没开就当发送失败：没人拿得到这条验证码，不能让页面说「已发送」。
  */
 export function createFakeSmsSender(opts: FakeSmsOptions): SmsSender {
   const write = opts.write ?? ((line: string) => process.stderr.write(line + "\n"));
   return {
     provider: "fake",
     async send(message) {
+      if (!opts.echo && !opts.outboxFile && !opts.outbox) throw new Error("假短信没有开启回显，验证码没有去处；本机调试设 SMS_FAKE_ECHO=1");
       opts.outbox?.push({ ...message });
       if (opts.outboxFile) {
         mkdirSync(path.dirname(path.resolve(opts.outboxFile)), { recursive: true });

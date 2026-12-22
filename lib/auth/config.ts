@@ -2,6 +2,7 @@
  * 账号配置：从环境变量读取并校验。错误只列变量名，不回显值（与 lib/platform/config.ts 同一个规矩）。
  *
  * - AUTH_METHODS：开启的登录方式，逗号分隔。目前只有 phone（手机号验证码）；缺省 phone；写 none 或留空关闭账号功能。
+ * - AUTH_REQUIRE_LOGIN：起盘、照片识别、生成解读是否要先登录，缺省 1；设 0 则不登录也能用。账号功能关闭时本项无效。
  * - AUTH_SECRET：会话签名密钥，至少 32 个字符。不设时由服务自己生成并存在库里（重启不变），本机跑不用管；
  *   SITE_URL 是 https（站点是对外的）时必须设置：密钥和账号数据同库的话，库一泄露就能伪造任何人的登录。
  * - AUTH_SESSION_DAYS：登录有效天数，缺省 30。
@@ -45,6 +46,8 @@ export interface AuthLimits {
 export interface AuthConfig {
   /** 开启的登录方式；空数组表示账号功能关闭。 */
   methods: AuthMethodId[];
+  /** 起盘、照片识别、生成解读是否要先登录（账号功能关闭时无效）。 */
+  requireLogin: boolean;
   /** 显式配置的会话密钥；null 表示由服务自己生成并存库。 */
   secret: string | null;
   siteUrl: string | null;
@@ -136,10 +139,14 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
   if (echoRaw !== undefined && !["0", "1"].includes(echoRaw)) problems.push("SMS_FAKE_ECHO 只能是 0 或 1");
   const fakeEcho = echoRaw === undefined ? env.NODE_ENV !== "production" : echoRaw === "1";
 
+  const requireRaw = str(env.AUTH_REQUIRE_LOGIN);
+  if (requireRaw !== undefined && !["0", "1"].includes(requireRaw)) problems.push("AUTH_REQUIRE_LOGIN 只能是 0 或 1");
+
   if (problems.length > 0) throw new AuthConfigError(problems);
 
   return {
     methods,
+    requireLogin: requireRaw !== "0",
     secret,
     siteUrl,
     sessionDays,

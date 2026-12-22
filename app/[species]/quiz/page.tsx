@@ -38,7 +38,6 @@ export default async function QuizPage({ params }: Props) {
       photoCopy={copy.input.photo}
       photoErrors={copy.input.photoErrors}
       requireLogin={quizRequiresLogin()}
-      loginHref="/account"
       chartHref={`/${species}`}
     />
   );
