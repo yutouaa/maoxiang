@@ -8,8 +8,8 @@ const pair = z.tuple([text, text]);
 
 const COPY_KEYS = [
   "title", "intro", "description", "note", "homeEntry", "homeNote", "nameLabel", "namePlaceholder", "fallbackName", "start", "previous",
-  "progress", "resultHeadline", "certificateBrand", "certificateTitle", "certificateLead", "certificateSeal", "witnessRight", "witnessLeft", "certificateNote", "scan", "serial", "generating",
-  "failed", "retry", "save", "share", "retake", "toChart", "loginRequired", "login", "imageAlt", "photoLabel", "photoHint",
+  "progress", "resultHeadline", "certificateBrand", "certificateTitle", "certificateLead", "certificateNote", "scan", "serial", "generating",
+  "failed", "retry", "save", "share", "retake", "toChart", "loginRequired", "login", "imageAlt", "photoLabel", "photoHint", "coatLabel", "cutting", "storedPhoto", "removePhoto",
 ] as const satisfies readonly (keyof QuizCopy)[];
 
 const copySchema = z.strictObject(Object.fromEntries(COPY_KEYS.map((k) => [k, text])) as Record<(typeof COPY_KEYS)[number], typeof text>);
@@ -20,7 +20,7 @@ export const quizSchema: z.ZodType<Quiz> = z
     species: speciesIdSchema,
     copy: copySchema,
     axes: z
-      .array(z.strictObject({ key: text, label: text, letters: z.tuple([z.string().length(1), z.string().length(1)]), poles: pair, tags: pair.optional(), art: pair.optional() }))
+      .array(z.strictObject({ key: text, label: text, letters: z.tuple([z.string().length(1), z.string().length(1)]), poles: pair, tags: pair.optional() }))
       .length(4),
     questions: z.array(z.strictObject({ axis: text, text, options: pair })).min(4),
     types: z.record(z.string(), z.strictObject({ title: text, comment: text })),

@@ -1,158 +1,35 @@
 /*
- * 猫格测试自己的样式：米黄纸、深青绿、泥金，朱砂只做印章。
- * 做法是在 .quiz-theme 里改写站点的颜色变量，通用组件（表单、按钮、照片选择）跟着换色。
- * 色值与全站视觉改版定的同一套（同名变量、同样的值），改版合入后这一段可以删掉大半。
+ * 猫格测试自己的样式。配色、字体、织物都用全站主题（app/theme.css），这里只放这一页才有的几样：
+ * 题签的排版、圆头像、答题选项和爪印进度。
  */
-.quiz-theme {
-  --quiz-cream: #f4f0df;
-  --quiz-cream-deep: #fbf8ec;
-  --quiz-teal: #10332d;
-  --quiz-teal-deep: #08332e;
-  --quiz-gold: #c79f3a;
-  --quiz-gold-light: #e8cb7e;
-  --quiz-gold-ink: #7a5a10;
-  --quiz-cinnabar: #a8372a;
-
-  --color-ink: var(--quiz-cream);
-  --color-ink-2: var(--quiz-cream-deep);
-  --color-ink-3: #ebe5cd;
-  --color-paper: var(--quiz-teal);
-  --color-paper-dim: #4a625b;
-  --color-gold: var(--quiz-gold-ink);
-  --color-cinnabar-text: var(--quiz-cinnabar);
-  --color-line: rgba(125, 92, 18, 0.28);
-  --color-line-strong: rgba(125, 92, 18, 0.66);
-
-  position: relative;
-  overflow: hidden;
-  margin-top: 1rem;
-  border: 6px solid var(--quiz-teal);
-  border-radius: 4px;
-  background: var(--quiz-cream);
-  color: var(--quiz-teal);
-  box-shadow:
-    inset 0 0 0 2px var(--quiz-gold),
-    inset 0 0 0 5px var(--quiz-cream),
-    inset 0 0 0 6px rgba(201, 164, 76, 0.55),
-    0 30px 50px -36px rgba(0, 0, 0, 0.9);
-}
-.quiz-theme :focus-visible {
-  outline-color: var(--quiz-cinnabar);
-}
-
-/* 四角金角：回纹的一角，翻转着用 */
-.quiz-corner {
-  position: absolute;
-  z-index: 1;
-  width: 2.25rem;
-  height: 2.25rem;
-  pointer-events: none;
-  fill: var(--quiz-gold);
-}
-.quiz-corner:nth-of-type(1) {
-  top: 0;
-  left: 0;
-}
-.quiz-corner:nth-of-type(2) {
-  top: 0;
-  right: 0;
-  transform: scaleX(-1);
-}
-.quiz-corner:nth-of-type(3) {
-  bottom: 0;
-  left: 0;
-  transform: scaleY(-1);
-}
-.quiz-corner:nth-of-type(4) {
-  right: 0;
-  bottom: 0;
-  transform: scale(-1);
-}
-
-/* 深青题签：页面与每一步的标题都写在这里 */
 .quiz-banner {
-  padding: 1.6rem 1.25rem 1.4rem;
-  background: linear-gradient(180deg, var(--quiz-teal-deep), var(--quiz-teal));
-  border-bottom: 2px solid var(--quiz-gold);
+  padding-block: 1.75rem 1.6rem;
   text-align: center;
-  color: var(--quiz-cream);
-}
-.quiz-banner :focus-visible {
-  outline-color: var(--quiz-gold-light);
-}
-.quiz-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.2em;
-  text-wrap: balance;
-  color: var(--quiz-gold-light);
-}
-.quiz-brand::before,
-.quiz-brand::after {
-  content: "";
-  flex: 0 1 2.5rem;
-  min-width: 1rem;
-  height: 1px;
-  background: var(--quiz-gold);
 }
 .quiz-heading {
   font-family: var(--font-song);
   font-weight: 900;
   letter-spacing: 0.06em;
-  color: var(--quiz-gold-light);
-}
-.quiz-body {
-  position: relative;
-  padding: 1.5rem 1.25rem 0;
-}
-/* 高度随宽度走：山形按 4:1 画，定高会把山尖裁平 */
-.quiz-mountains {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 1;
-  margin-top: 0.5rem;
+  color: var(--title-on-deep);
+  text-wrap: balance;
 }
 
-/* 两只猫的圆形插画：金圈 */
-.medallion {
+/* 起始页的两张圆头像：淡金双圈 */
+.quiz-face {
   border-radius: 50%;
-  border: 3px solid var(--quiz-gold);
-  outline: 1px solid var(--quiz-gold);
+  border: 2px solid var(--color-gilt);
+  outline: 1px solid var(--color-gilt);
   outline-offset: 4px;
-  box-shadow: 0 16px 26px -18px rgba(6, 42, 39, 0.9);
+  box-shadow: var(--shadow-sheet);
 }
-
-/* 两类结果的名字：后一项冷色（夜），前一项朱色（日） */
 figure:first-child > .quiz-figcaption {
-  color: var(--quiz-teal);
+  color: var(--color-paper);
 }
 figure:last-child > .quiz-figcaption {
-  color: var(--quiz-cinnabar);
+  color: var(--color-cinnabar-text);
 }
 
-/* 主按钮：实金底深字 */
-.quiz-theme .btn-primary {
-  background: linear-gradient(180deg, var(--quiz-gold-light), var(--quiz-gold));
-  color: var(--quiz-teal-deep);
-  font-weight: 700;
-  box-shadow:
-    inset 0 0 0 1px var(--quiz-gold-ink),
-    inset 0 0 0 4px rgba(246, 240, 217, 0.55),
-    0 12px 22px -16px rgba(6, 42, 39, 0.9);
-}
-.quiz-theme .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--quiz-gold-light);
-}
-.quiz-theme .btn-secondary {
-  color: var(--quiz-teal);
-  border-color: var(--quiz-teal);
-}
-
-/* 选项牌：双线框，悬停与选中翻成深青底金字 */
+/* 选项牌：卡片一样的双线框，悬停与选中翻成红绫金字 */
 .quiz-choice {
   display: flex;
   width: 100%;
@@ -160,15 +37,16 @@ figure:last-child > .quiz-figcaption {
   align-items: center;
   justify-content: center;
   padding: 0.9rem 1rem;
-  border: 1.5px solid var(--quiz-teal);
-  border-radius: 3px;
-  background: rgba(255, 253, 244, 0.7);
+  border: 1px solid var(--color-gilt);
+  border-radius: 2px;
+  background: var(--color-ink-2);
   box-shadow:
-    inset 0 0 0 3px var(--quiz-cream),
-    inset 0 0 0 4px rgba(201, 164, 76, 0.75);
-  color: var(--quiz-teal);
+    inset 0 0 0 4px var(--color-ink-2),
+    inset 0 0 0 5px color-mix(in srgb, var(--color-gilt) 45%, transparent);
+  color: var(--color-paper);
+  font-family: var(--font-song);
   font-size: 1.2rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-align: center;
   cursor: pointer;
@@ -179,18 +57,22 @@ figure:last-child > .quiz-figcaption {
 }
 @media (hover: hover) {
   .quiz-choice:hover {
-    background: var(--quiz-teal);
-    color: var(--quiz-gold-light);
-    box-shadow: inset 0 0 0 3px var(--quiz-teal), inset 0 0 0 4px var(--quiz-gold);
+    background: var(--color-deep);
+    color: var(--title-on-deep);
+    box-shadow:
+      inset 0 0 0 4px var(--color-deep),
+      inset 0 0 0 5px var(--color-gilt);
   }
 }
 .quiz-choice:active {
   transform: scale(0.98);
 }
 .quiz-choice[aria-pressed="true"] {
-  background: var(--quiz-teal);
-  color: var(--quiz-gold-light);
-  box-shadow: inset 0 0 0 3px var(--quiz-teal), inset 0 0 0 4px var(--quiz-gold);
+  background: var(--color-deep);
+  color: var(--title-on-deep);
+  box-shadow:
+    inset 0 0 0 4px var(--color-deep),
+    inset 0 0 0 5px var(--color-gilt);
 }
 
 /* 进度：一串交替落下的爪印，答过的填金，当前这步落下时弹一下 */
@@ -205,7 +87,7 @@ figure:last-child > .quiz-figcaption {
   min-width: 0;
   flex: 0 1 auto;
   fill: transparent;
-  stroke: rgba(240, 215, 146, 0.55);
+  stroke: var(--color-line-strong);
   stroke-width: 1.2;
   transform: rotate(-14deg) translateY(2px);
 }
@@ -213,12 +95,12 @@ figure:last-child > .quiz-figcaption {
   transform: rotate(14deg) translateY(-2px);
 }
 .paws > svg[data-state="done"] {
-  fill: var(--quiz-gold);
-  stroke: var(--quiz-gold);
+  fill: var(--color-gold);
+  stroke: var(--color-gold);
 }
 .paws > svg[data-state="now"] {
-  fill: var(--quiz-cream);
-  stroke: var(--quiz-cream);
+  fill: var(--color-paper);
+  stroke: var(--color-paper);
   animation: paw-pop 0.4s var(--ease-ink) both;
 }
 @keyframes paw-pop {

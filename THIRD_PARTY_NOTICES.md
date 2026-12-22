@@ -65,6 +65,14 @@ SOFTWARE.
 | Shogo.M | <https://www.flickr.com/photos/25371883@N06/8832790104> | `public/pets/cat/` 下的 `calico-white.webp`、`calico-face.webp` | 抠图、缩小 |
 | ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `tuxedo.webp`、`tuxedo-face.webp` | 抠图、缩小 |
 | 白士 李 | <https://www.flickr.com/photos/pslee999/12748312783> | `public/pets/cat/` 下的 `silver-tabby.webp` | 抠图、缩小 |
+| Monica R. | <https://www.flickr.com/photos/monica_r/9372235876> | `public/pets/cat/` 下的 `cert-orange.webp`（认定书） | 抠图、调色、缩小 |
+| Alan Turkus | <https://www.flickr.com/photos/aturkus/280362827> | `public/pets/cat/` 下的 `cert-calico.webp`（认定书） | 抠图、调色、缩小 |
+| wagwagwoolly | <https://www.flickr.com/photos/26469640@N03/14837586462> | `public/pets/cat/` 下的 `cert-tabby.webp`（认定书） | 抠图、调色、缩小 |
+| Jackie | <https://www.flickr.com/photos/sis/39064580> | `public/pets/cat/` 下的 `cert-orangewhite.webp`（认定书） | 抠图、调色、缩小 |
+| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `cert-blackwhite.webp`（认定书） | 抠图、调色、缩小 |
+| Alisha Vargas | <https://www.flickr.com/photos/alishav/3905493123> | `public/pets/cat/` 下的 `cert-black.webp`（认定书） | 抠图、调色、缩小 |
+| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `cert-white.webp`（认定书） | 抠图、调色、缩小 |
+| MiGowa | <https://www.flickr.com/photos/31265723@N04/13949948072> | `public/pets/cat/` 下的 `cert-gray.webp`（认定书） | 抠图、调色、缩小 |
 
 `lib/card/art/` 与 `species/cat/assets/card/` 的底图由上面这些素材拼成（`scripts/art/card.mjs`）。
 

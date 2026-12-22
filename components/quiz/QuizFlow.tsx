@@ -1,21 +1,23 @@
 "use client";
 
 // 趣味人格测试：起名 → 一题一屏 → 结果与认定书。计分在浏览器里先算一遍（即时出结果），
-// 认定书由服务端按答案重算后出图。照片只在浏览器里合成到认定书上，不上传、不保存。
+// 认定书的底图由服务端按答案重算后出图，猫在浏览器里贴上去：默认是所选花色的照片，
+// 用户传了照片就换成他自己的猫（components/pet-cutout 在本机抠图，不上传）。
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import LoginDialog from "@/components/account/LoginDialog";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
+import { makePetCutout, removePetCutout, usePetCutout } from "@/components/pet-cutout";
 import type { PreparedPhoto } from "@/components/photo/prepare";
 import { Button } from "@/components/ui/Button";
+import Chip from "@/components/ui/Chip";
 import InkLoader from "@/components/ui/InkLoader";
 import Notice from "@/components/ui/Notice";
-import { Corners, Mountains, PawProgress } from "./Decor";
+import { PawProgress } from "./Decor";
 import "./quiz.css";
 import { AUTH_PATHS, type SessionResponse } from "@/lib/auth/api-paths";
-import { composeCardWithPhoto } from "@/lib/card/compose";
-import { CERT_STAMP, CERT_WINDOW } from "@/lib/card/geometry";
+import { composeCertificate } from "@/lib/card/compose";
 import { NAME_MAX_CHARS } from "@/lib/card/text";
 import { fill } from "@/lib/quiz/fill";
 import { scoreQuiz } from "@/lib/quiz/score";
@@ -28,12 +30,20 @@ export interface QuizFlowProps {
   requireLogin: boolean;
   /** 生日命盘入口 */
   chartHref: string;
-  /** 两类结果的插画（data URI），顺序与题库里的标签一致；没有就不画 */
-  art: [string, string] | null;
+  /** 起始页的两张圆头像，顺序与题库里的标签一致；没有就不放 */
+  faces: [Picture, Picture] | null;
+  /** 认定书上默认的猫，按花色挑；物种没备照片时为 null，花卷里就空着 */
+  pets: { default: string; coats: { group: string; label: string; photo: Picture }[] } | null;
 }
 
-/** 题签里的文字颜色：标签第一项暖色，第二项冷色 */
-const SIDE_TEXT = ["text-[#f4a58c]", "text-[#a9d6cc]"] as const;
+interface Picture {
+  src: string;
+  width: number;
+  height: number;
+}
+
+/** 绛红题签里的标签颜色：第一项浅朱，第二项金 */
+const SIDE_TEXT = ["text-cinnabar-text", "text-gold"] as const;
 
 const subscribeNothing = () => () => {};
 const isWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
@@ -46,7 +56,7 @@ const canShareFiles = () => {
   }
 };
 
-export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, chartHref, art }: QuizFlowProps) {
+export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, chartHref, faces, pets }: QuizFlowProps) {
   const { copy, questions } = quiz;
   const [name, setName] = useState("");
   /** -1 是起始页，questions.length 是结果页 */
@@ -76,27 +86,26 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
   if (step < 0) {
     const tags = quiz.axes.find((a) => a.tags)?.tags;
     return (
-      <Frame>
-        <header className="quiz-banner">
-          <p className="quiz-brand">{copy.certificateBrand}</p>
+      <div className="quiz">
+        <Banner brand={copy.certificateBrand}>
           <h1 className="quiz-heading mt-3 text-[1.75rem] leading-[1.6]">{copy.title}</h1>
-        </header>
-        <div className="quiz-body">
-          {art && tags && (
+        </Banner>
+        <div className="pt-8">
+          {faces && tags && (
             <div className="reveal flex justify-center gap-8">
               {/* 顺序按标题念法：后一项在左 */}
               {([1, 0] as const).map((side) => (
-                <figure key={side} className="w-32 text-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 内联 SVG，不走图片优化 */}
-                  <img src={art[side]} alt="" width={160} height={160} className="medallion h-auto w-full" />
+                <figure key={side} className="w-28 text-center sm:w-32">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 已裁好的小图，不走图片优化 */}
+                  <img src={faces[side].src} alt="" width={faces[side].width} height={faces[side].height} className="quiz-face h-auto w-full" />
                   <figcaption className="quiz-figcaption mt-4 text-xl font-black tracking-[0.15em]">{tags[side]}</figcaption>
                 </figure>
               ))}
             </div>
           )}
-          <p className="mx-auto mt-5 max-w-sm text-center leading-8 text-paper-dim">{copy.intro}</p>
+          <p className="mx-auto mt-6 max-w-sm text-center leading-8 text-paper-dim">{copy.intro}</p>
           <form
-            className="mx-auto mt-5 max-w-sm space-y-5"
+            className="frame mx-auto mt-6 max-w-sm space-y-5 px-6 py-7"
             onSubmit={(e) => {
               e.preventDefault();
               go(0);
@@ -123,25 +132,25 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
             <p className="text-center text-sm leading-7 text-paper-dim">{copy.note}</p>
           </form>
         </div>
-      </Frame>
+      </div>
     );
   }
 
-  const title = <h1 className="quiz-brand">{copy.title}</h1>;
+  const title = <h1 className="section-mark justify-center">{copy.title}</h1>;
 
   if (step < questions.length) {
     const q = questions[step];
     const progress = fill(copy.progress, { n: step + 1, total: questions.length });
     return (
-      <Frame>
-        <header className="quiz-banner">
+      <div className="quiz">
+        <Banner>
           {title}
           <div className="mt-4">
             <PawProgress total={questions.length} current={step} />
           </div>
           <p className="mt-2 text-sm tabular-nums tracking-[0.2em]">{progress}</p>
-        </header>
-        <section className="quiz-body mx-auto max-w-md" data-testid="quiz-question">
+        </Banner>
+        <section className="mx-auto max-w-md pt-6" data-testid="quiz-question">
           <div key={step} className="swap-in">
             <h2 ref={headingRef} tabIndex={-1} className="flex min-h-24 items-center justify-center text-center text-2xl font-black leading-10 tracking-[0.08em] outline-none">
               <span className="sr-only">{progress}。</span>
@@ -168,7 +177,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
             </Button>
           </div>
         </section>
-      </Frame>
+      </div>
     );
   }
 
@@ -183,6 +192,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
       photoErrors={photoErrors}
       requireLogin={requireLogin}
       chartHref={chartHref}
+      pets={pets}
       onRetake={() => {
         setAnswers([]);
         go(-1);
@@ -191,14 +201,16 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
   );
 }
 
-/** 一帖：深青外框、金角，底下一条远山 */
-function Frame({ children }: { children: ReactNode }) {
+/** 页首的绛红题签，下沿一条织锦 */
+function Banner({ brand, children }: { brand?: string; children: ReactNode }) {
   return (
-    <div className="quiz-theme">
-      <Corners />
-      {children}
-      <Mountains />
-    </div>
+    <>
+      <header className="quiz-banner bleed-pad on-deep damask">
+        {brand && <p className="section-mark justify-center">{brand}</p>}
+        {children}
+      </header>
+      <div aria-hidden="true" className="fret bleed" />
+    </>
   );
 }
 
@@ -206,6 +218,19 @@ interface Certificate {
   img: HTMLImageElement;
   blob: Blob;
   url: string;
+}
+
+/** 认定书上当前放的那只：用户自己的猫，或所选花色的照片 */
+interface Subject {
+  src: string;
+  kind: "cutout" | "photo";
+  own: boolean;
+}
+
+interface Composed {
+  url: string;
+  blob: Blob;
+  subject: Subject;
 }
 
 function Result({
@@ -217,9 +242,10 @@ function Result({
   photoErrors,
   requireLogin,
   chartHref,
+  pets,
   onRetake,
   title,
-}: Omit<QuizFlowProps, "art"> & { title: ReactNode; answers: QuizAnswer[]; name: string; headingRef: React.RefObject<HTMLHeadingElement | null>; onRetake: () => void }) {
+}: Omit<QuizFlowProps, "faces"> & { title: ReactNode; answers: QuizAnswer[]; name: string; headingRef: React.RefObject<HTMLHeadingElement | null>; onRetake: () => void }) {
   const { copy, species } = quiz;
   const result = scoreQuiz(quiz, answers);
   const shownName = name || copy.fallbackName;
@@ -232,10 +258,20 @@ function Result({
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
-  const [composed, setComposed] = useState<{ photo: Blob; url: string; blob: Blob } | null>(null);
-  const [composeFailed, setComposeFailed] = useState<Blob | null>(null);
+  const [cutting, setCutting] = useState(false);
+  const [cutFailed, setCutFailed] = useState(false);
+  const picks = useRef(0);
+  const [coat, setCoat] = useState(pets?.default ?? "");
+  const [composed, setComposed] = useState<Composed | null>(null);
+  const [composeFailed, setComposeFailed] = useState<string | null>(null);
   const wechat = useSyncExternalStore(subscribeNothing, isWeChat, () => false);
   const shareable = useSyncExternalStore(subscribeNothing, canShareFiles, () => false);
+
+  const own = usePetCutout(species);
+  const coatPhoto = pets?.coats.find((c) => c.group === coat)?.photo;
+  const subjectSrc = own?.url ?? coatPhoto?.src ?? null;
+  const subjectKind = own?.kind ?? "cutout";
+  const isOwn = own !== null;
 
   useEffect(() => {
     if (!requireLogin) return;
@@ -281,28 +317,48 @@ function Result({
   }, [allowed, species, body, attempt, copy.failed]);
 
   useEffect(() => {
-    if (!photo || !cert) return;
+    if (!cert || !subjectSrc) return;
     let cancelled = false;
-    let url: string | null = null;
-    composeCardWithPhoto({ template: cert.img, photo: photo.blob, window: CERT_WINDOW, keep: [CERT_STAMP] }).then(
-      (blob) => {
-        if (cancelled) return;
-        url = URL.createObjectURL(blob);
-        setComposed({ photo: photo.blob, url, blob });
-      },
-      () => !cancelled && setComposeFailed(photo.blob),
-    );
+    const subject: Subject = { src: subjectSrc, kind: subjectKind, own: isOwn };
+    (async () => {
+      const img = new Image();
+      img.src = subject.src;
+      await img.decode();
+      const blob = await composeCertificate(cert.img, { source: img, kind: subject.kind });
+      if (!cancelled) setComposed({ url: URL.createObjectURL(blob), blob, subject });
+    })().catch(() => !cancelled && setComposeFailed(subject.src));
     return () => {
       cancelled = true;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [photo, cert]);
+  }, [cert, subjectSrc, subjectKind, isOwn]);
+
+  // 换了新图之后再收旧图的地址，免得中间闪一下
+  useEffect(() => () => void (composed && URL.revokeObjectURL(composed.url)), [composed]);
 
   // 照片的预览地址用完释放
   useEffect(() => () => photo?.release(), [photo]);
 
-  const current = photo && composed?.photo === photo.blob ? composed : null;
-  const src = current?.url ?? cert?.url ?? null;
+  function pick(next: PreparedPhoto | null) {
+    const mine = ++picks.current;
+    setPhoto(next);
+    setCutFailed(false);
+    if (!next) {
+      setCutting(false);
+      void removePetCutout(species);
+      return;
+    }
+    setCutting(true);
+    void makePetCutout(species, next.blob).then((made) => {
+      if (mine !== picks.current) return;
+      setCutting(false);
+      setCutFailed(made === null);
+    });
+  }
+
+  // 猫贴不上去（画布不可用等）时，至少把没有猫的认定书给出来
+  const broken = subjectSrc === null || composeFailed === subjectSrc;
+  const current = broken ? null : composed;
+  const src = current?.url ?? (broken ? (cert?.url ?? null) : null);
   const fileName = `maoxiang-${result.code.toLowerCase()}.png`;
 
   async function share() {
@@ -318,8 +374,8 @@ function Result({
   const [before, after] = result.tag ? headline.split(result.tag) : [headline, ""];
 
   return (
-    <Frame>
-      <header className="quiz-banner">
+    <div className="quiz">
+      <Banner>
         {title}
         <h2 ref={headingRef} tabIndex={-1} className="quiz-heading mt-3 text-3xl leading-12 outline-none">
           {before}
@@ -332,8 +388,8 @@ function Result({
             {result.code}
           </span>
         </p>
-      </header>
-      <section className="quiz-body mx-auto max-w-md" data-testid="quiz-result">
+      </Banner>
+      <section className="mx-auto max-w-md pt-6" data-testid="quiz-result">
         {allowed === false ? (
           <>
             <p className="text-center leading-8 text-paper-dim">{result.comment}</p>
@@ -376,19 +432,43 @@ function Result({
                 alt={fill(copy.imageAlt, { name: shownName, title: result.title, code: result.code, comment: result.comment })}
                 width={1080}
                 height={1440}
-                className="card-drop h-auto w-full shadow-[0_24px_40px_-24px_rgba(6,42,39,0.8)]"
+                className="card-drop h-auto w-full shadow-sheet"
                 data-testid="quiz-certificate"
-                data-composed={current ? "true" : "false"}
+                data-composed={current?.subject.own ? "true" : "false"}
               />
             ) : (
               <div className="flex aspect-[3/4] w-full items-center justify-center bg-ink-3">
                 <InkLoader label={copy.generating} />
               </div>
             )}
+            {broken && subjectSrc && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.encode_failed}</p>}
+
+            {own && !photo && (
+              <p className="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm text-paper-dim">
+                {copy.storedPhoto}
+                <Button variant="ghost" onClick={() => pick(null)}>
+                  {copy.removePhoto}
+                </Button>
+              </p>
+            )}
+            {!own && pets && pets.coats.length > 1 && (
+              <div className="mt-5" role="group" aria-label={copy.coatLabel}>
+                <p className="field-label">{copy.coatLabel}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {pets.coats.map((c) => (
+                    <Chip key={c.group} tone={c.group === coat ? "cinnabar" : "plain"} pressed={c.group === coat} onClick={() => setCoat(c.group)}>
+                      {c.group === coat && <span aria-hidden="true">✓</span>}
+                      {c.label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="mt-5">
-              <PhotoPicker value={photo} onChange={setPhoto} copy={{ ...photoCopy, label: copy.photoLabel, hint: copy.photoHint }} errors={photoErrors} />
+              <PhotoPicker value={photo} onChange={pick} copy={{ ...photoCopy, label: copy.photoLabel, hint: copy.photoHint }} errors={photoErrors} />
             </div>
-            {photo && composeFailed === photo.blob && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.encode_failed}</p>}
+            {cutting && <InkLoader label={copy.cutting} className="mt-3" />}
+            {cutFailed && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.decode_failed}</p>}
             {src && (
               <div className="mt-5 flex gap-3">
                 <a href={src} download={fileName} className="btn btn-primary flex-1">
@@ -414,6 +494,6 @@ function Result({
           </Link>
         </div>
       </section>
-    </Frame>
+    </div>
   );
 }

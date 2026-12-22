@@ -17,6 +17,51 @@
     "gray": "silver-tabby",
     "neutral": "white-odd-eyed"
   },
+  "certificate": {
+    "default": "orange",
+    "coats": [
+      {
+        "group": "orange",
+        "label": "橘猫",
+        "photo": "cert-orange"
+      },
+      {
+        "group": "calico",
+        "label": "三花",
+        "photo": "cert-calico"
+      },
+      {
+        "group": "tabby",
+        "label": "狸花",
+        "photo": "cert-tabby"
+      },
+      {
+        "group": "orangewhite",
+        "label": "橘白",
+        "photo": "cert-orangewhite"
+      },
+      {
+        "group": "blackwhite",
+        "label": "奶牛",
+        "photo": "cert-blackwhite"
+      },
+      {
+        "group": "black",
+        "label": "黑猫",
+        "photo": "cert-black"
+      },
+      {
+        "group": "white",
+        "label": "白猫",
+        "photo": "cert-white"
+      },
+      {
+        "group": "gray",
+        "label": "灰猫",
+        "photo": "cert-gray"
+      }
+    ]
+  },
   "photos": {
     "black-longhair": {
       "src": "/pets/cat/black-longhair.webp",
@@ -126,6 +171,102 @@
         "license": "CC BY 2.0",
         "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
         "changes": "抠图、换底色、裁成方形"
+      }
+    },
+    "cert-orange": {
+      "src": "/pets/cat/cert-orange.webp",
+      "width": 820,
+      "height": 787,
+      "credit": {
+        "author": "Monica R.",
+        "source": "https://www.flickr.com/photos/monica_r/9372235876",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-calico": {
+      "src": "/pets/cat/cert-calico.webp",
+      "width": 710,
+      "height": 623,
+      "credit": {
+        "author": "Alan Turkus",
+        "source": "https://www.flickr.com/photos/aturkus/280362827",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-tabby": {
+      "src": "/pets/cat/cert-tabby.webp",
+      "width": 858,
+      "height": 800,
+      "credit": {
+        "author": "wagwagwoolly",
+        "source": "https://www.flickr.com/photos/26469640@N03/14837586462",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-orangewhite": {
+      "src": "/pets/cat/cert-orangewhite.webp",
+      "width": 668,
+      "height": 800,
+      "credit": {
+        "author": "Jackie",
+        "source": "https://www.flickr.com/photos/sis/39064580",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-blackwhite": {
+      "src": "/pets/cat/cert-blackwhite.webp",
+      "width": 673,
+      "height": 617,
+      "credit": {
+        "author": "ObjektivKRAFT",
+        "source": "https://www.flickr.com/photos/objektivkraft/4587233493",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-black": {
+      "src": "/pets/cat/cert-black.webp",
+      "width": 598,
+      "height": 691,
+      "credit": {
+        "author": "Alisha Vargas",
+        "source": "https://www.flickr.com/photos/alishav/3905493123",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-white": {
+      "src": "/pets/cat/cert-white.webp",
+      "width": 526,
+      "height": 800,
+      "credit": {
+        "author": "Keith Kissel",
+        "source": "https://www.flickr.com/photos/kakissel/5524798189",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
+      }
+    },
+    "cert-gray": {
+      "src": "/pets/cat/cert-gray.webp",
+      "width": 425,
+      "height": 593,
+      "credit": {
+        "author": "MiGowa",
+        "source": "https://www.flickr.com/photos/31265723@N04/13949948072",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色、缩小"
       }
     }
   }
