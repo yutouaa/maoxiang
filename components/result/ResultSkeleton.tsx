@@ -24,7 +24,7 @@ export default function ResultSkeleton({ label }: { label: string }) {
     <div className="wide-page grid min-h-svh content-start gap-6 pt-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10" aria-busy="true">
 
       <div className="min-w-0 space-y-6">
-        <section className={`${BLOCK} on-deep h-[43rem] lg:h-[41rem]`}>
+        <section className={`${BLOCK} on-deep damask h-[43rem] lg:h-[41rem]`}>
           <Bar className="h-5 w-24" />
           <div className="mt-6 grid grid-cols-4 gap-3">
             {[0, 1, 2, 3].map((i) => (

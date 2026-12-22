@@ -17,19 +17,19 @@
     "text": "命由天定，相由心生"
   },
   "palette": {
-    "ink": "#08332e",
-    "ink2": "#0f433c",
-    "paper": "#f5f0dc",
-    "paperDim": "#bccbc0",
-    "gold": "#e8cb7e",
-    "goldDim": "#c79f3a",
-    "cinnabar": "#a8372a",
+    "ink": "#5f1420",
+    "ink2": "#4d0c17",
+    "paper": "#fbeee2",
+    "paperDim": "#e2c0b4",
+    "gold": "#edc987",
+    "goldDim": "#c39a4e",
+    "cinnabar": "#a3212f",
     "elements": {
-      "木": "#9ccf8a",
-      "火": "#f4ab95",
-      "土": "#e6c77a",
-      "金": "#ece6d2",
-      "水": "#9cc7e0"
+      "木": "#a9d49a",
+      "火": "#ffb8a6",
+      "土": "#edc987",
+      "金": "#f1e6dc",
+      "水": "#a9cfe6"
     }
   },
   "titles": {

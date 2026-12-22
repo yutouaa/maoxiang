@@ -40,6 +40,32 @@ SOFTWARE.
 
 `species/cat/lore/` 的结构化数据抽取自殆知阁古代文献库的《猫苑》《猫乘》文本。底本没有授权声明，当前只在开发期使用，不提交全文。授权核查记录见 `species/cat/lore/07-授权核查.md`。
 
+## 画面与照片
+
+处理办法与用在哪里见 `docs/art.md`。
+
+公版藏品（CC0，史密森尼学会开放藏品，图片取自 `smithsonian-open-access` 公开存储桶）：
+
+| 藏品 | 馆藏页 | 图片编号 | 取用与改动 |
+|---|---|---|---|
+| Flowers, plants, and insects（中国，约 1500–1600 年代；弗利尔 F1909.237） | <https://asia.si.edu/object/F1909.237/> | `FS-7460_35` | `public/art/scroll-*.webp`、`foreground.webp`：调浅绢色、续了左边一截空绢、擦掉一只蚂蚱、裁切 |
+| 织锦（库珀·休伊特） | <https://collection.cooperhewitt.org/view/objects/asitem/id/5685> | `CHSDM-1216E4B371382-000001` | `public/art/brocade.webp`：取一条花边，拼成左右无缝 |
+| 暗花红绫（库珀·休伊特） | <https://collection.cooperhewitt.org/view/objects/asitem/id/137692> | `CHSDM-560C0F2AEBBB2-000001` | `public/art/damask.webp`：压暗、拼成四边无缝 |
+
+照片（CC BY 2.0，<https://creativecommons.org/licenses/by/2.0/>；取自 Google Open Images 数据集，许可以数据集的标注为准）：
+
+| 作者 | 原图 | 取用 | 改动 |
+|---|---|---|---|
+| GillyBerlin | <https://www.flickr.com/photos/gillyberlin/12053182365> | `public/pets/cat/` 下的 `black-longhair.webp` | 抠图、调色 |
+| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `white-odd-eyed.webp` | 抠图、缩小 |
+| Roham Sheikholeslami | <https://www.flickr.com/photos/roham/14462013485> | `public/pets/cat/` 下的 `ginger-white-kitten.webp` | 抠图、缩小 |
+| Joseph SARDIN | <https://www.flickr.com/photos/14328577@N08/3631887014> | `public/pets/cat/` 下的 `ginger-kitten.webp` | 抠图、裁掉脚下、缩小 |
+| Shogo.M | <https://www.flickr.com/photos/25371883@N06/8832790104> | `public/pets/cat/` 下的 `calico-white.webp`、`calico-face.webp` | 抠图、缩小 |
+| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `tuxedo.webp`、`tuxedo-face.webp` | 抠图、缩小 |
+| 白士 李 | <https://www.flickr.com/photos/pslee999/12748312783> | `public/pets/cat/` 下的 `silver-tabby.webp` | 抠图、缩小 |
+
+`lib/card/art/` 与 `species/cat/assets/card/` 的底图由上面这些素材拼成（`scripts/art/card.mjs`）。
+
 ## 字体
 
 | 名称 | 许可 | 来源 | 取用范围 |

@@ -9,12 +9,12 @@ const INFO_LINKS = [
   { path: "legal", label: "免责声明与隐私说明" },
 ] as const;
 
-/** 页脚：一抹山影沉进深青，下面是站名、免责短句与信息页入口。信息页按物种取文案，故需要 species 才显示链接 */
+/** 页脚：一截画卷，下面是站名、免责短句与信息页入口。信息页按物种取文案，故需要 species 才显示链接 */
 export default function SiteFooter({ species }: { species?: string }) {
   return (
     <footer className="text-sm">
       <div aria-hidden="true" className="footer-art" />
-      <div className="on-deep">
+      <div className="on-deep damask">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pt-8 pb-10 sm:px-8 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="flex items-center gap-3">

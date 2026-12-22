@@ -1,21 +1,23 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import type { Portrait } from "@/lib/portraits";
+import PetPortrait from "../art/PetPortrait";
 import { cx } from "./cx";
 
 /**
- * 内页题头：深青山影通栏，金字标题，下沿回纹。左缘与正文栏对齐。一页一个，里面是这页唯一的 h1。
- * figure：坐在回纹上的那一位（见 components/art/figure.ts），只给没什么内容的页面添一点活气（404）。
+ * 内页题头：红绫通栏，金字标题，下沿一条织锦。左缘与正文栏对齐。一页一个，里面是这页唯一的 h1。
+ * portrait：坐在织锦边上的那一位（见 lib/portraits.ts），只给没什么内容的页面添一点活气（404）。
  */
 export default function PageHead({
   title,
   before,
-  figure,
+  portrait,
   titleProps,
   children,
 }: {
   title: ReactNode;
   /** 标题上方的内容，如面包屑 */
   before?: ReactNode;
-  figure?: string | null;
+  portrait?: Portrait | null;
   /** 需要在脚本里聚焦标题的页面（出错页）用 */
   titleProps?: HTMLAttributes<HTMLHeadingElement> & { ref?: Ref<HTMLHeadingElement> };
   children?: ReactNode;
@@ -27,10 +29,7 @@ export default function PageHead({
         {title}
       </h1>
       {children}
-      {figure && (
-        // eslint-disable-next-line @next/next/no-img-element -- 内联 SVG，装饰
-        <img className="page-head__figure" src={figure} alt="" width={400} height={440} />
-      )}
+      <PetPortrait portrait={portrait} className="page-head__pet" />
     </header>
   );
 }

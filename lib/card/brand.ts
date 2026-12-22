@@ -1,35 +1,33 @@
 // 品牌分享图：首页的 og:image，1200×630。品牌级的图，不属于任何物种：
 // 不放剪影、物种名、生日、二维码；调色板是站点主题（见 BRAND_PALETTE），不读任何物种的 card.json。
-// 版式只用 satori 支持的 Flexbox 子集，与 template.ts 共用 el / frame，所以画框、字体、安全区与结果卡同一套。
+// 画是首页首屏那一段花卉草虫，字排在左边的空绢上。版式只用 satori 支持的 Flexbox 子集。
 import crypto from 'node:crypto'
 import satori from 'satori'
 import { renderAsync } from '@resvg/resvg-js'
 import { SITE_NAME, SITE_SLOGAN } from '@/components/site'
+import { loadCardArt } from './art'
 import { OG_HEIGHT, OG_WIDTH } from './geometry'
 import { FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
 import { findOverflows, type Overflow } from './render'
-import { el, frame, type El } from './template'
-import type { CardTheme } from './types'
+import { el, type El } from './template'
 
 /** 改了版式、字号、配色任何一项都要加一：它是 ETag 的一部分。与 CARD_TEMPLATE_VERSION 各自独立，互不牵连。 */
-export const BRAND_CARD_VERSION = '2'
+export const BRAND_CARD_VERSION = '3'
 
 /**
- * 站点主题的色值（app/globals.css 的 @theme）。品牌图不属于某个物种，所以不从物种的 card.json 取；
- * tests/card/brand.test.ts 会核对它与 globals.css 一致，主题改了这里没跟上，测试会失败。
+ * 站点主题的色值（app/theme.css 的 @theme）。品牌图不属于某个物种，所以不从物种的 card.json 取；
+ * tests/card/brand.test.ts 会核对它与 theme.css 一致，主题改了这里没跟上，测试会失败。
  */
-export const BRAND_PALETTE: Pick<CardTheme['palette'], 'ink' | 'ink2' | 'paper' | 'paperDim' | 'gold' | 'goldDim' | 'cinnabar'> = {
-  ink: '#16110c',
-  ink2: '#1e1712',
-  paper: '#ece3d1',
-  paperDim: '#a89a80',
-  gold: '#c3a265',
-  goldDim: '#7d6a43',
-  cinnabar: '#b4402a',
-}
+export const BRAND_PALETTE = {
+  ink: '#f7eee9',
+  paper: '#3b171c',
+  gilt: '#c39a4e',
+  cinnabar: '#a3212f',
+  sealInk: '#fff1e2',
+} as const
 
-/** 首页标题的金箔渐变（app/globals.css 的 .foil-text，去掉扫光那一层）：大字用它，比单色金更有质感 */
-const FOIL = 'linear-gradient(100deg, #9c7e43 0%, #e4cd98 26%, #bf9d5f 52%, #ecdcae 76%, #a98748 100%)'
+/** 首页站名大字的渐变（app/theme.css 的 --foil） */
+const FOIL = 'linear-gradient(172deg, #b32c3b 0%, #8a1a29 46%, #6a101d 100%)'
 
 export interface BrandModel {
   /** 站名，已按字体能渲染的字符过滤 */
@@ -68,59 +66,45 @@ export function brandFingerprint(model: BrandModel): string {
   return crypto.createHash('sha256').update(JSON.stringify([BRAND_CARD_VERSION, BRAND_PALETTE, FOIL, model])).digest('hex').slice(0, 32)
 }
 
-const TITLE_SIZE = 232
-const TITLE_SPACING = 44
-/** 「毛」「相」两字的左右侧距不对称，实测字形整体偏左约 6px，再右移这么多（padding 是对称地推，所以乘二） */
-const TITLE_NUDGE = 6
-const SLOGAN_SIZE = 36
-const SLOGAN_SPACING = 12
-/** 主体比画布正中略偏上：下方右角还有一枚印，视觉重心才居中 */
-const LIFT = 24
+/** 字排在画卷左边那片空绢上，花在右边：文字块的宽度到花枝为止 */
+const TEXT_LEFT = 96
+const TEXT_WIDTH = 620
+const TITLE_SIZE = 224
+const TITLE_SPACING = 30
+const SLOGAN_SIZE = 38
+const SLOGAN_SPACING = 8
+const SEAL_SIZE = 64
 
-/** 朱砂印：单字、内描一圈宣纸色细边，与结果卡上的命格印同一语汇 */
-function seal(char: string, box: number, glyph: number, style: Record<string, string | number>): El {
-  const { cinnabar, paper } = BRAND_PALETTE
+/** 朱砂印：单字、内描一圈细边，与页头的印同一枚；落在口号后面，像题款后的钤印 */
+function seal(char: string): El {
+  const { cinnabar, sealInk } = BRAND_PALETTE
   return el(
-    { width: box, height: box, boxSizing: 'border-box', background: cinnabar, borderRadius: 6, padding: 7, ...style },
-    el({ flex: 1, border: `3px solid ${paper}`, alignItems: 'center', justifyContent: 'center', fontFamily: FONT_FAMILY_TITLE, fontSize: glyph, lineHeight: 1, color: paper }, char),
+    { width: SEAL_SIZE, height: SEAL_SIZE, boxSizing: 'border-box', background: cinnabar, borderRadius: 5, padding: 6 },
+    el({ flex: 1, border: `2px solid ${sealInk}`, alignItems: 'center', justifyContent: 'center', fontFamily: FONT_FAMILY_TITLE, fontSize: 38, lineHeight: 1, color: sealInk }, char),
   )
 }
 
-/** 标题与口号之间的一道细金线 */
-function rule(): El {
-  return el({ width: 480, height: 1, background: BRAND_PALETTE.goldDim })
-}
-
-export function buildBrandTree(model: BrandModel): El {
-  const { ink, ink2, paper, gold } = BRAND_PALETTE
-  return el(
-    {
-      width: OG_WIDTH,
-      height: OG_HEIGHT,
-      position: 'relative',
-      backgroundColor: ink,
-      backgroundImage: `radial-gradient(circle at 50% 44%, ${ink2} 0%, ${ink} 72%)`,
-      color: paper,
-    },
-    [
-      ...frame({ palette: BRAND_PALETTE }, OG_WIDTH, OG_HEIGHT, 20),
-      // 主体居中。字距在每个字后面都留空，末字后的空白会让整行偏左，左内边距补回同样的量
-      el({ position: 'absolute', left: 0, top: 0, width: OG_WIDTH, height: OG_HEIGHT - LIFT, flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }, [
-        el(
-          { paddingLeft: TITLE_SPACING + TITLE_NUDGE * 2, fontFamily: FONT_FAMILY_TITLE, fontSize: TITLE_SIZE, lineHeight: 1.1, letterSpacing: TITLE_SPACING, color: 'transparent', backgroundImage: FOIL, backgroundClip: 'text' },
-          model.name,
-        ),
-        el({ marginTop: 22 }, rule()),
-        model.clauses.length > 0
-          ? el(
-              { marginTop: 34, paddingLeft: SLOGAN_SPACING, fontFamily: FONT_FAMILY_TITLE, fontSize: SLOGAN_SIZE, lineHeight: 1.3, letterSpacing: SLOGAN_SPACING, color: gold },
-              model.clauses.map((c, i) => el({ marginLeft: i === 0 ? 0 : 44 }, c)),
-            )
-          : null,
-      ].filter(Boolean)),
-      model.seal ? seal(model.seal, 76, 44, { position: 'absolute', right: 76, bottom: 76 }) : null,
-    ].filter(Boolean),
-  )
+export function buildBrandTree(model: BrandModel, backdropUri: string): El {
+  const { ink, paper, gilt } = BRAND_PALETTE
+  return el({ width: OG_WIDTH, height: OG_HEIGHT, position: 'relative', backgroundColor: ink, color: paper }, [
+    { type: 'img', props: { src: backdropUri, width: OG_WIDTH, height: OG_HEIGHT, style: { display: 'flex', position: 'absolute', left: 0, top: 0 } } },
+    el({ position: 'absolute', left: TEXT_LEFT, top: 96, width: TEXT_WIDTH, height: 440, flexDirection: 'column' }, [
+      el({ fontFamily: FONT_FAMILY_TITLE, fontSize: TITLE_SIZE, lineHeight: 1.12, letterSpacing: TITLE_SPACING, color: 'transparent', backgroundImage: FOIL, backgroundClip: 'text' }, model.name),
+      el({ marginTop: 18, marginLeft: 10, width: 480, height: 1, backgroundColor: gilt }),
+      el(
+        { marginTop: 26, marginLeft: 10, alignItems: 'center' },
+        [
+          model.clauses.length > 0
+            ? el(
+                { flexDirection: 'column', fontFamily: FONT_FAMILY_TITLE, fontSize: SLOGAN_SIZE, lineHeight: 1.5, letterSpacing: SLOGAN_SPACING, marginRight: 40 },
+                model.clauses.map((c) => el({}, c)),
+              )
+            : null,
+          model.seal ? seal(model.seal) : null,
+        ].filter(Boolean),
+      ),
+    ]),
+  ])
 }
 
 export interface BrandRender {
@@ -135,9 +119,9 @@ const SAFE = 44 // 与结果卡的 OG 图同一条安全线
 
 /** 渲染品牌图。用异步的 renderAsync：同步 render() 会堵住事件循环。 */
 export async function renderBrandCard(model: BrandModel): Promise<BrandRender> {
-  const fonts = await loadCardFonts()
+  const [fonts, backdrop] = await Promise.all([loadCardFonts(), loadCardArt('brand')])
   const nodes: Parameters<typeof findOverflows>[0] = []
-  const svg = await satori(buildBrandTree(model) as never, { width: OG_WIDTH, height: OG_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
+  const svg = await satori(buildBrandTree(model, backdrop) as never, { width: OG_WIDTH, height: OG_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
   const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
   return { png: Buffer.from(png), width: OG_WIDTH, height: OG_HEIGHT, overflows: findOverflows(nodes, OG_WIDTH, OG_HEIGHT, true, SAFE) }
 }

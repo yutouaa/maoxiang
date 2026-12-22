@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Shanshui from "@/components/art/Shanshui";
-import { loadFigure } from "@/components/art/figure";
+import PetPortrait from "@/components/art/PetPortrait";
+import ScrollArt from "@/components/art/ScrollArt";
 import InputForm from "@/components/input/InputForm";
 import { loadCopy } from "@/components/copy/load";
+import { loadPortraits } from "@/lib/portraits";
 
 type Props = { params: Promise<{ species: string }> };
 
@@ -20,26 +21,24 @@ export default async function InputPage({ params }: Props) {
   if (!copy) notFound();
   const { input } = copy;
 
-  const figure = await loadFigure(species);
-
   return (
-    <div className="scene bleed">
+    <div className="scene damask bleed">
       <div className="scene__sky">
-        <Shanshui sun priority />
+        <ScrollArt priority />
+        <div aria-hidden="true" className="fret" />
       </div>
 
-      <div className="mx-auto w-full max-w-[46rem] px-4 pt-20 pb-16 sm:px-8 sm:pt-32 sm:pb-24">
-        <div className="on-paper frame frame-corners reveal">
-          {figure && (
-            // eslint-disable-next-line @next/next/no-img-element -- 内联 SVG，装饰
-            <img className="perch" src={figure} alt="" width={400} height={440} />
-          )}
-          <header className="form-head on-deep">
-            <h1 className="page-title">{input.title}</h1>
-            <p className="mx-auto mt-3 max-w-sm text-[0.9375rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
-          </header>
-          <div className="px-5 py-8 sm:px-12 sm:py-11">
-            <InputForm species={species} copy={input} />
+      <div className="mx-auto w-full max-w-[46rem] px-4 pt-36 pb-16 sm:px-8 sm:pt-52 sm:pb-24">
+        <div className="reveal relative isolate">
+          <PetPortrait portrait={loadPortraits(species)?.scene} className="pet--perch" />
+          <div className="on-paper frame frame-corners">
+            <header className="form-head on-deep damask">
+              <h1 className="page-title">{input.title}</h1>
+              <p className="mx-auto mt-3 max-w-sm text-[0.9375rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
+            </header>
+            <div className="px-5 py-8 sm:px-12 sm:py-11">
+              <InputForm species={species} copy={input} />
+            </div>
           </div>
         </div>
 

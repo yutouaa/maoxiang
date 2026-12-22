@@ -33,10 +33,10 @@ export const CERT_STAMP = { cx: 758, cy: 704, r: 84 } as const
 export const REGIONS = {
   /** 雅号的题款：照片窗口右侧的空白处，竖排。不在窗口里，放上照片也不会被盖住 */
   title: { left: 906, top: 262, width: 76, height: 520 },
-  name: { left: 100, top: 872, width: 880, height: 108 },
-  pillars: { left: 100, top: 992, width: 880, height: 144 },
-  quote: { left: 100, top: 1166, width: 690, height: 186 },
-  qr: { left: 834, top: 1166, width: 140, height: 140 },
+  name: { left: 100, top: 892, width: 880, height: 104 },
+  pillars: { left: 100, top: 1006, width: 880, height: 144 },
+  quote: { left: 100, top: 1176, width: 690, height: 176 },
+  qr: { left: 834, top: 1174, width: 140, height: 140 },
   footer: { left: 100, top: 1356, width: 880, height: 28 },
 } as const
 

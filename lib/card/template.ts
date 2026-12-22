@@ -1,4 +1,4 @@
-// 分享卡版式，和网页同一套青绿山水：上半米黄的天，照片窗口像裱在山前的画心；下半深青，放名字、三柱、引文。
+// 分享卡版式，和网页同一套绛红花卷：上半绢地花卉，照片窗口像裱在花前的画心；下半红绫，放名字、三柱、引文。
 // 只用 satori 支持的 Flexbox 子集（无 grid、无 calc()、无 z-index，层叠靠书写顺序）。
 // 每个有文字的绝对定位容器都带 key="box:xxx"（固定宽高），render.ts 用它做溢出检测：容器里的文字不得超出容器。
 import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, PHOTO_WINDOW, QR_SIZE, REGIONS } from './geometry'
@@ -20,11 +20,12 @@ const text = (style: Style, s: string, key?: string): El => el(style, s, key)
 export interface CardLayoutInput {
   model: CardModel
   theme: CardTheme
-  /** 整张卡的底图；链接预览图用不到 */
+  /** 整张卡的底图 */
   backdropUri: string | null
-  /** 照片窗口里没放照片时的画 */
+  /** 照片窗口里没放照片时的画，640×600 */
   sceneUri: string
-  silhouetteUri: string
+  /** 物种没有登记照片时，画里坐一个剪影；有照片时画里已经有了，为 null */
+  silhouetteUri: string | null
   qrUri: string
   nameSize: number
   quote: { text: string; cite: string | null; fontSize: number } | null
@@ -34,9 +35,9 @@ export const QUOTE_LINE_HEIGHT = 1.6
 export const CITE_SIZE = 26
 
 /** 名字用的亮金，和网页大标题同一个颜色 */
-const TITLE_GOLD = '#f0d68e'
+const TITLE_GOLD = '#f3d79b'
 /** 日柱是命主自己：实金一块，和网页的牌子一样 */
-const SELF_FILL = 'linear-gradient(180deg, #ecd189 0%, #cda43b 100%)'
+const SELF_FILL = 'linear-gradient(180deg, #e7c37d 0%, #c99b48 100%)'
 
 function seal(theme: CardTheme, title: string, box: number, glyph: number, style: Style): El {
   const { palette } = theme
@@ -132,20 +133,16 @@ function quoteBlock(input: CardLayoutInput, regionKey: string, region: { left: n
   )
 }
 
-/** 照片窗口里的画：月下坡上坐着的剪影。scale 是画相对原稿（640×600）的倍数，画按窗口居中裁 */
-function picture(input: CardLayoutInput, win: { width: number; height: number; border: number }, scale: number, figure: { width: number; height: number }): El[] {
+/** 照片窗口里的画：花丛前坐着这一毛色的那一位。scale 是画相对原稿（640×600）的倍数，画贴着窗口底边、左右居中裁 */
+function picture(input: CardLayoutInput, win: { width: number; height: number; border: number }, scale: number): El[] {
   const w = 640 * scale
   const h = 600 * scale
   const left = (win.width - w) / 2 - win.border
-  const top = (win.height - h) / 2 - win.border
-  // 坡顶在画的 486/600 处；剪影的脚在自身高度的 92%，尾巴在右边，整体往左让一点
+  const top = win.height - h - win.border
+  const figure = { width: 380 * scale, height: 418 * scale }
   return [
     img(input.sceneUri, w, h, { position: 'absolute', left, top }),
-    img(input.silhouetteUri, figure.width, figure.height, {
-      position: 'absolute',
-      left: win.width / 2 - win.border - figure.width * 0.55,
-      top: top + 486 * scale - figure.height * 0.92,
-    }),
+    ...(input.silhouetteUri ? [img(input.silhouetteUri, figure.width, figure.height, { position: 'absolute', left: left + (w - figure.width) / 2, top: top + h - figure.height })] : []),
   ]
 }
 
@@ -175,10 +172,10 @@ export function buildCardTree(input: CardLayoutInput): El {
       seal(theme, model.fateTitle, 116, 42, { position: 'absolute', right: 100, top: 84 }),
       // 画心四周留一圈纸边，外面一道细金线
       el({ position: 'absolute', left: W.x - mat, top: W.y - mat, width: W.width + mat * 2, height: W.height + mat * 2, boxSizing: 'border-box', border: `1px solid ${palette.goldDim}`, borderRadius: W.radius + 6, backgroundColor: palette.paper }),
-      // 照片窗口：模板里画剪影；浏览器合成时这块会被挖空，在下面垫照片
+      // 照片窗口：模板里画默认的那一位；浏览器合成时这块会被挖空，在下面垫照片
       el(
         { position: 'absolute', left: W.x, top: W.y, width: W.width, height: W.height, boxSizing: 'border-box', border: `${W.border}px solid ${palette.goldDim}`, borderRadius: W.radius, backgroundColor: palette.ink2, overflow: 'hidden' },
-        picture(input, W, 1, { width: 380, height: 418 }),
+        picture(input, W, 1),
       ),
       titleColumn(input, REGIONS.title, 50),
       // 名字
@@ -212,11 +209,12 @@ export function buildOgTree(input: CardLayoutInput): El {
       fontFamily: FONT_FAMILY_BODY,
     },
     [
+      input.backdropUri ? img(input.backdropUri, OG_WIDTH, OG_HEIGHT, { position: 'absolute', left: 0, top: 0 }) : null,
       ...frame(theme, OG_WIDTH, OG_HEIGHT, 20),
       el({ position: 'absolute', left: 62, top: 62, width: 440, height: 506, boxSizing: 'border-box', border: `1px solid ${palette.goldDim}`, borderRadius: 16, backgroundColor: palette.paper }),
       el(
         { position: 'absolute', left: 72, top: 72, width: win.width, height: win.height, boxSizing: 'border-box', border: `${win.border}px solid ${palette.goldDim}`, borderRadius: 10, backgroundColor: palette.ink2, overflow: 'hidden' },
-        picture(input, win, 0.81, { width: 292, height: 321 }),
+        picture(input, win, 0.82),
       ),
       // 链接预览图没有照片合成，题签贴在画的左上角
       titleColumn(input, { left: 90, top: 92, width: 56, height: 440 }, 34),

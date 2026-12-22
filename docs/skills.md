@@ -28,7 +28,7 @@
 skill 给的是建议，不是命令。和 `AGENTS.md` 的硬规则冲突时，听硬规则：
 
 - **不引入外域资源**（总则 4）。`ui-ux-pro-max` 的字体检索会给 Google Fonts 链接，一律不用；字体走 `npm run fonts:build` 的子集化流程，自托管。
-- **视觉方向已定**：暗色东方风（墨底、朱砂、金线，见 `app/globals.css` 的 `@theme`）。`ui-ux-pro-max` 的 `--design-system` 对通用查询会推荐浅色米色底之类的方案，不采用；它的价值在 UX 规则、对比度和触控尺寸这些底线，不在换配色。`frontend-design` 的「套路清单」用来检查细节是否落了俗套，不用来推翻方向。
+- **视觉方向已定**：绛红花卷（浅藕粉绢底、绛红大色块、淡金描线、公版花卉草虫长卷、真实照片），色值见 `app/theme.css`，素材见 `docs/art.md`。用户否掉过墨底、青绿山水、代码画的插画和古画里的动物，不要再往回改。`ui-ux-pro-max` 的 `--design-system` 不采用；它的价值在 UX 规则、对比度和触控尺寸这些底线，不在换配色。`frontend-design` 的「套路清单」用来检查细节是否落了俗套，不用来推翻方向。
 - **动效约定**见 `docs/frontend.md`：纯 CSS、不用动画库、尊重 `prefers-reduced-motion`。`ui-ux-pro-max` 里的 GSAP 预设不用。
 - **客户端不带 zod**、**页面和组件里不写物种字面量**这些仓库自己的约束，`react-best-practices` 的建议也不能越过去。
 - 查询里不要带生日、猫名等用户数据（总则 5）。

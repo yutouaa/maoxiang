@@ -1,21 +1,21 @@
 // 首页上的测试入口。物种有题库才出现。
 import Link from "next/link";
-import { loadQuizArt } from "@/lib/quiz/art";
+import { loadPortraits } from "@/lib/portraits";
 import { loadQuiz } from "@/lib/quiz/load";
 
 export default function QuizEntry({ species }: { species: string[] }) {
   return species.map((id) => {
     const quiz = loadQuiz(id);
     if (!quiz) return null;
-    const art = loadQuizArt(quiz);
+    const faces = loadPortraits(id)?.faces ?? [];
     return (
       <Link key={id} href={`/${id}/quiz`} className="frame card-hover scroll-reveal mt-6 flex items-center gap-5 px-6 py-6 sm:gap-7 sm:px-9">
-        {art && (
-          <span aria-hidden="true" className="flex shrink-0 -space-x-4">
-            {/* eslint-disable @next/next/no-img-element -- 内联 SVG，不走图片优化 */}
-            <img src={art[1]} alt="" width={72} height={72} className="size-14 rounded-full border-2 border-gilt sm:size-18" />
-            <img src={art[0]} alt="" width={72} height={72} className="size-14 rounded-full border-2 border-gilt sm:size-18" />
-            {/* eslint-enable @next/next/no-img-element */}
+        {faces.length > 0 && (
+          <span aria-hidden="true" className="flex shrink-0 gap-2.5">
+            {faces.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element -- 已裁好的小图，不走图片优化
+              <img key={f.src} src={f.src} alt="" width={f.width} height={f.height} loading="lazy" className="size-14 rounded-full border-2 border-gilt sm:size-20" />
+            ))}
           </span>
         )}
         <span className="min-w-0">

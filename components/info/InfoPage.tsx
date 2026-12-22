@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LinkButton } from "../ui/Button";
 import PageHead from "../ui/PageHead";
 
@@ -19,6 +20,7 @@ export default function InfoPage({
   backHref,
   backLabel,
   tocLabel = "本页目录",
+  children,
 }: {
   title: string;
   lead: string;
@@ -26,6 +28,8 @@ export default function InfoPage({
   backHref?: string;
   backLabel?: string;
   tocLabel?: string;
+  /** 接在章节后面的内容，如出处 */
+  children?: ReactNode;
 }) {
   const showToc = sections.length > 3 && sections.every((s) => s.id);
   return (
@@ -64,6 +68,7 @@ export default function InfoPage({
             </section>
           );
         })}
+        {children}
       </div>
 
       {backHref && backLabel && (

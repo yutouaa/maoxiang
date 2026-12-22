@@ -1,7 +1,7 @@
 import satori from 'satori'
 import { renderAsync } from '@resvg/resvg-js'
 import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, QR_SIZE, REGIONS } from './geometry'
-import { loadCardArt } from './art'
+import { loadCardArt, loadCoatScene } from './art'
 import { FONT_FAMILY_QUOTE, FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
 import { fitBlock, fitSingleLine } from './measure'
 import { qrDataUri } from './qr'
@@ -30,7 +30,7 @@ export interface RenderResult {
 }
 
 const NAME_SIZES = {
-  card: range(96, 44, 4),
+  card: range(84, 44, 4),
   og: range(72, 32, 4),
 }
 const QUOTE_SIZES = {
@@ -47,8 +47,9 @@ function range(from: number, to: number, step: number): number[] {
 export async function renderCard(model: CardModel, variant: CardVariant = 'card'): Promise<RenderResult> {
   const t0 = performance.now()
   const og = variant === 'og'
-  const [fonts, { theme, silhouetteSvg }, sceneUri, backdropUri] = await Promise.all([loadCardFonts(), loadTheme(model.species), loadCardArt('scene'), og ? null : loadCardArt('card')])
-  const group = theme.silhouette.groups[model.coatGroup] ?? theme.silhouette.groups[theme.silhouette.defaultGroup]
+  const [fonts, { theme, silhouetteSvg }, backdropUri] = await Promise.all([loadCardFonts(), loadTheme(model.species), loadCardArt(og ? 'og' : 'card')])
+  const coatGroup = model.coatGroup in theme.silhouette.groups ? model.coatGroup : theme.silhouette.defaultGroup
+  const photoScene = await loadCoatScene(model.species, coatGroup)
 
   const nameMaxWidth = og ? 456 : REGIONS.name.width - 12
   const nameFit = await fitSingleLine(model.name, { fontFamily: FONT_FAMILY_TITLE, lineHeight: 1.2, letterSpacing: og ? 4 : 6 }, NAME_SIZES[variant], nameMaxWidth, fonts.satoriFonts)
@@ -73,8 +74,8 @@ export async function renderCard(model: CardModel, variant: CardVariant = 'card'
     model,
     theme,
     backdropUri,
-    sceneUri,
-    silhouetteUri: silhouetteDataUri(silhouetteSvg, group),
+    sceneUri: photoScene ?? (await loadCardArt('scene')),
+    silhouetteUri: photoScene ? null : silhouetteDataUri(silhouetteSvg, theme.silhouette.groups[coatGroup]),
     qrUri: qrDataUri(model.shareUrl, QR_SIZE, theme.palette.ink, theme.palette.paper),
     nameSize: nameFit.fontSize,
     quote,

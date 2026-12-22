@@ -189,7 +189,7 @@ test.describe('分享面板（ShareCardPanel）', () => {
     await expect(page.getByText('不会上传')).toBeVisible()
 
     // 切回剪影，再切回照片版（不重复合成，直接用上次的结果）
-    await page.getByRole('button', { name: '用剪影' }).click()
+    await page.getByRole('button', { name: '不放照片' }).click()
     await expect(img).toHaveAttribute('data-composed', 'false')
     expect(await img.getAttribute('src')).toBe(`/api/cat/card/${fixture.id}.png`)
     await page.getByRole('button', { name: '放上照片' }).click()

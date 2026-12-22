@@ -2,10 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import Shanshui from "@/components/art/Shanshui";
-import { loadFigure } from "@/components/art/figure";
+import PetPortrait from "@/components/art/PetPortrait";
+import ScrollArt from "@/components/art/ScrollArt";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
-import DriftGlyphs from "@/components/home/DriftGlyphs";
 import { FigurePicture, PillarsPicture, QuotePicture } from "@/components/home/StepPictures";
 import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
@@ -15,6 +14,7 @@ import PageShell from "@/components/ui/PageShell";
 import Seal from "@/components/ui/Seal";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
+import { loadPortraits } from "@/lib/portraits";
 
 /**
  * 分享预览（微信、飞书等读 og:image 的爬虫）：图是品牌图，不属于任何物种。
@@ -74,19 +74,20 @@ export default async function Home() {
   const sources = [...new Set(entries.flatMap((e) => e.copy.home.sources))];
   const quotes = pickQuotes(entries.map((e) => e.id));
   const only = entries.length === 1 ? entries[0] : null;
-  const figure = entries.length > 0 ? await loadFigure(entries[0].id) : null;
+  const portraits = entries.length > 0 ? loadPortraits(entries[0].id) : null;
   const start = { href: only ? `/${only.id}` : "#species", label: only ? only.copy.home.enter : SITE_PICK };
   const pictures: ReactNode[] = [
     <PillarsPicture key="pillars" />,
-    <FigurePicture key="figure" figure={figure} />,
+    <FigurePicture key="figure" portrait={portraits?.window} />,
     <QuotePicture key="quote" quotes={quotes.map((q) => q.quote).filter((q) => [...q].length <= PICTURE_QUOTE_MAX_CHARS).slice(0, 3)} />,
   ];
 
   return (
     <PageShell bleed species={only?.id} speciesLabel={only?.copy.name}>
       <section className="hero">
-        <Shanshui figure={figure} sun priority />
-        <DriftGlyphs />
+        <ScrollArt priority>
+          <PetPortrait portrait={portraits?.scene} plants className="pet--scene" />
+        </ScrollArt>
         <div className="hero__text">
           <h1 className="hero-title">
             <span className="foil-text">{SITE_NAME}</span>
@@ -146,7 +147,7 @@ export default async function Home() {
       {sources.length > 0 && quotes.length > 0 && (
         <>
           <div aria-hidden="true" className="fret" />
-          <section className="on-deep" aria-labelledby="lore-title">
+          <section className="on-deep damask" aria-labelledby="lore-title">
             <div className="home-section grid items-center gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
               <div className="scroll-reveal min-w-0">
                 <div className="flex items-center gap-4">

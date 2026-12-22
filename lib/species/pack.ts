@@ -48,6 +48,7 @@ export const PACK_PARTS = {
   prompts: "prompts",
   card: "card.json",
   assets: "assets",
+  portraits: "portraits.json",
 } as const;
 export type PackPartName = keyof typeof PACK_PARTS;
 

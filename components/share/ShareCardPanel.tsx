@@ -181,7 +181,7 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
           </button>
         ) : null}
         {photo ? (
-          // 按钮文字本身就写明了动作（「用剪影」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
+          // 按钮文字本身就写明了动作（「不放照片」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
           <button type="button" onClick={onToggle} className="btn btn-secondary">
             {wantPhoto ? L.silhouetteOnly : L.withPhoto}
           </button>

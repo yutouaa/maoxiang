@@ -1,0 +1,37 @@
+# 画面素材：画卷、织物、照片
+
+网页、分享卡、品牌图共用同一套画面：一卷工笔花卉草虫、一匹暗花红绫、一条织锦边，画里坐着一只真实照片抠出来的动物。没有代码画的插画。
+
+## 文件
+
+| 文件 | 内容 | 用在 |
+|---|---|---|
+| `public/art/scroll-wide.webp`（2720×1395）、`scroll-small.webp`（1520×780） | 花卉草虫长卷，绢色调浅，上沿淡进页面底色 | 首屏、起盘页、题头、圆窗、页脚；宽窄屏各用一张 |
+| `public/art/foreground.webp` | 从同一幅画里抠出来的两丛叶子和一丛草 | 盖在脚前（`PetPortrait plants`） |
+| `public/art/damask.webp` | 暗花红绫，四边能无缝拼接 | 绛红的大色块（`.damask`、`.page-head`） |
+| `public/art/brocade.webp` | 缠枝织锦，左右能无缝拼接 | `.fret` |
+| `public/pets/<物种>/*.webp` | 默认照片：抠好的透明底图，头像是方图 | 见下 |
+| `lib/card/art/*.jpg`、`species/<物种>/assets/card/<毛色分组>.jpg` | 出图用的底图，由 `node scripts/art/card.mjs` 拼成 | 分享卡、链接预览图、品牌图 |
+
+页面里不直接写图片地址，走 `app/theme.css` 的 `--art-scroll`、`--art-damask`、`--art-brocade`。
+
+## 照片登记：`species/<id>/portraits.json`
+
+`scene` 是坐在画卷里的那一位，`window` 是圆窗和深色块上的那一位（要浅色，压得住绛红），`faces` 是圆头像，`coats` 按毛色分组选图，键与 `card.json` 的 `silhouette.groups` 相同。`photos` 里登记每张图的地址、宽高和出处；主体被原图切断的一侧写进 `edge`，摆的时候那一侧要贴着画框。
+
+读它用 `lib/portraits.ts` 的 `loadPortraits(species)`，只在服务端用。物种没有这个文件时返回 null，画面里空着那个位置，分享卡退回剪影。
+
+换照片：放好图，改 `portraits.json`，跑 `node scripts/art/card.mjs`，把 `CARD_TEMPLATE_VERSION` 加一，更新卡片基线，并在 `THIRD_PARTY_NOTICES.md` 登记。`tests/t2/portraits.test.ts` 会查漏。
+
+## 处理办法
+
+原图都先按内嵌的 ICC 转成 sRGB，否则粉色会发灰。
+
+- **长卷**：用大半径模糊估出绢底的颜色，把底换成浅藕粉，颜料按与底色的距离保留原色，绢纹留六成。左边续了一截画上的空绢，正文后面的一只蚂蚱擦掉了。
+- **红绫**：压暗到能放浅色字，去掉大块明暗，四边交叉淡化成可拼接的一块。
+- **照片**：[rembg](https://github.com/danielgatis/rembg) 发布的 `isnet-general-use` 模型（Apache-2.0）出粗蒙版，[pymatting](https://github.com/pymatting/pymatting)（MIT）细化，胡须和飞毛都留得住。黑猫减了影棚的冷蓝，黑位略抬。
+- **融进画里**：网页上由 CSS 完成（`.pet`）。照片收一点饱和度和反差，罩一层按轮廓裁的绢纹，身下加影子，脚前盖上画里的叶子。换成别的照片也是同一套处理。
+
+## 出处与许可
+
+画与织物是史密森尼学会开放藏品（CC0）。照片取自 Google Open Images 数据集，许可以数据集的标注为准（CC BY 2.0），必须署名：关于页末尾逐张列出，`THIRD_PARTY_NOTICES.md` 也有登记。

@@ -23,12 +23,12 @@ async function realModel() {
 }
 
 describe('品牌图：渲染', () => {
-  it('PNG 魔数、尺寸 1200×630、体积 ≤ 600 KB、无溢出', async () => {
+  it('PNG 魔数、尺寸 1200×630、体积 ≤ 900 KB、无溢出', async () => {
     const r = await renderBrandCard(await realModel())
     expect(r.png.subarray(0, 8).equals(PNG_MAGIC)).toBe(true)
     expect([r.png.readUInt32BE(16), r.png.readUInt32BE(20)]).toEqual([OG_WIDTH, OG_HEIGHT])
     expect([r.width, r.height]).toEqual([1200, 630])
-    expect(r.png.length).toBeLessThanOrEqual(600 * 1024)
+    expect(r.png.length).toBeLessThanOrEqual(900 * 1024) // 底图是画卷的照片，无损压缩下来就是这个量级
     expect(r.overflows, JSON.stringify(r.overflows)).toEqual([])
   })
 
@@ -51,50 +51,34 @@ describe('品牌图：渲染', () => {
     }
   })
 
-  it('站名与口号在画面正中：字形的左右边距相差不超过 8px，主体上下基本居中', async () => {
+  /** 画面里颜色接近 (r,g,b) 的像素围出的框，只看给定区域 */
+  async function bbox(match: (r: number, g: number, b: number) => boolean, x0: number, y0: number, x1: number, y1: number) {
     const { png } = await renderBrandCard(await realModel())
     const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-    const bright = (r: number, g: number, b: number) => r + g + b > 160
-    const bbox = (y0: number, y1: number, x0: number, x1: number) => {
-      let minX = Infinity
-      let maxX = -1
-      let minY = Infinity
-      let maxY = -1
-      for (let y = y0; y < y1; y++) {
-        for (let x = x0; x < x1; x++) {
-          const i = (y * info.width + x) * 3
-          if (!bright(data[i], data[i + 1], data[i + 2])) continue
-          minX = Math.min(minX, x)
-          maxX = Math.max(maxX, x)
-          minY = Math.min(minY, y)
-          maxY = Math.max(maxY, y)
-        }
+    const box = { left: Infinity, top: Infinity, right: -1, bottom: -1, count: 0 }
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const i = (y * info.width + x) * 3
+        if (!match(data[i], data[i + 1], data[i + 2])) continue
+        box.left = Math.min(box.left, x)
+        box.right = Math.max(box.right, x + 1)
+        box.top = Math.min(box.top, y)
+        box.bottom = Math.max(box.bottom, y + 1)
+        box.count++
       }
-      return { left: minX, right: maxX + 1, top: minY, bottom: maxY + 1 }
     }
-    // 只看中间一列的区域（避开画框与右下角的印）
-    const title = bbox(100, 400, 100, 1100)
-    const slogan = bbox(430, 500, 100, 1000)
-    expect(Math.abs((title.left + title.right) / 2 - OG_WIDTH / 2)).toBeLessThanOrEqual(8)
-    expect(Math.abs((slogan.left + slogan.right) / 2 - OG_WIDTH / 2)).toBeLessThanOrEqual(8)
-    // 标题没有被画框或安全线吃掉，口号在标题下面
-    expect(title.left).toBeGreaterThan(100)
-    expect(slogan.top).toBeGreaterThan(title.bottom)
-    expect(Math.abs((title.top + slogan.bottom) / 2 - OG_HEIGHT / 2)).toBeLessThanOrEqual(24)
-  })
+    return box
+  }
+  const crimson = (r: number, g: number, b: number) => r > 95 && r < 190 && g < 60 && b < 80
 
-  it('右下角有一枚朱砂印；左上角没有任何文字或印', async () => {
-    const { png } = await renderBrandCard(await realModel())
-    const { data, info } = await sharp(png).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-    const count = (x0: number, y0: number, x1: number, y1: number, pred: (r: number, g: number, b: number) => boolean) => {
-      let n = 0
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (pred(data[(y * info.width + x) * 3], data[(y * info.width + x) * 3 + 1], data[(y * info.width + x) * 3 + 2])) n++
-      return n
-    }
-    const cinnabar = (r: number, g: number, b: number) => r > 150 && g < 100 && b < 80
-    expect(count(960, 440, 1170, 600, cinnabar)).toBeGreaterThan(1500) // 印是朱砂底，76×76 里大半是红
-    expect(count(40, 40, 340, 200, (r, g, b) => r + g + b > 160)).toBe(0) // 左上角只有墨底（大字「毛」从约 365 起）
-    expect(count(40, 40, 1160, 600, cinnabar) - count(960, 440, 1170, 600, cinnabar)).toBe(0) // 除印之外没有别的朱砂
+  it('站名在左边的空绢上，不压到右边的花；口号与印在它下面', async () => {
+    const title = await bbox(crimson, 40, 60, 780, 380)
+    expect(title.count).toBeGreaterThan(10_000)
+    expect(title.left).toBeGreaterThan(80)
+    expect(title.right).toBeLessThan(620)
+    const stamp = await bbox(crimson, 300, 390, 520, 560)
+    expect(stamp.count).toBeGreaterThan(1500) // 印是朱砂底，64×64 里大半是红
+    expect(stamp.top).toBeGreaterThan(title.bottom)
   })
 })
 
@@ -144,22 +128,19 @@ describe('品牌图：文字来源与缺字降级', () => {
   })
 })
 
-describe('品牌图：调色板与站点主题、物种卡一致', () => {
+describe('品牌图：调色板与站点主题一致', () => {
   const css = fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')
   const token = (name: string) => new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]
 
-  it('ink、ink2、paper、paperDim、gold、cinnabar 与 app/theme.css 的 @theme 一致', () => {
-    expect(BRAND_PALETTE.ink).toBe(token('ink'))
-    expect(BRAND_PALETTE.ink2).toBe(token('ink-2'))
-    expect(BRAND_PALETTE.paper).toBe(token('paper'))
-    expect(BRAND_PALETTE.paperDim).toBe(token('paper-dim'))
-    expect(BRAND_PALETTE.gold).toBe(token('gold'))
-    expect(BRAND_PALETTE.cinnabar).toBe(token('cinnabar'))
+  it('底、字、描线、朱砂与印文都和 app/theme.css 的 @theme 一致', () => {
+    expect(BRAND_PALETTE).toEqual({ ink: token('ink'), paper: token('paper'), gilt: token('gilt'), cinnabar: token('cinnabar'), sealInk: token('seal-ink') })
   })
 
-  it('与已登记物种的结果卡同一套墨、金、朱砂（品牌图与结果卡并排出现时不会割裂）', async () => {
+  it('结果卡的深色块、金、朱砂也取自同一套主题：几张图并排出现时不割裂', async () => {
     const { theme } = await loadTheme('cat')
-    for (const k of Object.keys(BRAND_PALETTE) as (keyof typeof BRAND_PALETTE)[]) expect(BRAND_PALETTE[k]).toBe(theme.palette[k])
+    const deep = css.slice(css.indexOf('.on-deep {'))
+    const onDeep = (name: string) => new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(deep)?.[1]
+    expect(theme.palette).toMatchObject({ ink: onDeep('ink'), paper: onDeep('paper'), paperDim: onDeep('paper-dim'), gold: onDeep('gold'), goldDim: token('gilt'), cinnabar: token('cinnabar') })
   })
 })
 
@@ -174,7 +155,7 @@ describe('品牌图：不含物种字面量', () => {
   })
 
   it('画面树里的每一段文字、每个样式值都没有物种字面量', async () => {
-    const json = JSON.stringify(buildBrandTree(await realModel()))
+    const json = JSON.stringify(buildBrandTree(await realModel(), ''))
     expect(json).not.toMatch(/[猫狗]/)
     expect(json).not.toMatch(/(?<![A-Za-z])(?:cat|dog)(?![a-z])/i)
   })

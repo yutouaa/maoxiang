@@ -10,11 +10,11 @@ type ChartCopy = SpeciesCopy["result"]["chart"];
 const ELEMENTS = ["木", "火", "土", "金", "水"] as const;
 /** 五行柱的填充色（仅装饰；数值与名称都以文字呈现，不靠颜色传达信息） */
 const ELEMENT_COLOR: Record<(typeof ELEMENTS)[number], string> = {
-  木: "#7dba93",
-  火: "#e07b5c",
-  土: "#d9b152",
-  金: "#efe6c8",
-  水: "#83b4d6",
+  木: "#8fc09a",
+  火: "#f0957c",
+  土: "#e2ba6a",
+  金: "#f3e4d8",
+  水: "#93bfdc",
 };
 
 const COLUMNS = ["year", "month", "day"] as const;
