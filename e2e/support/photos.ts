@@ -34,13 +34,18 @@ export async function makeJpeg(
   return { name: opts.name ?? "cat.jpg", mimeType: "image/jpeg", buffer: Buffer.from(raw) };
 }
 
+/** 选照片框里的预览图。画里换上的那只也是 blob: 地址，但它们的 alt 是空的。 */
+const PREVIEW = 'img[src^="blob:"]:not([alt=""])';
+
 /**
  * 读预览图的尺寸和红蓝采样。直接把 <img> 画到 canvas 上取像素，不 fetch blob 地址
  * （站点 CSP 的 connect-src 只允许本域名，fetch(blob:) 会被拦，这正是线上的行为）。
  */
 export async function inspectPreview(page: Page) {
-  return page.evaluate(() => {
-    const img = document.querySelector<HTMLImageElement>('img[src^="blob:"]')!;
+  return page.evaluate(async (selector) => {
+    const img = document.querySelector<HTMLImageElement>(selector)!;
+    // 尺寸文字出来时图不一定载完了（decoding="async"，慢机器上尤其明显），等解码完再读
+    await img.decode();
     const c = document.createElement("canvas");
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
@@ -58,14 +63,14 @@ export async function inspectPreview(page: Page) {
       left: at(0.2, 0.5),
       right: at(0.8, 0.5),
     };
-  });
+  }, PREVIEW);
 }
 
 /** 读预览图的原始字节。需要 fetch(blob:)，所以只能在 bypassCSP 的上下文里用 */
 export async function previewBytes(page: Page): Promise<{ bytes: number[]; type: string; size: number }> {
-  return page.evaluate(async () => {
-    const img = document.querySelector<HTMLImageElement>('img[src^="blob:"]')!;
+  return page.evaluate(async (selector) => {
+    const img = document.querySelector<HTMLImageElement>(selector)!;
     const blob = await (await fetch(img.src)).blob();
     return { bytes: Array.from(new Uint8Array(await blob.arrayBuffer())), type: blob.type, size: blob.size };
-  });
+  }, PREVIEW);
 }
