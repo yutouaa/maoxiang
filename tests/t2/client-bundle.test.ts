@@ -88,6 +88,7 @@ describe("输入页的客户端代码不带 zod", () => {
     const entries = [
       "components/account/AccountView.tsx",
       "components/account/LoginForm.tsx",
+      "components/account/LoginDialog.tsx",
       "components/account/SignedIn.tsx",
       "components/account/MyReadings.tsx",
       "components/account/client.ts",
