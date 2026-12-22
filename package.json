@@ -73,7 +73,7 @@
     "subset-font": "2.10.0",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
-    "typescript": "5.9.3",
+    "typescript": "7.1.2",
     "vitest": "4.1.12"
   }
 }
