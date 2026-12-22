@@ -34,6 +34,8 @@ export const copySchema = z.object({
   /** 物种称呼，如页头小字 */
   name: text,
   home: z.object({ enter: text, desc: text, sources: z.array(text).min(1) }),
+  /** 画里换成自家那只时的说明：处理中、换好了、没抠成（只有圆窗里放照片）、换回按钮、换回之后 */
+  pet: z.object({ swapping: text, done: text, photoOnly: text, restore: text, restored: text }),
   input: z.object({
     title: text,
     intro: text,

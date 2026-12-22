@@ -3,6 +3,7 @@
 // 本文件只在服务端使用（lib/species 仅限服务端）。
 import { readFileSync } from 'node:fs'
 import { getSpeciesPack } from '@/lib/species'
+import { matchCoat } from './coat'
 import { CardThemeSchema, type CardTheme, type SilhouetteGroup } from './types'
 
 export interface LoadedTheme {
@@ -32,10 +33,8 @@ export function resetThemeCacheForTest() {
 
 /** 按毛色特征取值选剪影分组：按声明顺序，先命中先得；都不中用默认组。 */
 export function pickCoatGroup(theme: CardTheme, coatValues: readonly string[]): string {
-  for (const [key, group] of Object.entries(theme.silhouette.groups)) {
-    if (group.match.some((kw) => coatValues.some((v) => v.includes(kw)))) return key
-  }
-  return theme.silhouette.defaultGroup
+  const groups = Object.entries(theme.silhouette.groups).map(([key, { match }]) => ({ key, match }))
+  return matchCoat(groups, coatValues)?.key ?? theme.silhouette.defaultGroup
 }
 
 /** 把剪影 SVG 里的占位符换成分组颜色，输出 data URI。 */

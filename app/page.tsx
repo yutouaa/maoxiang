@@ -3,6 +3,7 @@ import type { Metadata, ResolvingMetadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import PetPortrait from "@/components/art/PetPortrait";
+import PetSwapNote from "@/components/art/PetSwapNote";
 import ScrollArt from "@/components/art/ScrollArt";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import { FigurePicture, PillarsPicture, QuotePicture } from "@/components/home/StepPictures";
@@ -14,7 +15,7 @@ import PageShell from "@/components/ui/PageShell";
 import Seal from "@/components/ui/Seal";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
-import { loadPortraits } from "@/lib/portraits";
+import { loadPortraits, toPicture } from "@/lib/portraits";
 
 /**
  * 分享预览（微信、飞书等读 og:image 的爬虫）：图是品牌图，不属于任何物种。
@@ -78,7 +79,7 @@ export default async function Home() {
   const start = { href: only ? `/${only.id}` : "#species", label: only ? only.copy.home.enter : SITE_PICK };
   const pictures: ReactNode[] = [
     <PillarsPicture key="pillars" />,
-    <FigurePicture key="figure" portrait={portraits?.window} />,
+    <FigurePicture key="figure" species={entries[0]?.id} portrait={portraits && toPicture(portraits.window)} />,
     <QuotePicture key="quote" quotes={quotes.map((q) => q.quote).filter((q) => [...q].length <= PICTURE_QUOTE_MAX_CHARS).slice(0, 3)} />,
   ];
 
@@ -86,7 +87,7 @@ export default async function Home() {
     <PageShell bleed species={only?.id} speciesLabel={only?.copy.name}>
       <section className="hero">
         <ScrollArt priority>
-          <PetPortrait portrait={portraits?.scene} plants className="pet--scene" />
+          <PetPortrait species={entries[0]?.id} portrait={portraits && toPicture(portraits.scene)} plants className="pet--scene" />
         </ScrollArt>
         <div className="hero__text">
           <h1 className="hero-title">
@@ -111,6 +112,7 @@ export default async function Home() {
                 </LinkButton>
               )}
             </div>
+            {entries.length > 0 && <PetSwapNote species={entries[0].id} copy={entries[0].copy.pet} className="mx-auto mt-2 max-w-sm justify-center px-5" />}
           </div>
         </div>
       </section>

@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type MouseEvent } from "react";
 import LoginDialog from "../account/LoginDialog";
+import { nameOwnPet, restorePet, swapPet } from "../art/own-pet";
+import PetSwapNote from "../art/PetSwapNote";
 import { ApiError } from "../api/errors";
 import { createReading } from "../api/client";
 import { rememberReading } from "../api/local";
@@ -55,7 +57,7 @@ function useToday(): Ymd | null {
   }, [key]);
 }
 
-export default function InputForm({ species, copy }: { species: string; copy: SpeciesCopy["input"] }) {
+export default function InputForm({ species, copy, petCopy }: { species: string; copy: SpeciesCopy["input"]; petCopy: SpeciesCopy["pet"] }) {
   const router = useRouter();
   const today = useToday();
   const [draft, setDraft] = useState<InputDraft>(EMPTY_DRAFT);
@@ -109,12 +111,16 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
     [patch],
   );
 
-  /** 换图或移除：旧副本的 blob: 地址立即回收 */
-  const changePhoto = useCallback((next: PreparedPhoto | null) => {
-    ownedPhoto.current?.release();
-    ownedPhoto.current = next;
-    setPhoto(next);
-  }, []);
+  /** 换图或移除：旧副本的 blob: 地址立即回收；画里的那只跟着换、跟着撤 */
+  const changePhoto = useCallback(
+    (next: PreparedPhoto | null) => {
+      ownedPhoto.current?.release();
+      ownedPhoto.current = next;
+      setPhoto(next);
+      void (next ? swapPet(species, next.blob) : restorePet(species));
+    },
+    [species],
+  );
   // 离开输入页而没起盘：把还持有的副本回收掉
   useEffect(
     () => () => {
@@ -157,6 +163,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
       // 照片交给结果页上传识别；这里移交所有权，本组件卸载时不再回收
       if (photo) {
         stashPhoto(created.id, photo);
+        nameOwnPet(species, result.input.name);
         ownedPhoto.current = null;
       }
       router.push(`/${encodeURIComponent(species)}/r/${encodeURIComponent(created.id)}`);
@@ -310,7 +317,10 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
           </details>
         </div>
 
-        <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
+        <div>
+          <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
+          <PetSwapNote species={species} copy={petCopy} className="mt-3" />
+        </div>
 
         {submitError && (
           <div ref={submitErrorRef} tabIndex={-1} className="outline-none">

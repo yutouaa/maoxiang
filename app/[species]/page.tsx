@@ -4,7 +4,7 @@ import PetPortrait from "@/components/art/PetPortrait";
 import ScrollArt from "@/components/art/ScrollArt";
 import InputForm from "@/components/input/InputForm";
 import { loadCopy } from "@/components/copy/load";
-import { loadPortraits } from "@/lib/portraits";
+import { loadPortraits, toPicture } from "@/lib/portraits";
 
 type Props = { params: Promise<{ species: string }> };
 
@@ -20,6 +20,7 @@ export default async function InputPage({ params }: Props) {
   const copy = loadCopy(species);
   if (!copy) notFound();
   const { input } = copy;
+  const portraits = loadPortraits(species);
 
   return (
     <div className="scene damask bleed">
@@ -30,14 +31,14 @@ export default async function InputPage({ params }: Props) {
 
       <div className="mx-auto w-full max-w-[46rem] px-4 pt-36 pb-16 sm:px-8 sm:pt-52 sm:pb-24">
         <div className="reveal relative isolate">
-          <PetPortrait portrait={loadPortraits(species)?.scene} className="pet--perch" />
+          <PetPortrait species={species} portrait={portraits && toPicture(portraits.scene)} className="pet--perch" />
           <div className="on-paper frame frame-corners">
             <header className="form-head on-deep damask">
               <h1 className="page-title">{input.title}</h1>
               <p className="mx-auto mt-3 max-w-sm text-[0.9375rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
             </header>
             <div className="px-5 py-8 sm:px-12 sm:py-11">
-              <InputForm species={species} copy={input} />
+              <InputForm species={species} copy={input} petCopy={copy.pet} />
             </div>
           </div>
         </div>

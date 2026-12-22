@@ -1,13 +1,17 @@
 "use client";
 
 import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
+import { matchCoat } from "@/lib/card/coat";
+import type { FeaturesJSON, LoreResult, PhotoReason, ReadingRecord } from "@/lib/contracts";
+import type { CoatPortraits } from "@/lib/portraits";
 import LoginDialog from "../account/LoginDialog";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
 import { ownedByAccount } from "../api/account";
 import { isMine } from "../api/local";
 import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
+import { restorePet, swapPet, useOwnPet } from "../art/own-pet";
+import PetSwapNote from "../art/PetSwapNote";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import type { PreparedPhoto } from "../photo/prepare";
@@ -43,11 +47,21 @@ const STAGGER = Array.from({ length: 5 }, (_, i) => ({ "--i": i }) as CSSPropert
  */
 const MemoFeaturePanel = memo(FeaturePanel);
 
+/** 照片因为这些原因被拒时，抠出来的就不是自家那只：画里换回默认的 */
+const NOT_THE_PET: readonly PhotoReason[] = ["not_target", "person_in_frame", "unsafe_content"];
+
+/** 题头默认坐谁：按毛色特征挑，还没有特征时用备用的那张 */
+function defaultPortrait(coats: CoatPortraits | null, features: FeaturesJSON | null) {
+  if (!coats) return null;
+  const values = (features?.features ?? []).filter((f) => f.feature === coats.feature).map((f) => f.value);
+  return matchCoat(coats.groups, values)?.picture ?? coats.fallback;
+}
+
 /**
  * 结果页的编排，分两层：这一层只管取记录（取回中、找不到、取失败、就绪）；
  * 就绪后交给 ResultBody，它的状态（识别、特征、解读流）都以记录为初值，不用挂载后再补一次 dispatch。
  */
-export default function ResultView({ species, id, copy, vocab }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
+export default function ResultView({ species, id, copy, vocab, coats = null }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null; coats?: CoatPortraits | null }) {
   const t = copy.result;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
@@ -98,7 +112,7 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
         </Button>
       </div>
     );
-  } else content = <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} />;
+  } else content = <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} coats={coats} />;
 
   return (
     <>
@@ -117,12 +131,16 @@ const needsLogin = (err: unknown) => err instanceof ApiError && err.code === "un
  * 记录到手之后：盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
  * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
  */
-function ResultBody({ species, id, record, copy, vocab }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
+function ResultBody({ species, id, record, copy, vocab, coats }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null; coats: CoatPortraits | null }) {
   const t = copy.result;
   // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致。
   // 本机没有凭证时再问一次账号：换设备登录打开自己的结果，仍是主人
   const [owner, setOwner] = useState<"device" | "account" | null>(() => (isMine(id) ? "device" : null));
   const mine = owner !== null;
+  const { name } = record.input;
+  // 访客自己存的那只不该出现在别人家的结果里
+  const savedPet = useOwnPet(species, name);
+  const ownPet = mine ? savedPet : null;
   const [features, setFeatures] = useState<FeaturesJSON | null>(record.features);
   const [lore, setLore] = useState<LoreResult | null>(record.lore);
   // 输入页暂存了照片、记录里还没有识别结果：挂载后自动上传识别一次。「识别中」第一帧就点亮，生成按钮不会先亮后灭
@@ -155,7 +173,9 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
       stashPhoto(id, photo); // 留着给分享卡在浏览器里合成；不上传以外的任何去处
       try {
         const next = await uploadPhoto(species, id, photo.blob, ctl.signal);
-        if (!ctl.signal.aborted) setFeatures(next);
+        if (ctl.signal.aborted) return;
+        setFeatures(next);
+        if (next.status === "rejected" && next.quality?.reasons.some((r) => NOT_THE_PET.includes(r))) void restorePet(species);
       } catch (err) {
         if (ctl.signal.aborted) return;
         setUploadError(errorMessage(err));
@@ -202,7 +222,13 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
     },
     [species, id],
   );
-  const uploadPicked = useCallback((photo: PreparedPhoto) => void recognize(photo), [recognize]);
+  const uploadPicked = useCallback(
+    (photo: PreparedPhoto) => {
+      void recognize(photo);
+      void swapPet(species, photo.blob, name);
+    },
+    [recognize, species, name],
+  );
 
   // ---- 生成解读 ----
   async function generate() {
@@ -236,7 +262,8 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
   return (
     <>
-      <PageHead title={fill(t.title, { name: record.input.name })}>
+      <PageHead title={fill(t.title, { name })} pet={{ species: mine ? species : undefined, name, portrait: defaultPortrait(coats, features) }}>
+        {mine && <PetSwapNote species={species} name={name} copy={copy.pet} className="mt-4" />}
         {!mine && (
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" data-testid="visitor-banner">
             <LinkButton href={`/${species}`}>{t.visitor.cta}</LinkButton>
@@ -286,8 +313,8 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
           <ShareSlot title={t.actions.share}>
             {stream.phase === "done" && stream.reading ? (
-              // 照片只在浏览器内存里（photo/store），分享面板在本页合成带照片的版本，不上传；没有照片就是剪影版
-              <ShareCardPanel species={species} id={id} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
+              // 自家的照片和抠图只在这台设备上，分享面板在本页合成，不上传；都没有就是默认的那一版
+              <ShareCardPanel species={species} id={id} pet={ownPet} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
             ) : null}
           </ShareSlot>
         </div>

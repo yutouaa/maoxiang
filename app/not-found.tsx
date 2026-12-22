@@ -2,7 +2,7 @@ import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import { LinkButton } from "@/components/ui/Button";
 import PageHead from "@/components/ui/PageHead";
 import PageShell from "@/components/ui/PageShell";
-import { loadPortraits } from "@/lib/portraits";
+import { loadPortraits, toPicture } from "@/lib/portraits";
 
 export const metadata = { title: "找不到这一页" };
 
@@ -21,7 +21,7 @@ export default function NotFound() {
 
   return (
     <PageShell>
-      <PageHead title="找不到这一页" portrait={portraits?.window} />
+      <PageHead title="找不到这一页" pet={{ species: entries[0]?.id, portrait: portraits && toPicture(portraits.window) }} />
       <section className="pt-10">
         <p className="text-lg leading-9 text-paper">链接可能写错了，或者这一页已经不在了。可以从下面直接开始，也可以回到首页。</p>
         {/* 入口是主路径（直达输入页），回首页退为次要；每个都是 44px 高的按钮 */}
