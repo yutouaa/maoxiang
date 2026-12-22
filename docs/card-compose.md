@@ -1,6 +1,6 @@
 # 分享卡：浏览器端照片合成与分享面板（T6-7）
 
-宠物照片只在用户的浏览器里画到分享卡上。服务端出的卡片永远是「剪影版」，不含任何照片；带照片的版本只存在于这一个浏览器标签页的内存里。
+宠物照片只在用户的浏览器里画到分享卡上。服务端出的卡片永远是「无照片版」，不含任何照片；带照片的版本只存在于这一个浏览器标签页的内存里。
 
 ## 规则
 
@@ -8,7 +8,7 @@
 2. 照片不落盘、不进日志：`lib/card/compose.ts` 不调用 `fetch`、`XMLHttpRequest`、`localStorage`、`console`，`tests/card/compose-guard.test.ts` 用静态扫描守着这一点。
 3. 面板不调用 `fetch`：服务端卡片用 `<img>` 加载，照片用 `createImageBitmap` 解码。
 4. 任意方向、任意尺寸的照片都输出 1080×1440 的 PNG：EXIF 方向 1 到 8 都会转正，窄长、超大、极小的照片都按「铺满窗口」裁切。
-5. 合成失败（照片坏了、浏览器不支持）时回到剪影版，并给出提示，不白屏。
+5. 合成失败（照片坏了、浏览器不支持）时回到无照片版，并给出提示，不白屏。
 
 ## 合成过程（`lib/card/compose.ts`）
 
@@ -40,7 +40,7 @@ import { ShareCardPanel } from '@/components/share'
 | --- | --- | --- |
 | `species` | `string` | 物种编号，拼出卡片地址 `/api/{species}/card/{id}.png` |
 | `id` | `string` | 结果编号 |
-| `photo` | `Blob \| null` | 可选。T2-2 前处理后的照片。不传或为 `null` 时只显示剪影版 |
+| `photo` | `Blob \| null` | 可选。T2-2 前处理后的照片。不传或为 `null` 时只显示无照片版 |
 | `labels` | `Partial<ShareLabels>` | 可选。覆盖默认文案（页面文案归各物种的 `copy.json`） |
 | `className` | `string` | 可选 |
 
@@ -50,7 +50,7 @@ import { ShareCardPanel } from '@/components/share'
 
 ## 分享页 meta
 
-结果页的 `generateMetadata` 里用 `buildShareMetadata`，OG 图指向 `/api/{species}/card/{id}.og.png`（1200×630，同样是剪影版）：
+结果页的 `generateMetadata` 里用 `buildShareMetadata`，OG 图指向 `/api/{species}/card/{id}.og.png`（1200×630，同样是无照片版）：
 
 ```ts
 import { buildShareMetadata } from '@/lib/card/meta'
