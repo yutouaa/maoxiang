@@ -56,7 +56,8 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     const src = resolveSource(job)
     const data = fs.readFileSync(src.file)
     const chars = job.charset === 'title' ? cs.title : cs.body
-    const sourceCmap = readCmap(data)
+    // readCmap 只认裸 TTF/OTF；woff2 源（楷体）不读源字数，输出覆盖率照样按裁出来的 TTF 查
+    const sourceCmap = job.file.endsWith('.woff2') ? null : readCmap(data)
     const text = sortedText(chars)
     const t0 = performance.now()
     const subset = await subsetFont(data, text, { targetFormat: job.target })
@@ -69,7 +70,7 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     manifest.fonts.push({
       id: job.id,
       family: job.family,
-      source: { pkg: job.pkg, version: src.version, file: job.file, sha256: sha256(data), glyphsInSource: sourceCmap.size },
+      source: { pkg: job.pkg, version: src.version, file: job.file, sha256: sha256(data), glyphsInSource: sourceCmap?.size ?? null },
       output: { file: path.relative(root, job.out).split(path.sep).join('/'), bytes: subset.length, sha256: sha256(subset) },
       requested: chars.size,
       covered: covered.length,

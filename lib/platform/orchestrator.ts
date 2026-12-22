@@ -34,6 +34,7 @@ import {
   type StreamEvent,
   type VisionAdapter,
 } from "@/lib/contracts";
+import type { ClaimItem, ClaimResultItem, ReadingSummary } from "@/lib/auth/api-paths";
 import { tryGetSpeciesPack } from "@/lib/species";
 import { RateLimitedError } from "./errors";
 import { buildFallbackReading } from "./fallback-reading";
@@ -56,6 +57,8 @@ export interface RequestContext {
   /** 请求方标识（已哈希），用于限流计数。 */
   client: string;
   signal?: AbortSignal;
+  /** 已登录的账号 id；创建结果时据此把结果归到账号名下（匿名为 null 或不传）。 */
+  ownerId?: string | null;
 }
 
 export interface OrchestratorDeps {
@@ -242,8 +245,9 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         lore: null,
         reading: null,
         deleteTokenHash: sha256Hex(deleteToken),
+        ownerId: ctx.ownerId ?? null,
       });
-      log.info("reading.created", { species, id, mode: input.birth.mode });
+      log.info("reading.created", { species, id, mode: input.birth.mode, owned: Boolean(ctx.ownerId) });
       return { id, deleteToken, expiresAt, chart };
     } finally {
       admission.release();
@@ -518,11 +522,43 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     log.info("reading.deleted", { species, id });
   }
 
+  // ------------------------------------------------------------------ 7. 账号名下的结果
+
+  /** 「我的结果」列表上限：本机最多记 20 条，登录后名下可以多一些，列表给 100 条够用。 */
+  const MAX_LISTED = 100;
+
+  function listOwned(ownerId: string): ReadingSummary[] {
+    return deps.store.listByOwner(ownerId, deps.clock.now(), MAX_LISTED);
+  }
+
+  /**
+   * 把本机记着的匿名结果认领到账号名下：凭「结果编号加删除凭证」证明这条结果是你的。
+   * 每一条各自出结果，一条失败不影响别的；重复认领、认领自己的都不报错。
+   */
+  function claimReadings(ownerId: string, items: ClaimItem[]): ClaimResultItem[] {
+    const now = deps.clock.now();
+    const results = items.map((item): ClaimResultItem => {
+      // 物种不认识的按「找不到」处理，不抛错，免得一条坏数据让整批失败
+      if (!tryGetSpeciesPack(item.species)) return { id: item.id, outcome: "gone" };
+      return { id: item.id, outcome: deps.store.claim(item.species, item.id, sha256Hex(item.deleteToken), ownerId, now) };
+    });
+    const claimed = results.filter((r) => r.outcome === "claimed").length;
+    if (claimed > 0) log.info("reading.claimed", { claimed, requested: items.length });
+    return results;
+  }
+
+  /** 账号删除自己名下的结果：不需要删除凭证（换了设备也能删），但只能删自己的。 */
+  function deleteOwned(ownerId: string, species: string, id: string): void {
+    requireSpecies(species);
+    if (!deps.store.deleteOwned(species, id, ownerId)) throw new ContractError("not_found", "找不到这条结果，可能已被删除");
+    log.info("reading.deleted", { species, id, by: "owner" });
+  }
+
   function purgeExpired(): number {
     return deps.store.purgeExpired(deps.clock.now());
   }
 
-  return { createReading, uploadPhoto, editFeatures, openReading, getRecord, currentRecord, deleteReading, purgeExpired };
+  return { createReading, uploadPhoto, editFeatures, openReading, getRecord, currentRecord, deleteReading, listOwned, claimReadings, deleteOwned, purgeExpired };
 }
 
 export type Orchestrator = ReturnType<typeof createOrchestrator>;

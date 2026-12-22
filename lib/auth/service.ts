@@ -252,6 +252,8 @@ export function createAuthService(deps: AuthDeps): AuthService {
     },
 
     async getSession(headers) {
+      // 请求里没有会话 cookie（匿名用户占绝大多数）就不用查库
+      if (!(headers.get("cookie") ?? "").includes("session_token")) return null;
       try {
         const res = await auth.api.getSession({ headers, returnHeaders: true });
         const user = res.response?.user;

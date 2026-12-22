@@ -138,6 +138,12 @@
       "back": "重新起盘"
     },
     "loadFailedTitle": "没能取回这份结果",
+    "visitor": {
+      "note": "这是别人分享的命盘。",
+      "cta": "测测你家的狗",
+      "noReading": "主人还没有生成解读。",
+      "locked": "只有起盘的那台设备能改面相。"
+    },
     "loadFailed": "命盘没有取回来：{message}",
     "retry": "重试",
     "chart": {

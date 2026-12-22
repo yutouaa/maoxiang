@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { AUTH_GUARD_SCHEMA_SQL, AUTH_SCHEMA_SQL } from "@/lib/auth/schema";
+import { AUTH_GUARD_SCHEMA_SQL, AUTH_SCHEMA_SQL, OWNERSHIP_SCHEMA_SQL } from "@/lib/auth/schema";
 import { todayInShanghai } from "@/lib/contracts";
 
 /**
@@ -66,6 +66,11 @@ export const MIGRATIONS: Migration[] = [
     version: 4,
     description: "验证码防刷事件",
     sql: AUTH_GUARD_SCHEMA_SQL,
+  },
+  {
+    version: 5,
+    description: "结果归属账号",
+    sql: OWNERSHIP_SCHEMA_SQL,
   },
 ];
 

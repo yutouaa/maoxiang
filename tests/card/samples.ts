@@ -19,6 +19,7 @@ export function sample(over: Partial<CardModel> = {}): CardModel {
     name: '橘子',
     fateTitle: '大林木命',
     pillars: pillars(['甲辰', '乙丑', '丙午'], [['木', '土'], ['木', '土'], ['火', '火']]),
+    title: null,
     quote: { text: '一种三足猫，人家得此主富乐', cite: '《猫苑》· 引书' },
     coatGroup: 'orange',
     shareUrl: 'http://localhost:3000/cat/r/abc123xyz',
@@ -28,8 +29,8 @@ export function sample(over: Partial<CardModel> = {}): CardModel {
 
 /** 三组毛色（外加默认组）的基线样例，覆盖短名、长名、最长引文 */
 export const BASELINE: Record<string, CardModel> = {
-  orange: sample(),
-  black: sample({ name: '黑糖团子今日', coatGroup: 'black', fateTitle: '海中金命', quote: { text: LONGEST_QUOTE, cite: '《猫苑》· 引书' } }),
+  orange: sample({ title: '金丝', quote: { text: '汉按：纯黄为金丝，宜母猫', cite: '《猫苑》· 黄汉按语' } }),
+  black: sample({ name: '黑糖团子今日', title: '银枪拖铁瓶', coatGroup: 'black', fateTitle: '海中金命', quote: { text: LONGEST_QUOTE, cite: '《猫苑》· 引书' } }),
   white: sample({ name: '十二个字的猫名字也不溢出', coatGroup: 'white', fateTitle: '涧下水命', quote: { text: '猫公三足，主翁富乐', cite: '《猫乘》· 相猫经原文' } }),
   calico: sample({ name: '三花', coatGroup: 'calico', fateTitle: '天上火命', quote: null }),
   tabby: sample({ name: 'Mimi 小狸', coatGroup: 'tabby', fateTitle: '城头土命' }),

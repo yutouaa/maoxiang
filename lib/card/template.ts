@@ -69,6 +69,23 @@ function pillarsRow(input: CardLayoutInput, colWidth: number, ganzhiSize: number
   )
 }
 
+/** 雅号题款：「雅号」两字小字在上，名号大字竖排在下。satori 没有竖排，一字一个盒子往下摞 */
+function titleColumn(input: CardLayoutInput, box: { left: number; top: number; width: number; height: number }, glyph: number): El | null {
+  const { model, theme } = input
+  if (!model.title || !theme.titles) return null
+  const { palette } = theme
+  const column = (chars: string, style: Style) => [...chars].map((c) => el({ justifyContent: 'center', width: box.width, ...style }, c))
+  return el(
+    { position: 'absolute', left: box.left, top: box.top, width: box.width, height: box.height, flexDirection: 'column', alignItems: 'center' },
+    [
+      ...column(theme.titles.label, { fontSize: Math.round(glyph * 0.42), lineHeight: 1.35, color: palette.paperDim }),
+      el({ width: 2, height: Math.round(glyph * 0.6), marginTop: 8, marginBottom: 10, backgroundColor: palette.cinnabar }),
+      ...column(model.title, { fontFamily: FONT_FAMILY_TITLE, fontSize: glyph, lineHeight: 1.15, color: palette.gold }),
+    ],
+    'box:title',
+  )
+}
+
 function quoteBlock(input: CardLayoutInput, regionKey: string, region: { left: number; top: number; width: number; height: number }, citeSize: number): El | null {
   const { quote, theme } = input
   if (!quote) return null
@@ -124,6 +141,7 @@ export function buildCardTree(input: CardLayoutInput): El {
         },
         img(input.silhouetteUri, 380, 418),
       ),
+      titleColumn(input, REGIONS.title, 52),
       // 名字
       el({ position: 'absolute', ...REGIONS.name, alignItems: 'center', justifyContent: 'center' }, text({ fontFamily: FONT_FAMILY_TITLE, fontSize: input.nameSize, lineHeight: 1.2, letterSpacing: 6, color: palette.paper }, model.name), 'box:name'),
       // 三柱
@@ -160,6 +178,8 @@ export function buildOgTree(input: CardLayoutInput): El {
         { position: 'absolute', left: 72, top: 72, width: 420, height: 486, boxSizing: 'border-box', border: `5px solid ${palette.gold}`, borderRadius: 26, backgroundColor: palette.ink2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
         img(input.silhouetteUri, 300, 330),
       ),
+      // 链接预览图没有照片合成，题款放在剪影框左侧的空白里
+      titleColumn(input, { left: 84, top: 96, width: 44, height: 420 }, 34),
       el({ position: 'absolute', left: col.left, top: 70, width: col.width, alignItems: 'center' }, [
         text({ fontFamily: FONT_FAMILY_TITLE, fontSize: 40, lineHeight: 1.2, color: palette.gold, letterSpacing: 10 }, brand.name),
         text({ marginLeft: 18, fontSize: 20, lineHeight: 1.3, color: palette.paperDim, letterSpacing: 3 }, brand.tagline),

@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
+import { isMine } from "../api/local";
 import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
 import { fill } from "../copy/fill";
@@ -113,6 +114,8 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
  */
 function ResultBody({ species, id, record, copy, vocab }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
   const t = copy.result;
+  // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致
+  const [mine] = useState(() => isMine(id));
   const [features, setFeatures] = useState<FeaturesJSON | null>(record.features);
   const [lore, setLore] = useState<LoreResult | null>(record.lore);
   // 输入页暂存了照片、记录里还没有识别结果：挂载后自动上传识别一次。「识别中」第一帧就点亮，生成按钮不会先亮后灭
@@ -208,7 +211,7 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
   const streaming = stream.phase === "streaming";
   // 解读在写或已写好：面相是它的依据，锁住（服务端同样拒绝改）。写失败（没落库）就解锁
-  const locked = streaming || stream.reading !== null;
+  const locked = !mine || streaming || stream.reading !== null;
 
   return (
     <>
@@ -217,6 +220,12 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
       <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
         <header className="reveal min-w-0 lg:col-span-2">
           <h1 className="font-kai text-4xl tracking-[0.1em] break-words text-paper">{fill(t.title, { name: record.input.name })}</h1>
+          {!mine && (
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3" data-testid="visitor-banner">
+              <p className="text-sm leading-7 text-paper-dim">{t.visitor.note}</p>
+              <LinkButton href={`/${species}`}>{t.visitor.cta}</LinkButton>
+            </div>
+          )}
         </header>
 
         <ResultAside labelledBy="chart-title flow-title">
@@ -240,6 +249,7 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
               vocab={vocab}
               loreCount={lore ? lore.hits.length : null}
               locked={locked}
+              lockedNote={mine ? undefined : t.visitor.locked}
               onUpload={uploadPicked}
               onSave={saveFeatures}
             />
@@ -250,6 +260,7 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
             stream={stream}
             copy={t}
             generateDisabled={recognizing}
+            readOnlyNote={mine ? undefined : t.visitor.noReading}
             onGenerate={() => void generate()}
           />
 
@@ -261,9 +272,9 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
           </ShareSlot>
         </div>
 
-        <ResultActions species={species} id={id} copy={t.actions} className="lg:col-span-2" />
+        <ResultActions species={species} id={id} copy={t.actions} visitorCta={mine ? undefined : t.visitor.cta} className="lg:col-span-2" />
       </div>
-      {stream.phase === "idle" && !stream.reading && (
+      {mine && stream.phase === "idle" && !stream.reading && (
         <GenerateBar features={features} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
       )}
     </>
@@ -280,12 +291,15 @@ function ReadingCard({
   stream,
   copy: t,
   generateDisabled,
+  readOnlyNote,
   onGenerate,
 }: {
   species: string;
   stream: StreamState;
   copy: ResultCopy;
   generateDisabled: boolean;
+  /** 访客：没有解读时只显示这句话，不给生成按钮 */
+  readOnlyNote?: string;
   onGenerate: () => void;
 }) {
   const streaming = stream.phase === "streaming";
@@ -296,7 +310,8 @@ function ReadingCard({
 
   return (
     <Card id="reading" title={t.reading.title} className="reveal" style={STAGGER[4]}>
-      {!hasReading && !streaming && (
+      {!hasReading && !streaming && readOnlyNote !== undefined && <p className="text-sm leading-7 text-paper-dim">{readOnlyNote}</p>}
+      {!hasReading && !streaming && readOnlyNote === undefined && (
         <>
           <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
           {/* 窄屏的按钮吸在屏幕底部（GenerateBar），这里只给宽屏。隐藏放在外层：.btn 自己定了 display，盖得过工具类 */}

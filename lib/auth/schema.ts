@@ -81,3 +81,12 @@ export const AUTH_GUARD_SCHEMA_SQL = `
   CREATE INDEX auth_events_client ON auth_events (kind, client, at);
   CREATE INDEX auth_events_day ON auth_events (kind, day);
 `;
+
+/**
+ * 结果归属（迁移 5）：readings 加 owner_id，指向 user。没有账号的匿名结果为 NULL，和以前一模一样。
+ * 外键级联：注销账号（删 user 行）时，名下的结果一并删除，不留孤儿数据。
+ */
+export const OWNERSHIP_SCHEMA_SQL = `
+  ALTER TABLE readings ADD COLUMN owner_id TEXT REFERENCES "user" ("id") ON DELETE CASCADE;
+  CREATE INDEX readings_owner ON readings (owner_id, created_at);
+`;

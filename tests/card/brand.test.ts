@@ -93,7 +93,7 @@ describe('品牌图：渲染', () => {
     }
     const cinnabar = (r: number, g: number, b: number) => r > 150 && g < 100 && b < 80
     expect(count(960, 440, 1170, 600, cinnabar)).toBeGreaterThan(1500) // 印是朱砂底，76×76 里大半是红
-    expect(count(40, 40, 400, 200, (r, g, b) => r + g + b > 160)).toBe(0) // 左上角只有墨底
+    expect(count(40, 40, 340, 200, (r, g, b) => r + g + b > 160)).toBe(0) // 左上角只有墨底（大字「毛」从约 365 起）
     expect(count(40, 40, 1160, 600, cinnabar) - count(960, 440, 1170, 600, cinnabar)).toBe(0) // 除印之外没有别的朱砂
   })
 })

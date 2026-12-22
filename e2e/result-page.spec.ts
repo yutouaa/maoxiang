@@ -393,12 +393,37 @@ test.describe("结果页：删除", () => {
     expect(await page.evaluate(() => localStorage.getItem("maoxiang.readings.v1"))).not.toContain("tok-1234567890abcdef");
   });
 
-  test("删除凭证不在本机：说明只能在起盘的设备上删，不发请求", async ({ page }) => {
+  test("页面打开后本机凭证被清掉：说明只能在起盘的设备上删，不发请求", async ({ page }) => {
     const seen = await mockApi(page, exact, { record: exact.record });
     await page.goto(`/cat/r/${exact.id}`);
     await page.getByRole("button", { name: "删除这份结果" }).click();
+    await page.evaluate(() => localStorage.removeItem("maoxiang.readings.v1"));
     await page.getByRole("button", { name: "确定删除" }).click();
     await expect(main(page).getByRole("alert")).toContainText("删除凭证不在本机");
     expect(seen.some((s) => s.method === "DELETE")).toBe(false);
+  });
+});
+
+test.describe("结果页：点开分享链接的访客", () => {
+  test("看得到解读与「测测你家的猫」，没有删除、没有改面相", async ({ page }) => {
+    const seen = await mockApi(page, exact, { record: exact.record, visitor: true });
+    await page.goto(`/cat/r/${exact.id}`);
+    const banner = page.getByTestId("visitor-banner");
+    await expect(banner.getByRole("link", { name: "测测你家的猫" })).toBeVisible();
+    await expect(page.locator("#reading [data-basis]").first()).toBeVisible();
+    await expect(page.locator("#features").getByRole("button")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "删除这份结果" })).toHaveCount(0);
+    expect(seen.every((s) => s.method === "GET")).toBe(true);
+    await banner.getByRole("link", { name: "测测你家的猫" }).click();
+    await page.waitForURL((u) => u.pathname === "/cat");
+  });
+
+  test("主人还没生成解读：访客看到说明，没有生成按钮（手机也没有吸底条）", async ({ page }) => {
+    await mockApi(page, exact, { record: draftRecord(), visitor: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/cat/r/${exact.id}`);
+    await expect(page.locator("#reading")).toContainText("主人还没有生成解读");
+    await expect(page.getByRole("button", { name: "生成解读" })).toHaveCount(0);
+    await expect(page.getByTestId("generate-bar")).toHaveCount(0);
   });
 });
