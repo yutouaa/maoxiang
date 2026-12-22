@@ -9,7 +9,7 @@
 
 import { CARD_HEIGHT, CARD_WIDTH, PHOTO_WINDOW } from './geometry'
 
-export type PhotoSource = Blob | ImageBitmap | HTMLImageElement
+export type PhotoSource = Blob | ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas
 export type TemplateSource = ImageBitmap | HTMLImageElement | HTMLCanvasElement
 
 export interface ComposeOptions {
@@ -46,7 +46,8 @@ async function decodePhoto(photo: PhotoSource): Promise<Decoded> {
   if (typeof HTMLImageElement !== 'undefined' && photo instanceof HTMLImageElement) {
     return { source: photo, width: photo.naturalWidth, height: photo.naturalHeight, close() {} }
   }
-  const blob = photo as Blob
+  if (!(photo instanceof Blob)) return { source: photo, width: photo.width, height: photo.height, close() {} }
+  const blob = photo
   try {
     const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' })
     return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close() }
@@ -68,7 +69,7 @@ async function decodePhoto(photo: PhotoSource): Promise<Decoded> {
   }
 }
 
-function createCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
+export function createCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
   const c = document.createElement('canvas')
   c.width = width

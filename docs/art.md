@@ -11,6 +11,7 @@
 | `public/art/damask.webp` | 暗花红绫，四边能无缝拼接 | 绛红的大色块（`.damask`、`.page-head`） |
 | `public/art/brocade.webp` | 缠枝织锦，左右能无缝拼接 | `.fret` |
 | `public/pets/<物种>/*.webp` | 默认照片：抠好的透明底图，头像是方图 | 见下 |
+| `public/art/card-scene.webp` | 没有主角的窗口底画，与 `lib/card/art/card-scene.jpg` 同一张 | 浏览器里把自家的那只画进分享卡 |
 | `lib/card/art/*.jpg`、`species/<物种>/assets/card/<毛色分组>.jpg` | 出图用的底图，由 `node scripts/art/card.mjs` 拼成 | 分享卡、链接预览图、品牌图 |
 
 页面里不直接写图片地址，走 `app/theme.css` 的 `--art-scroll`、`--art-damask`、`--art-brocade`。
@@ -22,6 +23,24 @@
 读它用 `lib/portraits.ts` 的 `loadPortraits(species)`，只在服务端用。物种没有这个文件时返回 null，画面里空着那个位置，分享卡退回剪影。
 
 换照片：放好图，改 `portraits.json`，跑 `node scripts/art/card.mjs`，把 `CARD_TEMPLATE_VERSION` 加一，更新卡片基线，并在 `THIRD_PARTY_NOTICES.md` 登记。`tests/t2/portraits.test.ts` 会查漏。
+
+## 换成用户自家的那只
+
+用户选过照片，画里默认的那只就换成他自己的。抠图在浏览器里做（`components/pet-cutout`，见 [pet-cutout.md](pet-cutout.md)），这里只管画面：
+
+- `components/art/PetPortrait.tsx`：每个位置都用它。给了 `species` 就会换；再给 `name`，只有名字对得上（同一只）才换；`round` 表示圆窗，没抠成的方形照片也能放。没有、没抠成、还没读出来时用 `portrait` 给的默认照片。
+- `components/art/own-pet.ts`：`swapPet(species, photo, name)` 开始换，`restorePet(species)` 换回并删除，`nameOwnPet` 补记名字，`useOwnPet` 读。名字存在 localStorage 的 `maoxiang.own-pet.v1`，图存在 IndexedDB。
+- `components/art/PetSwapNote.tsx`：处理中、换好了、没抠成三种说明，加「换回默认的」按钮。选照片的地方、首页首屏、结果页题头各放一个。
+- `lib/card/scene.ts`：`drawScene` 把抠好的图画进窗口底画，交给 `composeCardWithPhoto`，摆法和 `scripts/art/card.mjs` 一致。
+
+| 位置 | 换的条件 | 没抠成时 |
+|---|---|---|
+| 首页首屏、起盘页、404 | 有抠好的图 | 默认照片 |
+| 首页圆窗 | 有图 | 方形照片铺满圆窗 |
+| 结果页题头 | 主人自己的结果，且名字对得上 | 按毛色配的默认照片 |
+| 分享卡窗口（浏览器里合成） | 同上 | 照片铺满窗口 |
+
+照片识别判定不是目标物种、有人入镜或不宜内容时，结果页会自动换回默认的。服务端出的分享卡和链接预览图不含用户的图。
 
 ## 处理办法
 

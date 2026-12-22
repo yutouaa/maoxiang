@@ -1,10 +1,10 @@
 # 分享卡：浏览器端照片合成与分享面板（T6-7）
 
-宠物照片只在用户的浏览器里画到分享卡上。服务端出的卡片永远是「无照片版」，不含任何照片；带照片的版本只存在于这一个浏览器标签页的内存里。
+宠物照片只在用户的浏览器里画到分享卡上。服务端出的卡片永远是「无照片版」，不含任何照片；带照片的版本只存在于这一个浏览器标签页的内存里（抠好的图另存在本机，见 [art.md](art.md)）。
 
 ## 规则
 
-1. 照片不上传：合成全程不发网络请求（e2e 里断网也能合成，并且统计请求数为 0）。
+1. 照片不上传：合成照片全程不发网络请求（e2e 里断网也能合成，并且统计请求数为 0）。把抠好的图放进画里时，只从本站取两张底图。
 2. 照片不落盘、不进日志：`lib/card/compose.ts` 不调用 `fetch`、`XMLHttpRequest`、`localStorage`、`console`，`tests/card/compose-guard.test.ts` 用静态扫描守着这一点。
 3. 面板不调用 `fetch`：服务端卡片用 `<img>` 加载，照片用 `createImageBitmap` 解码。
 4. 任意方向、任意尺寸的照片都输出 1080×1440 的 PNG：EXIF 方向 1 到 8 都会转正，窄长、超大、极小的照片都按「铺满窗口」裁切。
@@ -33,13 +33,14 @@ const blob = await composeCardWithPhoto({ template: templateImage, photo: photoB
 ```tsx
 import { ShareCardPanel } from '@/components/share'
 
-<ShareCardPanel species={species} id={id} photo={photoBlob} />
+<ShareCardPanel species={species} id={id} pet={ownPet} photo={photoBlob} />
 ```
 
 | 属性 | 类型 | 说明 |
 | --- | --- | --- |
 | `species` | `string` | 物种编号，拼出卡片地址 `/api/{species}/card/{id}.png` |
 | `id` | `string` | 结果编号 |
+| `pet` | `PetCutout \| null` | 可选。这台设备上存着的自家那只（`components/art/own-pet.ts` 的 `useOwnPet`）。抠好的图优先于 `photo`：坐进窗口的画里（`lib/card/scene.ts`）；没抠成的方形照片在没有 `photo` 时铺满窗口 |
 | `photo` | `Blob \| null` | 可选。T2-2 前处理后的照片。不传或为 `null` 时只显示无照片版 |
 | `labels` | `Partial<ShareLabels>` | 可选。覆盖默认文案（页面文案归各物种的 `copy.json`） |
 | `className` | `string` | 可选 |

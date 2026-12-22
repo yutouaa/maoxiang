@@ -1,6 +1,7 @@
 // 分享卡与品牌图的底图：用 public/art 里的画卷、红绫、织锦，和 species/<id>/portraits.json 登记的照片拼成。
 //   node scripts/art/card.mjs        重拼（产物进仓库，日常构建不需要跑；换了画、照片或配色才要重跑）
-// 产物：lib/card/art/ 下的 {card,og,brand}-bg.jpg 与 card-scene.jpg（没有照片的物种用），以及 species/<id>/assets/card/<毛色分组>.jpg。
+// 产物：lib/card/art/ 下的 {card,og,brand}-bg.jpg 与 card-scene.jpg（没有照片的物种用）、public/art/card-scene.webp（浏览器里合成用），
+// 以及 species/<id>/assets/card/<毛色分组>.jpg。
 // 出图的库叠不动半透明的大图，所以先拼成不透明的 JPEG，服务端直接贴。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -114,4 +115,6 @@ async function scenes(species, back) {
 
 const withPortraits = fs.readdirSync(at('species')).filter((id) => fs.existsSync(at('species', id, 'portraits.json')))
 const back = await sceneBack()
+// 浏览器里把用户自家的那只放进同一张画（lib/card/scene.ts），所以站内也要一份
+await sharp(back).webp({ quality: 82 }).toFile(path.join(ART, 'card-scene.webp'))
 await Promise.all([card(), og(), brand(), save(sharp(back), at('lib', 'card', 'art', 'card-scene.jpg'), 84), ...withPortraits.map((id) => scenes(id, back))])

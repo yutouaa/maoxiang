@@ -3,8 +3,9 @@ import path from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { ART_CREDITS } from "@/components/art/credits";
-import { loadTheme } from "@/lib/card/theme";
-import { loadPortraits } from "@/lib/portraits";
+import { loadTheme, pickCoatGroup } from "@/lib/card/theme";
+import { matchCoat } from "@/lib/card/coat";
+import { loadCoatPortraits, loadPortraits } from "@/lib/portraits";
 import { listSpecies } from "@/lib/species";
 
 const ROOT = process.cwd();
@@ -40,12 +41,25 @@ describe("默认照片的登记", () => {
       }
     });
 
+    it(`${id}：结果页题头按毛色挑的默认照片，和分享卡挑的是同一只；送到浏览器的不带署名`, async () => {
+      const coats = (await loadCoatPortraits(id))!;
+      const { theme } = await loadTheme(id);
+      expect(coats.feature).toBe(theme.coatFeature);
+      for (const group of Object.values(theme.silhouette.groups)) {
+        const values = group.match.slice(0, 1);
+        const picture = matchCoat(coats.groups, values)?.picture ?? coats.fallback;
+        expect(picture.src, values.join()).toBe(portraits.coats[pickCoatGroup(theme, values)].src);
+        expect(picture).not.toHaveProperty("credit");
+      }
+    });
+
     it(`${id}：摄影师、原图、许可都登记在 THIRD_PARTY_NOTICES.md`, () => {
       for (const { credit } of portraits.photos) for (const text of [credit.author, credit.source]) expect(notices, text).toContain(text);
     });
   }
 
-  it("没有登记照片的物种返回 null，画面空着那个位置", () => {
+  it("没有登记照片的物种返回 null，画面空着那个位置", async () => {
+    expect(await loadCoatPortraits("fixture-dog")).toBeNull();
     expect(loadPortraits("fixture-dog")).toBeNull();
     expect(loadPortraits("no-such-species")).toBeNull();
   });

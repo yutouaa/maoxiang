@@ -172,6 +172,7 @@ body::before {
 .page-head {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   padding-block: 2.75rem 4rem;
   background: var(--art-damask) 50% 0 / 60rem auto var(--color-deep);
 }
@@ -194,11 +195,29 @@ body::before {
   border-block: 1px solid var(--brocade-line);
 }
 .page-head__pet {
-  position: absolute;
-  right: max(1.25rem, 50vw - 50%);
+  /* 右缘与页头、宽正文的右缘对齐 */
+  right: max(1rem, 50% - 34rem);
   bottom: 23px;
-  width: clamp(6rem, 16vw, 11rem);
-  height: clamp(7rem, 17vw, 12rem);
+  width: clamp(6.5rem, 18vw, 13rem);
+  height: clamp(6.5rem, 17vw, 12rem);
+}
+/* 背后一团微光，深毛色的也看得清轮廓 */
+.page-head__pet::before {
+  content: "";
+  position: absolute;
+  inset: -12% -22% 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-gilt) 30%, transparent), transparent);
+}
+/* 原图把身子切断的那一侧贴着屏幕边；断在左边的翻个面 */
+.page-head__pet[data-edge] {
+  right: 0;
+}
+.page-head__pet[data-edge="left"] {
+  transform: scaleX(-1);
+}
+/* 字给它让出地方 */
+.page-head:has(> .page-head__pet) > :not(.page-head__pet) {
+  margin-right: clamp(6rem, 18vw, 13.5rem);
 }
 .page-title {
   font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.25rem);
@@ -876,6 +895,46 @@ body:has(.wide-page) main {
   object-position: 50% 100%;
   filter: saturate(0.9) contrast(0.96) sepia(0.06);
 }
+.pet[data-edge="left"] > * {
+  object-position: 0 100%;
+  mask-position: 0 100%;
+}
+.pet[data-edge="right"] > * {
+  object-position: 100% 100%;
+  mask-position: 100% 100%;
+}
+/* 自家的照片拍法不一：身子常被照片边缘切断。往下沉一点让花草或帖子挡住，两侧的直边淡出去 */
+.pet[data-own="cutout"] > img {
+  inset: auto auto 0 50%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  transform: translate(-50%, 5%);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.pet[data-own="cutout"] > .pet__silk {
+  transform: translateY(5%);
+}
+/* 没抠成的方形照片：铺满圆窗 */
+.pet[data-own="photo"] {
+  inset: 0;
+}
+.pet[data-own="photo"] > img {
+  object-fit: cover;
+}
+.pet[data-own="photo"] > .pet__silk {
+  mask-image: none;
+}
+/* 换成自家的那只时浮现出来 */
+.pet[data-own] {
+  animation: pet-in 0.7s ease-out;
+}
+@keyframes pet-in {
+  from {
+    opacity: 0;
+  }
+}
 .pet__silk {
   background: var(--art-scroll) 0 62% / 160rem auto var(--silk);
   opacity: 0.055;
@@ -911,11 +970,18 @@ body:has(.wide-page) main {
   width: 34%;
   height: 57%;
 }
+/* 自家的照片多半比默认那张宽，窄屏上往里挪，免得半边脸在屏幕外 */
+.pet--scene[data-own] {
+  left: 36.4%;
+}
 @media (min-width: 48rem) {
   .pet--scene {
     left: 32%;
     width: 26%;
     height: 43%;
+  }
+  .pet--scene[data-own] {
+    left: 32%;
   }
 }
 .hero-title {
@@ -966,6 +1032,29 @@ body:has(.wide-page) main {
     background: none;
     -webkit-text-fill-color: currentColor;
   }
+}
+
+/* 画里换成了自家的那只：一行说明和「换回默认的」 */
+.pet-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-paper-dim);
+}
+.pet-note__restore {
+  min-height: 2.75rem;
+  color: var(--color-gold);
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 0.35em;
+  cursor: pointer;
+}
+.pet-note__restore:hover {
+  text-decoration-color: currentColor;
 }
 
 /* 首屏：字写在空绢上，花和坐着的那一位在下面。高度取一屏减去页头 */

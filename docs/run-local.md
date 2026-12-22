@@ -41,7 +41,7 @@ npm run dev:mock
 | ![解读](screenshots/desktop-04-reading.jpg) | ![解读](screenshots/mobile-04-reading.jpg) |
 | ![分享位](screenshots/desktop-05-share-panel.jpg) | ![分享位](screenshots/mobile-05-share-panel.jpg) |
 
-解读完成后结果页出现分享位：服务端出图（`GET /api/cat/card/<结果编号>.png`）是无照片版，输入页放过照片的话，浏览器里会把照片合成到卡上（照片不上传、不保存，见 [card-compose.md](card-compose.md)）。下面左边是服务端出的无照片版，右边是浏览器合成的带照片版（照片是示意图）：
+解读完成后结果页出现分享位：服务端出图（`GET /api/cat/card/<结果编号>.png`）是无照片版，输入页放过照片的话，浏览器里会把猫从照片里抠出来、放进卡上的画里（没抠成就直接放照片；不为此上传，见 [card-compose.md](card-compose.md)）。下面左边是服务端出的无照片版，右边是浏览器合成的带照片版（照片是示意图）：
 
 | 无照片版（服务端） | 带照片版（浏览器合成） |
 | --- | --- |
@@ -112,4 +112,4 @@ npm run dev
 
 ## 隐私
 
-照片只在浏览器里处理：识别用的前处理在本机浏览器完成，分享卡上的照片也只在浏览器里合成。服务端的数据库、文件和日志里不会有照片，也不会有生日明文。详见 [card-compose.md](card-compose.md)。
+照片只在浏览器里处理：识别用的前处理在本机浏览器完成，把猫抠出来、换进画面和分享卡也只在浏览器里做，抠出来的图只存在这台设备上。服务端的数据库、文件和日志里不会有照片，也不会有生日明文。详见 [card-compose.md](card-compose.md)。

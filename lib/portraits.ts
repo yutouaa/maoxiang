@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { schemaVersionSchema } from "@/lib/contracts";
 import { tryGetSpeciesPack } from "@/lib/species";
+import { loadTheme } from "@/lib/card/theme";
 
 const photoSchema = z.strictObject({
   /** 站内地址。用在画里的是透明底、裁到主体外框的图，按底边对齐摆放 */
@@ -61,5 +62,29 @@ export function loadPortraits(species: string): Portraits | null {
     faces: f.faces.map((id) => f.photos[id]),
     coats: Object.fromEntries(Object.entries(f.coats).map(([group, id]) => [group, f.photos[id]])),
     photos: Object.values(f.photos),
+  };
+}
+
+export type Picture = Pick<Portrait, "src" | "width" | "height" | "edge">;
+
+/** 送到浏览器的只有画面要用的几项，署名留在服务端 */
+export const toPicture = ({ src, width, height, edge }: Portrait): Picture => ({ src, width, height, ...(edge && { edge }) });
+
+/** 结果页按毛色选默认照片用的表：特征名、各分组的关键字和照片，都不中时用 fallback */
+export interface CoatPortraits {
+  feature: string;
+  groups: { match: string[]; picture: Picture }[];
+  fallback: Picture;
+}
+
+export async function loadCoatPortraits(species: string): Promise<CoatPortraits | null> {
+  const portraits = loadPortraits(species);
+  if (!portraits) return null;
+  const { coatFeature, silhouette } = (await loadTheme(species)).theme;
+  const picture = (group: string) => toPicture(portraits.coats[group] ?? portraits.window);
+  return {
+    feature: coatFeature,
+    groups: Object.entries(silhouette.groups).map(([group, { match }]) => ({ match, picture: picture(group) })),
+    fallback: picture(silhouette.defaultGroup),
   };
 }

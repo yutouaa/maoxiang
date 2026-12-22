@@ -1,24 +1,32 @@
 'use client'
 
-// 结果页「分享位」的组件：展示服务端出的分享卡（剪影版），有照片时在浏览器里合成带照片的版本。
+// 结果页「分享位」的组件：展示服务端出的分享卡（默认照片按毛色配），有自家的图时在浏览器里换上。
+// 抠好的那只坐进画里；没抠成就把照片铺满窗口。
 // 照片规则：照片只在本组件与 lib/card/compose.ts 里被读、被画；不上传、不保存、不进日志。
 // 所以这里不调用 fetch：分享卡图用 <img> 加载，合成用已解码的 <img> 当模板。
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { composeCardWithPhoto, templateToBlob } from '@/lib/card/compose'
+import { drawScene, SCENE_ART } from '@/lib/card/scene'
+import type { PetCutout } from '../pet-cutout'
 import { DEFAULT_SHARE_LABELS, type ShareLabels } from './labels'
 
 export interface ShareCardPanelProps {
   species: string
   /** 结果编号 */
   id: string
-  /** 前处理后的照片（T2-2 输出的 Blob）。不传就只展示剪影版。 */
+  /** 前处理后的照片（T2-2 输出的 Blob）。和 pet 都不传就只展示默认的那一版。 */
   photo?: Blob | null
+  /** 这台设备上存着的自家那只（components/pet-cutout） */
+  pet?: PetCutout | null
   labels?: Partial<ShareLabels>
   className?: string
 }
 
+/** 放进卡里的东西：抠好的图优先，其次是这次选的照片，再次是上次存下的方形照片 */
+type Subject = Blob | PetCutout
+
 interface Composed {
-  photo: Blob
+  subject: Subject
   template: HTMLImageElement
   blob: Blob
   url: string
@@ -37,7 +45,21 @@ const canShareFiles = () => {
   }
 }
 
-export function ShareCardPanel({ species, id, photo = null, labels, className }: ShareCardPanelProps) {
+async function loadImage(src: string): Promise<HTMLImageElement> {
+  const img = new Image()
+  img.src = src
+  await img.decode()
+  return img
+}
+
+async function composeSubject(template: HTMLImageElement, subject: Subject): Promise<Blob> {
+  if (subject instanceof Blob) return composeCardWithPhoto({ template, photo: subject })
+  if (subject.kind === 'photo') return composeCardWithPhoto({ template, photo: await loadImage(subject.url) })
+  const [pet, back, front] = await Promise.all([subject.url, SCENE_ART.back, SCENE_ART.front].map(loadImage))
+  return composeCardWithPhoto({ template, photo: drawScene({ pet, petSize: subject, back, front }), focusY: 1 })
+}
+
+export function ShareCardPanel({ species, id, photo = null, pet = null, labels, className }: ShareCardPanelProps) {
   const L = { ...DEFAULT_SHARE_LABELS, ...labels }
   const cardUrl = `/api/${species}/card/${id}.png`
   const fileName = `maoxiang-${id}.png`
@@ -46,7 +68,8 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
   const [loadFailedUrl, setLoadFailedUrl] = useState<string | null>(null)
   const [wantPhoto, setWantPhoto] = useState(true)
   const [composed, setComposed] = useState<Composed | null>(null)
-  const [failedPhoto, setFailedPhoto] = useState<Blob | null>(null)
+  const [failedSubject, setFailedSubject] = useState<Subject | null>(null)
+  const subject: Subject | null = pet?.kind === 'cutout' ? pet : (photo ?? pet)
   const [sharing, setSharing] = useState(false)
   const [shareFailed, setShareFailed] = useState(false)
   const urlRef = useRef<string | null>(null)
@@ -72,24 +95,24 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
 
   const templateImg = template?.url === cardUrl ? template.img : null
 
-  // 2. 有照片且卡片已就绪时，在浏览器里合成（合成过程不发任何网络请求）
+  // 2. 有自家的图且卡片已就绪时，在浏览器里合成（照片不离开这台设备；只有底图从本站取）
   useEffect(() => {
-    if (!photo || !templateImg || !wantPhoto) return
+    if (!subject || !templateImg || !wantPhoto) return
     // 已经为这张照片、这张卡合成过，切回来时直接用，不重复合成
-    if (composedRef.current?.photo === photo && composedRef.current.template === templateImg) return
+    if (composedRef.current?.subject === subject && composedRef.current.template === templateImg) return
     let cancelled = false
-    composeCardWithPhoto({ template: templateImg, photo }).then(
+    composeSubject(templateImg, subject).then(
       (blob) => {
         if (cancelled) return
         const url = URL.createObjectURL(blob)
-        setComposed({ photo, template: templateImg, blob, url })
+        setComposed({ subject, template: templateImg, blob, url })
       },
-      () => !cancelled && setFailedPhoto(photo),
+      () => !cancelled && setFailedSubject(subject),
     )
     return () => {
       cancelled = true
     }
-  }, [photo, templateImg, wantPhoto])
+  }, [subject, templateImg, wantPhoto])
 
   // 3. 合成结果的 blob 地址用完要释放
   useEffect(() => {
@@ -105,9 +128,9 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
     [],
   )
 
-  const current = composed && composed.photo === photo && composed.template === templateImg && wantPhoto ? composed : null
-  const failed = photo !== null && failedPhoto === photo
-  const composing = !!photo && wantPhoto && !!templateImg && !current && !failed
+  const current = composed && composed.subject === subject && composed.template === templateImg && wantPhoto ? composed : null
+  const failed = subject !== null && failedSubject === subject
+  const composing = !!subject && wantPhoto && !!templateImg && !current && !failed
   const loadFailed = loadFailedUrl === cardUrl
   const src = current?.url ?? cardUrl
 
@@ -130,7 +153,7 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
 
   // 切换时清掉上次的失败：换回「放上照片」就是重试，重试期间要能看到「正在合成」
   function onToggle() {
-    setFailedPhoto(null)
+    setFailedSubject(null)
     setWantPhoto((v) => !v)
   }
 
@@ -180,7 +203,7 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
             {L.share}
           </button>
         ) : null}
-        {photo ? (
+        {subject ? (
           // 按钮文字本身就写明了动作（「不放照片」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
           <button type="button" onClick={onToggle} className="btn btn-secondary">
             {wantPhoto ? L.silhouetteOnly : L.withPhoto}
@@ -189,7 +212,7 @@ export function ShareCardPanel({ species, id, photo = null, labels, className }:
       </div>
 
       <p className="mt-3 text-center text-xs text-paper-dim">
-        {photo ? `${L.privacy} ` : ''}
+        {subject ? `${L.privacy} ` : ''}
         {wechat ? L.wechatHint : ''}
       </p>
     </div>

@@ -1,5 +1,4 @@
-import type { Portrait } from "@/lib/portraits";
-import PetPortrait from "../art/PetPortrait";
+import PetPortrait, { type PetPortraitProps } from "../art/PetPortrait";
 import { SAMPLE_PILLARS } from "../site";
 
 /** 三步各配一张小画，都是装饰（aria-hidden）：文字已经把这一步说全了 */
@@ -19,11 +18,11 @@ export function PillarsPicture() {
 }
 
 /** 观相：花丛前的圆窗，里面是正脸 */
-export function FigurePicture({ portrait }: { portrait: Portrait | null | undefined }) {
+export function FigurePicture(pet: Pick<PetPortraitProps, "portrait" | "species">) {
   return (
     <div aria-hidden="true" className="step-picture flex items-end justify-center bg-ink-3">
       <span className="moon-gate">
-        <PetPortrait portrait={portrait} className="pet--window" />
+        <PetPortrait {...pet} round className="pet--window" />
       </span>
     </div>
   );
