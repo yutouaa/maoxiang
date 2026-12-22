@@ -8,6 +8,6 @@ export async function GET(req: Request) {
     const session = await rt.auth.getSession(req.headers);
     const body: SessionResponse = { enabled: rt.auth.enabled, methods: [...rt.auth.methods], user: session?.value ?? null };
     // 会话快到期时带回续期的 Set-Cookie
-    return authJson(body, { setCookie: session?.setCookie });
+    return authJson(body, { setCookie: session?.setCookie, req });
   });
 }

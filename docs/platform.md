@@ -43,7 +43,9 @@
 | 看图 `createVisionAdapter`（T4） | `mocks/vision.ts`：按图片哈希从 `features.json` 的原子取值里挑 | `lib/vision`，模型为 `models.vision`，JSON 约束方式取 `VISION_JSON_MODE` |
 | 写作器 `createReadingWriter`（T5） | `mocks/writer.ts` | `lib/reading`，模型为 `models.text` |
 
-没设 `MODEL_MODE` 时：三个 live 变量齐了就是 `live`，否则是 `mock`。live 缺变量时启动失败，提示只列变量名。
+没设 `MODEL_MODE` 时：三个 live 变量齐了就是 `live`，三个都没有就是 `mock`，只有一部分（漏配或拼错）则启动失败；确实要用假模型就写 `MODEL_MODE=mock`。live 缺变量时同样启动失败，提示只列变量名。
+
+生产构建（`NODE_ENV=production`）下有三项只提醒、不拒绝启动，各写一行 `warn` 日志：没配模型而用了假模块（`model.mock_implicit`）、没设 `AUTH_SECRET`（`auth.secret_in_db`）、没设 `SITE_URL`（`site.url_missing`）。
 
 ### 环境变量
 
@@ -79,6 +81,7 @@
 - 文件库开 WAL 加 `synchronous = NORMAL`：提交不逐次 fsync，写入快得多；进程崩溃不丢数据，整机断电最多丢最近几次提交（结果可重新生成，计数只是限流依据）。**删除不受影响**：`delete` 与 `purgeExpired` 经 `withDurableWrites` 临时升到 `FULL`，落盘后才返回，用户删了就不会因断电又冒出来。该设置不能在事务里改，所以只在事务外用。
 - 迁移在 `lib/platform/sqlite.ts` 的 `MIGRATIONS` 数组里追加，版本号递增，不要改已发布的版本。
 - 单进程部署假设：并发计数与解读锁在内存里；多进程要换成库里的租约，目前不需要。
+- 不带代理直接访问时：请求没有 `X-Forwarded-For`，Next 会按连接地址补上，所以正常访客仍按各自地址分别计数；但客户端自带的同名头优先于补上的值，换着写就能绕过按来源的限流。按来源限流要可靠，前面得有会追加该头的代理。
 
 ## 健康检查、请求 id 与错误上报
 
