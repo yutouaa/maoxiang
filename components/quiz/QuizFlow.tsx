@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import LoginDialog from "@/components/account/LoginDialog";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
-import { makePetCutout, removePetCutout, usePetCutout } from "@/components/pet-cutout";
+import { restorePet, swapPet, useOwnPet, useSwapping } from "@/components/art/own-pet";
 import type { PreparedPhoto } from "@/components/photo/prepare";
 import { Button } from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
@@ -258,7 +258,6 @@ function Result({
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
-  const [cutting, setCutting] = useState(false);
   const [cutFailed, setCutFailed] = useState(false);
   const picks = useRef(0);
   const [coat, setCoat] = useState(pets?.default ?? "");
@@ -267,7 +266,9 @@ function Result({
   const wechat = useSyncExternalStore(subscribeNothing, isWeChat, () => false);
   const shareable = useSyncExternalStore(subscribeNothing, canShareFiles, () => false);
 
-  const own = usePetCutout(species);
+  // 认定书讲的是某一只：起了名字就只用同名的那张照片，没起名字用本机存着的
+  const own = useOwnPet(species, name || undefined);
+  const cutting = useSwapping(species);
   const coatPhoto = pets?.coats.find((c) => c.group === coat)?.photo;
   const subjectSrc = own?.url ?? coatPhoto?.src ?? null;
   const subjectKind = own?.kind ?? "cutout";
@@ -343,15 +344,11 @@ function Result({
     setPhoto(next);
     setCutFailed(false);
     if (!next) {
-      setCutting(false);
-      void removePetCutout(species);
+      void restorePet(species);
       return;
     }
-    setCutting(true);
-    void makePetCutout(species, next.blob).then((made) => {
-      if (mine !== picks.current) return;
-      setCutting(false);
-      setCutFailed(made === null);
+    void swapPet(species, next.blob, name || null).then((made) => {
+      if (mine === picks.current) setCutFailed(made === null);
     });
   }
 
