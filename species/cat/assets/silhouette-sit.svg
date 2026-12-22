@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="400" height="440">
   <defs>
     <clipPath id="shape">
-      <path d="M122 40 L160 92 Q200 80 240 92 L278 40 Q294 100 286 150 Q278 208 200 212 Q122 208 114 150 Q106 100 122 40 Z"/>
-      <path d="M152 196 C104 250 82 326 90 392 L90 410 Q200 432 310 410 L310 392 C318 326 296 250 248 196 Z"/>
-      <path d="M300 406 C376 404 394 330 362 282 C352 264 336 270 344 286 C360 316 352 372 296 384 Z"/>
+      <path d="M132 36 C140 55 152 67 166 72 C182 66 202 65 218 70 C231 63 243 51 250 31 C263 55 271 84 269 112 C267 138 256 155 242 166 C272 199 295 254 300 314 C303 352 299 380 290 396 C282 410 238 414 192 414 C146 414 102 410 94 396 C85 380 81 352 84 316 C90 256 114 201 145 168 C130 158 118 140 115 114 C113 86 119 59 132 36 Z"/>
     </clipPath>
   </defs>
-  <g fill="{{fill}}">
-    <path d="M122 40 L160 92 Q200 80 240 92 L278 40 Q294 100 286 150 Q278 208 200 212 Q122 208 114 150 Q106 100 122 40 Z"/>
-    <path d="M152 196 C104 250 82 326 90 392 L90 410 Q200 432 310 410 L310 392 C318 326 296 250 248 196 Z"/>
-  </g>
-  <path d="M298 400 C374 402 396 330 364 284 C354 266 338 272 346 288" fill="none" stroke="{{fill}}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M268 398 C330 408 374 372 368 322 C364 292 340 280 328 296" fill="none" stroke="{{accent}}" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M268 398 C330 408 374 372 368 322 C364 292 340 280 328 296" fill="none" stroke="{{fill}}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M132 36 C140 55 152 67 166 72 C182 66 202 65 218 70 C231 63 243 51 250 31 C263 55 271 84 269 112 C267 138 256 155 242 166 C272 199 295 254 300 314 C303 352 299 380 290 396 C282 410 238 414 192 414 C146 414 102 410 94 396 C85 380 81 352 84 316 C90 256 114 201 145 168 C130 158 118 140 115 114 C113 86 119 59 132 36 Z" fill="{{fill}}"/>
   <g clip-path="url(#shape)">
-    <g opacity="{{stripes}}" stroke="#00000055" stroke-width="9" stroke-linecap="round" fill="none">
-      <path d="M200 84 V112"/><path d="M178 90 L184 112"/><path d="M222 90 L216 112"/>
-      <path d="M96 270 H130"/><path d="M92 305 H128"/><path d="M96 340 H130"/>
-      <path d="M304 270 H270"/><path d="M308 305 H272"/><path d="M304 340 H270"/>
-    </g>
     <g opacity="{{patches}}">
-      <circle cx="150" cy="70" r="46" fill="{{patch1}}"/>
-      <circle cx="270" cy="110" r="34" fill="{{patch2}}"/>
-      <ellipse cx="130" cy="330" rx="60" ry="46" fill="{{patch2}}"/>
-      <ellipse cx="280" cy="300" rx="50" ry="40" fill="{{patch1}}"/>
+      <path d="M100 20 H190 C196 62 176 104 138 112 C118 114 104 100 100 84 Z" fill="{{patch1}}"/>
+      <path d="M212 20 H290 V140 C262 146 234 128 226 98 Z" fill="{{patch2}}"/>
+      <path d="M70 250 C118 226 166 250 168 300 C168 346 118 366 70 350 Z" fill="{{patch2}}"/>
+      <path d="M320 208 C262 196 214 226 218 272 C224 318 280 330 320 312 Z" fill="{{patch1}}"/>
+    </g>
+    <g opacity="{{stripes}}" stroke="#3a1c08" stroke-opacity="0.42" stroke-width="9" stroke-linecap="round" fill="none">
+      <path d="M193 76 V108"/><path d="M172 80 C172 92 175 100 179 108"/><path d="M214 79 C214 92 211 100 207 108"/>
+      <path d="M150 214 C166 226 180 230 193 230 C207 230 222 225 237 212"/>
+      <path d="M124 258 C148 276 172 282 193 282 C216 282 240 275 262 256"/>
+      <path d="M106 308 C136 328 166 334 193 334 C222 334 252 326 280 306"/>
+      <path d="M100 358 C132 376 164 382 193 382 C224 382 256 374 288 356"/>
     </g>
   </g>
-  <g fill="{{accent}}">
-    <path d="M150 132 Q166 118 180 134 Q166 146 150 132Z"/>
-    <path d="M250 132 Q234 118 220 134 Q234 146 250 132Z"/>
-    <path d="M194 160 L206 160 L200 168Z"/>
+  <g fill="none" stroke="{{accent}}" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M132 36 C140 55 152 67 166 72 C182 66 202 65 218 70 C231 63 243 51 250 31 C263 55 271 84 269 112 C267 138 256 155 242 166 C272 199 295 254 300 314 C303 352 299 380 290 396 C282 410 238 414 192 414 C146 414 102 410 94 396 C85 380 81 352 84 316 C90 256 114 201 145 168 C130 158 118 140 115 114 C113 86 119 59 132 36 Z" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M145 168 C130 158 118 140 115 114 C113 86 119 59 132 36 C140 55 152 67 166 72 C182 66 202 65 218 70 C231 63 243 51 250 31" stroke-width="3"/>
+    <path d="M142 172 C113 203 90 256 84 316 C81 352 85 380 94 396" stroke-width="3"/>
   </g>
+  <path d="M143 169 C164 184 224 184 244 167" fill="none" stroke="#b23a28" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="193" cy="183" r="7.5" fill="#d9b45a" stroke="#7c5a14" stroke-width="1.5"/>
 </svg>

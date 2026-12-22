@@ -136,7 +136,7 @@ export default memo(function PhotoPicker({
         onChange={pick}
       />
 
-      <div className={value ? "flex items-start gap-4" : undefined}>
+      <div className={cx("rounded-[3px] border border-dashed border-(--color-line-strong) bg-ink-3/60 p-4", value && "flex items-start gap-4")}>
         {value && (
           // eslint-disable-next-line @next/next/no-img-element -- blob: 预览，不走图片优化
           <img

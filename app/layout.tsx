@@ -21,8 +21,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#16110c",
-  colorScheme: "dark",
+  themeColor: "#f4f0df",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -33,7 +33,9 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body className="flex flex-col antialiased">
-        {/* 网页楷体的分片声明（构建前由 fonts:ensure 生成，不在打包图里，所以用 link）；React 会把它提到 head 里 */}
+        {/* 网页宋体（标题）与楷体（古籍原文）的分片声明：构建前由 fonts:ensure 生成，不在打包图里，所以用 link；React 会把它提到 head 里 */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
+        <link rel="stylesheet" href="/fonts/song.css" precedence="default" />
         {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/fonts/kai.css" precedence="default" />
         {children}

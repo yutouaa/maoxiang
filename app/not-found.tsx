@@ -18,7 +18,7 @@ export default function NotFound() {
   return (
     <PageShell>
       <section className="pt-10">
-        <h1 className="font-kai text-3xl text-paper">找不到这一页</h1>
+        <h1 className="font-song text-3xl text-paper">找不到这一页</h1>
         <p className="mt-4 leading-8 text-paper-dim">链接可能写错了，或者这一页已经不在了。可以从下面直接开始，也可以回到首页。</p>
         {/* 入口是主路径（直达输入页），回首页退为次要；每个都是 44px 高的按钮 */}
         <nav aria-label="继续浏览" className="mt-8 flex flex-wrap gap-3">

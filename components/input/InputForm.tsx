@@ -177,7 +177,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
   const sexOptions = useMemo(() => (Object.keys(copy.sex.options) as Sex[]).map((s) => ({ value: s, label: copy.sex.options[s] })), [copy.sex.options]);
 
   return (
-    <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-8" aria-label={copy.title}>
+    <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-9" aria-label={copy.title}>
       {errorList.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} className="outline-none">
           <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>
@@ -294,8 +294,8 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
           )}
         </div>
 
-        <details className="rounded-sm border border-(--color-line) px-4 py-1 text-sm">
-          <summary className="flex min-h-11 cursor-pointer items-center text-gold">{copy.noHour.summary}</summary>
+        <details className="cite text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
           <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
         </details>
       </div>
@@ -309,7 +309,7 @@ export default function InputForm({ species, copy }: { species: string; copy: Sp
       )}
 
       {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
-      <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="w-full">
+      <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="min-h-15! w-full text-xl!">
         {submitting ? copy.submitting : copy.submit}
       </Button>
     </form>

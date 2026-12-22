@@ -49,7 +49,7 @@ const nextConfig: NextConfig = {
       },
       {
         // 分片声明文件名固定、里面指向带哈希的文件：每次核对（未变回 304），免得指向已经换掉的旧文件。
-        source: "/fonts/kai.css",
+        source: "/fonts/:name(kai|song).css",
         headers: [{ key: "Cache-Control", value: "public, no-cache" }],
       },
     ];

@@ -4,7 +4,7 @@
 // 输出：
 //   lib/card/fonts/*.ttf          供 satori（服务端出图）使用，不支持 WOFF2
 //   lib/card/fonts/*.glyphs.txt   输出字体实际覆盖的字符表（运行时用来过滤猫名）
-//   public/fonts/kai.css、*.woff2  网页楷体，按 unicode-range 分片（见 web.mjs；OFL 文本一并放在同目录）
+//   public/fonts/kai.css、song.css、*.woff2  网页楷体与标题宋体，按 unicode-range 分片（见 web.mjs；OFL 文本一并放在同目录）
 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +15,7 @@ export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
 // 改动本数字会让 ensure 重新构建
-export const PIPELINE_VERSION = 2
+export const PIPELINE_VERSION = 3
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -49,7 +49,9 @@ export const FONT_JOBS = [
 // 网页楷体：霞鹜文楷简体版切片输出（TC 版会把「黄」画成「黃」、标点居中，简体页面上不能用；
 // 引文要逐字，字形也不能看着像改了字）。family 名要和 app/globals.css 的 --font-kai 一致
 export const WEB_FONT = {
+  id: 'kai',
   family: 'Maoxiang Kai',
+  weight: '400',
   pkg: '@fontsource/lxgw-wenkai',
   // 这个包把 Regular 记作 500，文件名里的 latin 是包的叫法，实际是整套字形
   file: 'files/lxgw-wenkai-latin-500-normal.woff2',
@@ -58,6 +60,22 @@ export const WEB_FONT = {
   license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
   restBlocks: 24,
 }
+
+// 网页标题宋体：思源宋体 SemiBold。Windows 没装思源宋体时，标题会落到老宋体（SimSun），笔画细、没有粗体，很难看。
+// 只用一个字重，声明成 500 到 900，600 与 700 都用它，浏览器不再人工加粗
+export const WEB_SONG = {
+  id: 'song',
+  family: 'Maoxiang Song',
+  weight: '500 900',
+  pkg: '@expo-google-fonts/noto-serif-sc',
+  file: '600SemiBold/NotoSerifSC_600SemiBold.ttf',
+  licenseFile: 'LICENSE_FONT',
+  css: path.join(WEB_DIR, 'song.css'),
+  license: path.join(WEB_DIR, 'OFL-NotoSerifSC.txt'),
+  restBlocks: 24,
+}
+
+export const WEB_FONTS = [WEB_FONT, WEB_SONG]
 
 // 字体支持不了、也不需要支持的字符：空白与不可见控制符
 export function isIgnorableChar(ch) {

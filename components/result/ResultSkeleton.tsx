@@ -3,24 +3,28 @@ import InkLoader from "../ui/InkLoader";
 /** 一条占位条 */
 const Bar = ({ className }: { className: string }) => <div aria-hidden="true" className={`skeleton ${className}`} />;
 
-const BLOCK = "rounded-sm border border-(--color-line) bg-ink-2 p-5";
+const BLOCK = "frame p-5 sm:p-8";
 
 /**
  * 取记录期间的骨架：形状与高度对应真实的盘面、流年流月、面相、解读几块，宽屏同样分两栏，
  * 记录一到就原地换成真内容，页面不跳。
  * 高度取自真实内容（实测：盘面约 41–43rem，流年流月约 19.5–29rem，面相约 27–32rem，解读卡生成前约 12rem），
- * 标题行与真实的 h1 同高（2.5rem），盘面从同一个位置起笔；加载提示就放在标题行里，不再另占一行把整页往下推。
+ * 题头与真实的 PageHead 同高（撑高的是同字号的一个空格），盘面从同一个位置起笔；加载提示就放在题头里，不再另占一行把整页往下推。
  * 撑满一屏：记录到了页面变长，页脚本来在首屏里就会被推下去，算一次布局偏移；先把它放到首屏之外。
  */
 export default function ResultSkeleton({ label }: { label: string }) {
   return (
-    <div className="wide-page grid min-h-svh content-start gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10" aria-busy="true">
-      <div className="flex h-10 items-center lg:col-span-2">
-        <InkLoader label={label} className="reveal" />
+    <>
+      <div className="page-head bleed-pad on-deep">
+        <div className="page-title flex items-center">
+          {"\u00a0"}
+          <InkLoader label={label} className="reveal font-sans" />
+        </div>
       </div>
+    <div className="wide-page grid min-h-svh content-start gap-6 pt-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10" aria-busy="true">
 
       <div className="min-w-0 space-y-6">
-        <section className={`${BLOCK} h-[43rem] lg:h-[41rem]`}>
+        <section className={`${BLOCK} on-deep h-[43rem] lg:h-[41rem]`}>
           <Bar className="h-5 w-24" />
           <div className="mt-6 grid grid-cols-4 gap-3">
             {[0, 1, 2, 3].map((i) => (
@@ -62,5 +66,6 @@ export default function ResultSkeleton({ label }: { label: string }) {
         </section>
       </div>
     </div>
+    </>
   );
 }

@@ -11,9 +11,9 @@ type FlowCopy = SpeciesCopy["result"]["flow"];
 function FlowCell({ label, item, copy }: { label: string; item: FlowItem; copy: FlowCopy }) {
   return (
     <div className="min-w-0 py-5 first:pt-0 last:pb-0 min-[30rem]:px-5 min-[30rem]:py-0 min-[30rem]:first:pl-0 min-[30rem]:last:pr-0">
-      <h3 className="text-sm tracking-[0.2em] text-gold">{label}</h3>
-      <p className="font-kai mt-2 text-3xl text-paper">{item.ganzhi}</p>
-      <p className="mt-1 text-sm">
+      <h3 className="text-base tracking-[0.1em] text-paper-dim">{label}</h3>
+      <p className="font-song mt-1 text-[2.5rem] leading-tight font-bold tracking-[0.06em] text-gold">{item.ganzhi}</p>
+      <p className="mt-2">
         <span className="text-paper-dim">{copy.tenGodLabel}</span>
         {item.tenGod}
       </p>
@@ -36,7 +36,7 @@ function FlowCell({ label, item, copy }: { label: string; item: FlowItem; copy: 
  */
 export default memo(function FlowCards({ chart, copy }: { chart: ChartJSON; copy: FlowCopy }) {
   return (
-    <Card id="flow" title={copy.title}>
+    <Card id="flow" seal="运" title={copy.title}>
       <div className="grid divide-y divide-(--color-line) min-[30rem]:grid-cols-2 min-[30rem]:divide-x min-[30rem]:divide-y-0">
         <FlowCell label={copy.year} item={chart.flow.year} copy={copy} />
         <FlowCell label={copy.month} item={chart.flow.month} copy={copy} />

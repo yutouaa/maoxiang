@@ -5,8 +5,8 @@ export type ChipTone = "plain" | "gold" | "cinnabar";
 
 /**
  * 外形分两档：
- * - pill：药丸。静态时只有描边，是「陈列的值」；传 onClick 时是按钮，另有淡底色、悬停加深。
- * - tag：小方标。只读的状态提示（依据标签、来源徽标），圆角与卡片、印格一致，不会被当成能点的。
+ * - pill：签条。静态时只有描边，是「陈列的值」；传 onClick 时是按钮，另有淡底色、悬停加深。
+ * - tag：小方标。只读的状态提示（依据标签、来源徽标），圆角与卡片、印格一致，更小、没有底色，不会被当成能点的。
  * 不靠 className 覆盖尺寸：同一属性的两个工具类谁赢取决于样式表里的顺序，写在后面的不一定生效。
  */
 export type ChipVariant = "pill" | "tag";
@@ -29,7 +29,7 @@ const ACTION_TONES: Record<ChipTone, string> = {
 
 /** 内边距按「变体 × 是否可点」一次写定，不在同一个元素上叠两个 px-*（谁生效取决于样式表顺序） */
 const SHAPES: Record<ChipVariant, { still: string; action: string }> = {
-  pill: { still: "rounded-full px-3 py-1 text-sm leading-6", action: "rounded-full px-4 py-1 text-sm leading-6" },
+  pill: { still: "rounded-[3px] px-3 py-1 text-[0.9375rem] leading-6", action: "rounded-[3px] px-4 py-1 text-[0.9375rem] leading-6" },
   tag: { still: "rounded-sm px-2 py-0.5 text-xs leading-5", action: "rounded-sm px-2 py-0.5 text-xs leading-5" },
 };
 

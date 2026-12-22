@@ -6,9 +6,9 @@ export interface ChoiceOption<T extends string> {
 }
 
 /**
- * 单选组：原生 radio（Tab 进组、方向键切换、读屏报「第几个，共几个」都是浏览器现成的），外观是并排的「印格」。
+ * 单选组：原生 radio（Tab 进组、方向键切换、读屏报「第几个，共几个」都是浏览器现成的），外观是一条凹槽里的几格。
  * fieldset 补 role="radiogroup"（HTML 允许），legend 就是组名；不手写 aria-checked，原生 checked 已经是唯一来源。
- * 选中项用朱砂边与底色，不只靠颜色：选中项另有加粗的 ✓ 前缀。
+ * 选中项是深青底金字，不只靠颜色：选中项另有 ✓ 前缀并加粗。
  */
 export default function ChoiceGroup<T extends string>({
   name,
@@ -39,7 +39,7 @@ export default function ChoiceGroup<T extends string>({
   return (
     <fieldset role="radiogroup" aria-describedby={describedBy} className="min-w-0 border-0 p-0">
       <legend className="field-label">{legend}</legend>
-      <div className={cx("grid gap-2", columns ? grid : "grid-flow-col auto-cols-fr")}>
+      <div className={cx("choice-track grid gap-1", columns ? grid : "grid-flow-col auto-cols-fr")}>
         {options.map((o) => {
           const checked = o.value === value;
           return (
@@ -57,7 +57,7 @@ export default function ChoiceGroup<T extends string>({
                 className="choice flex w-full items-center justify-center text-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-gold"
               >
                 {checked && (
-                  <span aria-hidden="true" className="mr-1 font-bold text-cinnabar-text">
+                  <span aria-hidden="true" className="mr-1 font-bold">
                     ✓
                   </span>
                 )}

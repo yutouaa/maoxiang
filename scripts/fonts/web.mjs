@@ -1,4 +1,4 @@
-// 网页楷体（T6-1 的延伸）：没装系统楷体的设备（安卓、不少手机浏览器）靠它显示标题、干支与引文。
+// 网页字体（T6-1 的延伸）：楷体给古籍引文，宋体给标题、按钮与干支。没装这两种系统字体的设备靠它们显示。
 // 按 unicode-range 切成几片，浏览器只下页面上真出现的那几片：
 //   title  界面里短句与标题用的字、干支五行，一般页面只要这一片
 //   lore   古籍引文与雅号用的字
@@ -8,10 +8,10 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import subsetFont from 'subset-font'
-import { ROOT, WEB_FONT, isIgnorableChar } from './config.mjs'
+import { ROOT, isIgnorableChar } from './config.mjs'
 
 const BASE = '，。、；：？！“”‘’（）《》〈〉·—…〔〕「」『』〇×％%＋－' + '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无'
-/** 超过这个长度的文案是正文，正文用宋体，不算进标题那一片（万一用楷体，也会由 rest 片补上） */
+/** 超过这个长度的文案是正文，正文用系统黑体，不算进标题那一片（万一用到，也会由 rest 片补上） */
 const SHORT = 16
 
 function walkFiles(dir, match, out = []) {
@@ -93,13 +93,13 @@ export function unicodeRange(chars) {
   return out.join(',')
 }
 
-export async function buildWebFont({ data, licenseFile, all, root = ROOT, log = console.log }) {
-  const dir = path.dirname(WEB_FONT.css)
+export async function buildWebFont({ font, data, licenseFile, all, root = ROOT, log = console.log }) {
+  const dir = path.dirname(font.css)
   fs.mkdirSync(dir, { recursive: true })
-  for (const n of fs.readdirSync(dir)) if (/\.woff2$/.test(n)) fs.rmSync(path.join(dir, n))
+  for (const n of fs.readdirSync(dir)) if (n.startsWith(`${font.id}-`) && n.endsWith('.woff2')) fs.rmSync(path.join(dir, n))
 
   const { title, lore, rest } = webCharsets(all, root)
-  const size = Math.ceil(rest.length / WEB_FONT.restBlocks)
+  const size = Math.ceil(rest.length / font.restBlocks)
   const slices = []
   for (let i = 0; i < rest.length; i += size) {
     const chars = rest.slice(i, i + size)
@@ -115,15 +115,15 @@ export async function buildWebFont({ data, licenseFile, all, root = ROOT, log = 
   for (const s of slices) {
     const buf = await subsetFont(data, s.chars.join(''), { targetFormat: 'woff2' })
     // 文件名带内容哈希：可以长期缓存，换了字就换名
-    const file = `kai-${s.name}.${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`
+    const file = `${font.id}-${s.name}.${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`
     fs.writeFileSync(path.join(dir, file), buf)
     files.push({ slice: s.name, file, bytes: buf.length, chars: s.chars.length })
-    rules.push(`@font-face{font-family:"${WEB_FONT.family}";src:url("/fonts/${file}") format("woff2");font-display:swap;unicode-range:${s.range}}`)
+    rules.push(`@font-face{font-family:"${font.family}";src:url("/fonts/${file}") format("woff2");font-weight:${font.weight};font-display:swap;unicode-range:${s.range}}`)
   }
-  fs.writeFileSync(WEB_FONT.css, `${rules.join('\n')}\n`, 'utf8')
-  fs.copyFileSync(licenseFile, WEB_FONT.license)
+  fs.writeFileSync(font.css, `${rules.join('\n')}\n`, 'utf8')
+  fs.copyFileSync(licenseFile, font.license)
   const total = files.reduce((n, f) => n + f.bytes, 0)
   const main = files.find((f) => f.slice === 'title')
-  log(`[fonts] web       ${files.length} 片 共 ${(total / 1024).toFixed(0)} KB（标题片 ${(main.bytes / 1024).toFixed(0)} KB）  ${(performance.now() - t0).toFixed(0)} ms`)
+  log(`[fonts] web-${font.id.padEnd(5)} ${files.length} 片 共 ${(total / 1024).toFixed(0)} KB（标题片 ${(main.bytes / 1024).toFixed(0)} KB）  ${(performance.now() - t0).toFixed(0)} ms`)
   return files
 }

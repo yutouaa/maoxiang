@@ -24,7 +24,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <PageShell>
       <section className="pt-10">
-        <h1 ref={titleRef} tabIndex={-1} aria-describedby="error-hint" className="font-kai text-3xl text-paper outline-none">
+        <h1 ref={titleRef} tabIndex={-1} aria-describedby="error-hint" className="font-song text-3xl text-paper outline-none">
           页面出了点问题
         </h1>
         <p id="error-hint" className="mt-4 leading-8 text-paper-dim">

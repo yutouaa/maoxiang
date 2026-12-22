@@ -102,7 +102,7 @@ export default function FeatureEditor({
       }}
     >
       <fieldset className="min-w-0 border-0 p-0" disabled={busy}>
-        <legend ref={headingRef} tabIndex={-1} className="font-kai text-lg tracking-[0.1em] text-gold outline-none">
+        <legend ref={headingRef} tabIndex={-1} className="font-song text-lg tracking-[0.1em] text-gold outline-none">
           {fill(adding ? copy.addTitle : copy.editTitle, { feature: feature.id })}
         </legend>
         <p className="mt-1 text-sm text-paper-dim">{copy.pickOne}</p>

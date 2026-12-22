@@ -10,8 +10,8 @@ import { SECTION_ORDER, type StreamState } from "./state";
 
 type ReadingCopy = SpeciesCopy["result"]["reading"];
 
-/** 小节标题：比卡片标题（解读）低一档、不用金色——金色留给正文里的古籍原文，两者挨着时才不混 */
-const SECTION_TITLE = "font-kai text-lg tracking-[0.15em] text-paper";
+/** 小节标题：比卡片标题（解读）低一档，左边一道朱线；不用金色——金色留给正文里的古籍原文，两者挨着时才不混 */
+const SECTION_TITLE = "border-l-[3px] border-cinnabar pl-3 text-xl leading-snug tracking-[0.08em] text-paper";
 
 /** 日期里的连字符是换行点，「2027-01-」「05」会被拆在两行：整段日期不换行 */
 const DATE = /(\d{4}-\d{2}-\d{2})/;
@@ -38,7 +38,7 @@ function RichText({ text }: { text: string }) {
     <>
       {splitQuotes(text).map((part, i) =>
         part.quoted ? (
-          <q key={i} className="font-kai text-gold [quotes:none]">
+          <q key={i} className="font-kai text-[1.09em] text-gold [quotes:none]">
             {part.text}
           </q>
         ) : (
@@ -61,9 +61,9 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
         <span className="text-paper-dim">{fill(copy.summary, { book: citation.book, layer: citation.layer })}</span>
       </summary>
       <div className="pb-2">
-        <div className="rounded-sm bg-ink-3 p-3 [overflow-wrap:anywhere]">
+        <div className="bg-ink-3 p-4 [overflow-wrap:anywhere]">
           <p className="text-xs tracking-[0.2em] text-paper-dim">{copy.quote}</p>
-          <blockquote className="font-kai mt-1 border-l-2 border-cinnabar pl-3 leading-8 text-paper" data-testid="citation-quote">
+          <blockquote className="font-kai mt-1 border-l border-cinnabar pl-3 text-lg leading-8 text-paper" data-testid="citation-quote">
             {citation.quote}
           </blockquote>
           <p className="mt-2 text-xs leading-6 text-paper-dim">
@@ -85,7 +85,7 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
 function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   const byId = new Map(reading.citations.map((c) => [c.id, c]));
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {reading.sections.map((section) => (
         <section key={section.key} aria-labelledby={`sec-${section.key}`}>
           <h3 id={`sec-${section.key}`} className={SECTION_TITLE}>

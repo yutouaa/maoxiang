@@ -1,14 +1,17 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import Shanshui from "@/components/art/Shanshui";
+import { loadFigure } from "@/components/art/figure";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
-import HomeBackdrop from "@/components/home/HomeBackdrop";
-import LoreMarquee, { type MarqueeQuote } from "@/components/home/LoreMarquee";
+import DriftGlyphs from "@/components/home/DriftGlyphs";
+import { FigurePicture, PillarsPicture, QuotePicture } from "@/components/home/StepPictures";
 import { loadDisplayLore } from "@/components/lore/load";
-import { SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
+import { SITE_CLOSING, SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
 import PageShell from "@/components/ui/PageShell";
+import Seal from "@/components/ui/Seal";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
 
@@ -40,24 +43,29 @@ function Clauses({ text }: { text: string }) {
   ));
 }
 
-const MARQUEE_MAX = 10;
-const MARQUEE_QUOTE_MAX_CHARS = 26;
+interface Quote {
+  book: string;
+  quote: string;
+}
 
-/** 从各物种的古籍展示集里均匀挑几句短原文（逐字，不改动），给首页的滚动条用 */
-function pickQuotes(species: string[]): MarqueeQuote[] {
-  const out: MarqueeQuote[] = [];
-  for (const id of species) {
-    const index = loadDisplayLore(id);
-    if (!index) continue;
-    const short = index.entries.filter((e) => [...e.quote].length <= MARQUEE_QUOTE_MAX_CHARS);
-    const step = Math.max(1, Math.floor(short.length / MARQUEE_MAX));
-    for (let i = 0; i < short.length && out.length < MARQUEE_MAX; i += step) out.push({ book: short[i].book, quote: short[i].quote });
-  }
-  return out;
+const QUOTES_MAX = 7;
+/** 一句占一列，竖排放得下的字数 */
+const QUOTE_MAX_CHARS = 12;
+/** 第三步的小图矮一些，只放得下更短的 */
+const PICTURE_QUOTE_MAX_CHARS = 8;
+
+/** 从各物种的古籍展示集里均匀挑几句短的吉语原文（逐字，不改动），竖排在首页的书页里 */
+function pickQuotes(species: string[]): Quote[] {
+  const short = species.flatMap((id) => (loadDisplayLore(id)?.entries ?? []).filter((e) => e.polarity === "褒" && [...e.quote].length >= 6 && [...e.quote].length <= QUOTE_MAX_CHARS));
+  const step = Math.max(1, Math.floor(short.length / QUOTES_MAX));
+  return short
+    .filter((_, i) => i % step === 0)
+    .slice(0, QUOTES_MAX)
+    .map(({ book, quote }) => ({ book, quote }));
 }
 
 /** 品牌页：站名与一句话，按已登记的物种列出入口。加新物种只需补 species/<id>/copy.json */
-export default function Home() {
+export default async function Home() {
   const entries = listCopySpecies().flatMap((id) => {
     const copy = loadCopy(id);
     return copy ? [{ id, copy }] : [];
@@ -65,86 +73,134 @@ export default function Home() {
   const sources = [...new Set(entries.flatMap((e) => e.copy.home.sources))];
   const quotes = pickQuotes(entries.map((e) => e.id));
   const only = entries.length === 1 ? entries[0] : null;
-
-  const slogan = SITE_SLOGAN.split(" · ");
+  const figure = entries.length > 0 ? await loadFigure(entries[0].id) : null;
+  const start = { href: only ? `/${only.id}` : "#species", label: only ? only.copy.home.enter : SITE_PICK };
+  const pictures: ReactNode[] = [
+    <PillarsPicture key="pillars" />,
+    <FigurePicture key="figure" figure={figure} />,
+    <QuotePicture key="quote" quotes={quotes.map((q) => q.quote).filter((q) => [...q].length <= PICTURE_QUOTE_MAX_CHARS).slice(0, 3)} />,
+  ];
 
   return (
-    <PageShell>
-      <HomeBackdrop />
-
-      <section className="pt-10 text-center">
-        <h1 className="hero-title font-kai text-7xl leading-tight tracking-[0.12em] sm:text-8xl">
-          <span className="foil-text">{SITE_NAME}</span>
-        </h1>
-        <div className="reveal" style={{ "--i": 4 } as CSSProperties}>
-          <p className="font-kai mt-5 flex flex-wrap justify-center gap-x-7 pl-[0.3em] text-lg tracking-[0.3em] text-gold">
-            {slogan.map((clause) => (
-              <span key={clause}>{clause}</span>
-            ))}
-          </p>
-          <p className="hero-lede mx-auto mt-6 max-w-md leading-8 text-paper-dim">
-            <Clauses text={INTRO} />
-          </p>
-          <div className="mt-8 flex justify-center">
-            <LinkButton href={only ? `/${only.id}` : "#species"} className="min-w-56">
-              {only ? only.copy.home.enter : SITE_PICK}
-            </LinkButton>
+    <PageShell bleed species={only?.id} speciesLabel={only?.copy.name}>
+      <section className="hero">
+        <Shanshui figure={figure} sun priority />
+        <DriftGlyphs />
+        <div className="hero__text">
+          <h1 className="hero-title">
+            <span className="foil-text">{SITE_NAME}</span>
+          </h1>
+          <div className="reveal" style={{ "--i": 4 } as CSSProperties}>
+            <p className="font-song mt-3 flex flex-wrap justify-center gap-x-6 pl-[0.18em] text-xl font-semibold tracking-[0.18em] text-paper sm:text-[1.65rem]">
+              {SITE_SLOGAN.split(" · ").map((clause) => (
+                <span key={clause}>{clause}</span>
+              ))}
+            </p>
+            <p className="mx-auto mt-4 max-w-xl px-5 text-[0.9375rem] leading-7 text-pretty text-paper-dim sm:text-base sm:leading-8">
+              <Clauses text={INTRO} />
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3 px-5 sm:gap-4">
+              <LinkButton href={start.href} className="min-w-[9.75rem] px-4! sm:min-w-44">
+                {start.label}
+              </LinkButton>
+              {only && sources.length > 0 && (
+                <LinkButton href={`/${only.id}/lore`} variant="secondary" className="min-w-[9.75rem] bg-ink-2! px-4! sm:min-w-44">
+                  翻看古籍
+                </LinkButton>
+              )}
+            </div>
           </div>
         </div>
       </section>
+      <div aria-hidden="true" className="fret" />
 
-      <div className="reveal mt-12" style={{ "--i": 7 } as CSSProperties}>
-        <LoreMarquee quotes={quotes} />
-        {sources.length > 0 &&
-          (only ? (
-            <Link
-              href={`/${only.id}/lore`}
-              className="mx-auto mt-2 flex min-h-11 w-fit items-center gap-4 text-sm tracking-[0.15em] underline decoration-(--color-line-strong) underline-offset-[6px] transition-colors hover:decoration-gold"
-            >
-              <span className="text-gold">古籍为据</span>
-              <span className="text-paper-dim">{sources.join("　")}</span>
-              <span className="sr-only">，查看古籍条文</span>
-            </Link>
-          ) : (
-            <p className="mt-4 flex justify-center gap-4 text-sm tracking-[0.15em]">
-              <span className="text-gold">古籍为据</span>
-              <span className="text-paper-dim">{sources.join("　")}</span>
-            </p>
-          ))}
-      </div>
-
-      <section className="mt-16" aria-labelledby="how-title">
-        <h2 id="how-title" className="font-kai text-center text-xl tracking-[0.3em] text-paper">
-          三步成盘
-        </h2>
-        <ol className="mt-6 border-b border-(--color-line)">
-          {SITE_STEPS.map((s) => (
-            <li
-              key={s.n}
-              className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t border-(--color-line) py-5 sm:grid-cols-[2rem_8.5rem_1fr] sm:items-baseline sm:gap-x-5"
-            >
-              <span aria-hidden="true" className="font-kai text-2xl text-cinnabar-text">
-                {s.n}
-              </span>
-              <h3 className="font-kai text-lg tracking-[0.1em] text-paper">{s.title}</h3>
-              <p className="col-start-2 text-sm leading-7 text-paper-dim sm:col-start-3">
-                <Clauses text={s.body} />
-              </p>
+      <section className="home-section" aria-labelledby="how-title">
+        <div className="scroll-reveal flex items-center gap-4">
+          <Seal char="法" />
+          <h2 id="how-title" className="section-title">
+            三步成盘
+          </h2>
+        </div>
+        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          {SITE_STEPS.map((s, i) => (
+            <li key={s.n} className="frame scroll-reveal p-[7px]">
+              {pictures[i]}
+              <div className="px-5 pt-6 pb-7">
+                <h3 className="flex items-baseline gap-3 text-xl tracking-[0.08em] text-paper">
+                  <span aria-hidden="true" className="text-cinnabar-text">
+                    {s.n}
+                  </span>
+                  {s.title}
+                </h3>
+                <p className="mt-3 text-[0.9375rem] leading-7 text-paper-dim">
+                  <Clauses text={s.body} />
+                </p>
+              </div>
             </li>
           ))}
         </ol>
       </section>
 
-      {!only && (
-        <nav id="species" aria-label="选择物种" className="mt-14">
-          <ul className="space-y-4">
+      {sources.length > 0 && quotes.length > 0 && (
+        <>
+          <div aria-hidden="true" className="fret" />
+          <section className="on-deep" aria-labelledby="lore-title">
+            <div className="home-section grid items-center gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
+              <div className="scroll-reveal min-w-0">
+                <div className="flex items-center gap-4">
+                  <Seal char="据" />
+                  <h2 id="lore-title" className="section-title">
+                    古籍为据
+                  </h2>
+                </div>
+                <p className="mt-6 max-w-md text-base leading-8 text-paper-dim">
+                  解读里引的每一句都是书上的原文，逐字照录，点开能看到书名与出处。书里没有明文的地方，会写明是推演。
+                </p>
+                {only && (
+                  <Link
+                    href={`/${only.id}/lore`}
+                    className="font-song mt-6 inline-flex min-h-11 items-center gap-3 text-lg font-semibold tracking-[0.08em] text-gold underline decoration-(--color-line-strong) underline-offset-8 transition-colors hover:decoration-gold"
+                  >
+                    {sources.join(" ")}
+                    <span className="sr-only">，查看古籍条文</span>
+                  </Link>
+                )}
+              </div>
+              <div className="on-paper frame frame-corners scroll-reveal min-w-0 px-5 py-6 sm:px-8 sm:py-8">
+                <ul className="ruled ruled--wide h-[21rem] text-xl sm:h-[25rem] sm:text-[1.375rem]">
+                  {quotes.map((q) => (
+                    <li key={q.quote}>
+                      {q.quote}
+                      <span className="ruled__source">{q.book}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+          <div aria-hidden="true" className="fret" />
+        </>
+      )}
+
+      {only ? (
+        <section className="home-section pb-0! text-center" aria-labelledby="start-title">
+          <h2 id="start-title" className="section-title">
+            {SITE_CLOSING}
+          </h2>
+          <div className="mt-8">
+            <LinkButton href={start.href} className="min-w-60">
+              {start.label}
+            </LinkButton>
+          </div>
+        </section>
+      ) : (
+        <nav id="species" aria-label="选择物种" className="home-section">
+          <ul className="grid gap-6 md:grid-cols-2">
             {entries.map(({ id, copy }) => (
               <li key={id}>
-                <Link href={`/${id}`} className="group card-hover block rounded-sm border border-(--color-line) bg-ink-2/80 p-6">
-                  <span className="font-kai block text-3xl text-paper transition-transform duration-300 ease-ink group-hover:translate-x-1">
-                    {copy.home.enter}
-                  </span>
-                  <span className="mt-2 block text-sm leading-7 text-paper-dim">{copy.home.desc}</span>
+                <Link href={`/${id}`} className="frame card-hover block p-8">
+                  <span className="font-song block text-3xl font-semibold text-paper">{copy.home.enter}</span>
+                  <span className="mt-3 block text-sm leading-7 text-paper-dim">{copy.home.desc}</span>
                 </Link>
               </li>
             ))}

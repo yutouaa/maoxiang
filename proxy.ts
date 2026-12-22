@@ -20,5 +20,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // 静态资源不需要请求 id：打包产物、图片优化、标题字体、站点图标
-  matcher: ["/((?!_next/static|_next/image|fonts/|favicon\\.ico|icon\\.svg).*)"],
+  matcher: ["/((?!_next/static|_next/image|fonts/|art/|favicon\\.ico|icon\\.svg).*)"],
 };
