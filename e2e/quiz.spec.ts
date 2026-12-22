@@ -9,6 +9,8 @@ async function answerAll(page: Page, option: 0 | 1) {
 }
 
 test("从首页进测试，答完出认定书，放照片在本机合成且照片不上传", async ({ page }) => {
+  // 要答三遍题，中间还要下载抠图模型
+  test.slow();
   await page.goto("/");
   await page.getByRole("link", { name: "看看你的猫是 i 猫还是 e 猫" }).click();
   await expect(page).toHaveURL(/\/cat\/quiz$/);
@@ -45,8 +47,22 @@ test("从首页进测试，答完出认定书，放照片在本机合成且照�
   await page.getByRole("link", { name: "保存认定书" }).click();
   expect((await download).suggestedFilename()).toBe("maoxiang-infp.png");
 
-  // 删掉之后回到花色照片，刷新也不再出现
-  await page.getByRole("button", { name: "移除" }).click();
+  // 照片记在「团子」名下：给另一只测，认定书上不会坐着团子
+  const retake = async (name: string) => {
+    await page.getByRole("button", { name: "重新测" }).click();
+    await page.getByLabel("它叫什么").fill(name);
+    await page.getByRole("button", { name: "开始测" }).click();
+    await answerAll(page, 1);
+    await expect(image).toBeVisible();
+  };
+  await retake("年糕");
+  await expect(image).toHaveAttribute("data-composed", "false");
+  await expect(page.getByRole("button", { name: "三花" })).toBeVisible();
+
+  // 换回团子又认得出来；删掉之后回到花色照片
+  await retake("团子");
+  await expect(image).toHaveAttribute("data-composed", "true");
+  await page.getByRole("button", { name: "删掉照片" }).click();
   await expect(image).toHaveAttribute("data-composed", "false");
   await expect(page.getByRole("button", { name: "三花" })).toBeVisible();
 

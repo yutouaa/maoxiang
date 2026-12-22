@@ -18,7 +18,7 @@
 `POST /api/{species}/quiz/card`，body `{ name?, answers: (0|1)[] }`，返回 1080×1440 PNG。服务端按答案重算结果；猫名过内容检查与字体过滤，只画进这张图，不落库、不进日志。限流：每个来源每分钟 20 张，全局同时 2 张。版式在 `lib/card/cert.ts`：绢地花卉长卷、绛红大标题、缠枝花边压着的红绫底板、金字称号和方印；底图 `lib/card/art/cert-bg.jpg` 由 `node scripts/art/card.mjs` 拼成。接口出的图中间没有猫，猫在浏览器里贴上去（`lib/card/compose.ts` 的 `composeCertificate`，摆法在 `lib/card/geometry.ts` 的 `CERT_SCENE`）：
 
 - 默认是所选花色的照片，登记在 `species/<id>/portraits.json` 的 `certificate`（图在 `public/pets/<物种>/cert-*.webp`，摄影师署名自动出现在关于页）。
-- 用户传了照片就换成他自己的猫：`components/pet-cutout` 在本机抠图并存在浏览器里，可删；抠不干净时放进金线圆窗。照片不上传。
+- 用户传了照片就换成他自己的猫：经 `components/art/own-pet.ts` 的 `swapPet` 在本机抠图并存在浏览器里，记下是哪只猫（起了名字就只给同名的那只用），可删；抠不干净时放进金线圆窗。照片不上传。
 
 ## 页面样式
 

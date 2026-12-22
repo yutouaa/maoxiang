@@ -52,12 +52,12 @@ export function nameOwnPet(species: string, name: string | null): void {
 
 const isBusy = (species: string) => (busy.get(species) ?? 0) > 0;
 
-/** 用这张照片换掉画里默认的那只。不抛异常；换不成时画里照旧 */
-export async function swapPet(species: string, photo: Blob, name: string | null = null): Promise<void> {
+/** 用这张照片换掉画里默认的那只。不抛异常；换不成时返回 null，画里照旧 */
+export async function swapPet(species: string, photo: Blob, name: string | null = null): Promise<PetCutout | null> {
   busy.set(species, (busy.get(species) ?? 0) + 1);
   nameOwnPet(species, name);
   try {
-    await makePetCutout(species, photo);
+    return await makePetCutout(species, photo);
   } finally {
     busy.set(species, busy.get(species)! - 1);
     emit();
