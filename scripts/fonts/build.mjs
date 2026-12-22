@@ -7,7 +7,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import subsetFont from 'subset-font'
-import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_FONT } from './config.mjs'
+import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_FONTS } from './config.mjs'
 import { collectCharsets, sortedText } from './charset.mjs'
 import { readCmap } from './cmap.mjs'
 import { buildWebFont, webCharsets } from './web.mjs'
@@ -31,12 +31,14 @@ function resolveSource(job) {
 export function inputFingerprint(root = ROOT) {
   const cs = collectCharsets(root)
   const web = webCharsets(cs.title, root)
-  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`, `web-title:${sortedText(web.title)}`, `web-lore:${sortedText(web.lore)}`, `web:${WEB_FONT.family}:${WEB_FONT.restBlocks}`]
-  let webVersion = 'missing'
-  try {
-    webVersion = resolveSource(WEB_FONT).version
-  } catch {}
-  parts.push(`web-source:${WEB_FONT.pkg}@${webVersion}:${WEB_FONT.file}`)
+  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`, `web-title:${sortedText(web.title)}`, `web-lore:${sortedText(web.lore)}`]
+  for (const font of WEB_FONTS) {
+    let version = 'missing'
+    try {
+      version = resolveSource(font).version
+    } catch {}
+    parts.push(`web:${font.family}:${font.weight}:${font.restBlocks}:${font.pkg}@${version}:${font.file}`)
+  }
   for (const job of FONT_JOBS) {
     let version = 'missing'
     try {
@@ -78,8 +80,11 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     })
     log(`[fonts] ${job.id.padEnd(9)} ${path.basename(job.out)}  ${(subset.length / 1024).toFixed(0)} KB  覆盖 ${covered.length}/${chars.size}  ${(performance.now() - t0).toFixed(0)} ms`)
   }
-  const webSrc = resolveSource(WEB_FONT)
-  manifest.web = await buildWebFont({ data: fs.readFileSync(webSrc.file), licenseFile: webSrc.license, all: cs.title, root, log })
+  manifest.web = []
+  for (const font of WEB_FONTS) {
+    const src = resolveSource(font)
+    manifest.web.push(...(await buildWebFont({ font, data: fs.readFileSync(src.file), licenseFile: src.license, all: cs.title, root, log })))
+  }
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   return manifest
 }

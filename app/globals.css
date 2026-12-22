@@ -1,61 +1,27 @@
-/*
- * 主题基线：墨底 / 宣纸 / 朱砂 / 金线。
- * 来源：ZhiMing（MIT，yutouaa/zhiming，固定提交 470558e）的 app/globals.css，见 THIRD_PARTY_NOTICES.md。
- * 归 T2（站点前端）维护；不引入外域字体，字体栈只用系统宋体、楷体。
- * 对比度（WCAG AA，由 tests/t2/contrast.test.ts 校验）：正文 paper、次要文字 paper-dim、
- * 金色 gold、朱砂文字 cinnabar-text 在墨底与卡片底上都 ≥ 4.5:1；朱砂 cinnabar 只作底色与装饰线。
- */
+/* 版式与组件样式。颜色、纹样、画面全部取自 theme.css 里的变量，这里不写死色值 */
 @import "tailwindcss";
-
-@theme {
-  /* 墨 · 宣纸 · 朱砂 · 金线 */
-  --color-ink: #16110c;
-  --color-ink-2: #1e1712;
-  --color-ink-3: #261d15;
-  --color-paper: #ece3d1;
-  --color-paper-dim: #a89a80;
-  --color-cinnabar: #b4402a;
-  --color-cinnabar-deep: #8f2f1c;
-  /* 深色底上的朱砂文字（cinnabar 本色在墨底上只有 3.3:1，不能写字） */
-  --color-cinnabar-text: #e2765e;
-  --color-seal-ink: #f4ead7;
-  --color-gold: #c3a265;
-  --color-line: rgba(195, 162, 101, 0.22);
-  /* 控件边界（输入框底线、选项描边）：在 ink、ink-2、ink-3 上都 ≥ 3:1（WCAG 1.4.11）。0.5 时最深的底上只有 2.76 */
-  --color-line-strong: rgba(195, 162, 101, 0.56);
-
-  /* 字体：先用系统字体。楷体在安卓和不少手机上没有，这时落到本站自带的分片子集 "Maoxiang Kai"
-     （public/fonts/kai.css，scripts/fonts/web.mjs 生成）；装了系统楷体的设备一个字节也不下载 */
-  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Maoxiang Kai", "Noto Serif CJK SC", "STSong", "SimSun", serif;
-  --font-song: "Songti SC", "STSong", "SimSun", "宋体", "Noto Serif CJK SC", "Source Han Serif SC", "Noto Serif SC", serif;
-
-  --breakpoint-xs: 22rem;
-
-  /* 动效：整站共用一条先快后慢的曲线（指数缓出），时长三档 */
-  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-fast: 0.18s;
-  --dur-base: 0.3s;
-  --dur-slow: 0.8s;
-}
+@import "./theme.css";
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   /* 页头吸顶：锚点跳转与键盘聚焦滚动时给它留出位置，焦点不被盖住 */
-  scroll-padding-top: 5rem;
+  scroll-padding-top: 5.5rem;
   /* 不写 maximum-scale，允许用户缩放；这里只防止横屏时字号被浏览器自行放大 */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   /* 出现滚动条（经典滚动条，如 Windows）时内容不左右跳：加载态、404 与长页面之间切换也稳 */
   scrollbar-gutter: stable;
   /* 点按高亮改成淡金，不用系统默认的灰块 */
-  -webkit-tap-highlight-color: rgba(195, 162, 101, 0.18);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--color-gilt) 22%, transparent);
 }
 
 body {
   background: var(--color-ink);
   color: var(--color-paper);
-  font-family: var(--font-song);
-  line-height: 1.7;
+  font-family: var(--font-sans);
+  line-height: 1.75;
+  /* 通栏色块用 100vw 撑开，经典滚动条占的那一截在这里裁掉；clip 不生成滚动容器，吸顶照常 */
+  overflow-x: clip;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -65,6 +31,8 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+  font-family: var(--font-song);
+  font-weight: 600;
 }
 p,
 li {
@@ -76,35 +44,15 @@ li {
   touch-action: manipulation;
 }
 
-/* 纸纹颗粒（纯装饰，不拦截点击） */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-/* 氛围底：朱砂与金色的两团极淡光晕，缓慢起伏（只动 opacity，走合成层，不触发重排） */
+/* 纸纹：极淡的纤维颗粒，只压在底色上（z-index -1），不盖住文字与图 */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(70% 45% at 88% -8%, rgba(180, 64, 42, 0.16), transparent 70%),
-    radial-gradient(60% 40% at -6% 104%, rgba(195, 162, 101, 0.1), transparent 70%);
-  animation: ambient-breathe 14s ease-in-out infinite alternate;
-}
-@keyframes ambient-breathe {
-  from {
-    opacity: 0.55;
-  }
-  to {
-    opacity: 1;
-  }
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.035 0.5' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.55 0 0 0 0 0.45 0 0 0 0 0.2 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 ::selection {
@@ -148,76 +96,282 @@ body::before {
   letter-spacing: 0.4em;
 }
 
-/* 印章 */
+/* 印章：朱砂底，里面一圈细白边 */
 .seal {
-  font-family: var(--font-kai);
+  font-family: var(--font-song);
+  font-weight: 700;
+  line-height: 1;
   background: var(--color-cinnabar);
   color: var(--color-seal-ink);
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px rgba(244, 234, 215, 0.35);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 2px var(--color-cinnabar),
+    inset 0 0 0 3px color-mix(in srgb, var(--color-seal-ink) 75%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--color-cinnabar-deep) 50%, transparent);
   user-select: none;
+}
+
+/* ---- 框与纹 ---- */
+
+/* 双线框：外线、留空、内线 */
+.frame {
+  position: relative;
+  border: 1px solid var(--color-gilt);
+  background-color: var(--color-ink-2);
+  box-shadow:
+    inset 0 0 0 5px var(--color-ink-2),
+    inset 0 0 0 6px color-mix(in srgb, var(--color-gilt) 45%, transparent);
+}
+/* 四角加金角花。角花画在框线上，不占内容的位置 */
+.frame-corners::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background:
+    var(--corner-tl) 0 0 / 30px 30px no-repeat,
+    var(--corner-tr) 100% 0 / 30px 30px no-repeat,
+    var(--corner-br) 100% 100% / 30px 30px no-repeat,
+    var(--corner-bl) 0 100% / 30px 30px no-repeat;
+}
+
+/* 织锦边：两种色块之间的收边 */
+.fret {
+  height: 28px;
+  background: var(--art-brocade) 50% 50% / auto 24px repeat-x var(--brocade-ground);
+  border-block: 1px solid var(--brocade-line);
+  box-shadow:
+    inset 0 2px 0 var(--brocade-edge),
+    inset 0 -2px 0 var(--brocade-edge);
+}
+@media (max-width: 39.99rem) {
+  .fret {
+    height: 24px;
+    background-size: auto 20px;
+  }
+}
+
+/* 绛红的大色块都是同一匹暗花红绫。写成一个类，和 .on-deep 一起用；小块（选中态、标签）只要底色，不加 */
+.damask {
+  background: var(--art-damask) 50% 0 / 60rem auto var(--color-deep);
+}
+
+/* 通栏：从限宽的正文里伸到屏幕两边 */
+.bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+}
+
+/* 通栏色块，但里面的内容仍与正文栏左右对齐 */
+.bleed-pad {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+}
+
+/* 内页的题头：红绫上的金字标题，右边透出画上的花，下沿一条织锦 */
+.page-head {
+  position: relative;
+  isolation: isolate;
+  padding-block: 2.75rem 4rem;
+  background: var(--art-damask) 50% 0 / 60rem auto var(--color-deep);
+}
+.page-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--art-scroll) 100% 82% / max(100%, 64rem) auto no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.34;
+  mask-image: linear-gradient(90deg, transparent 30%, #000 82%);
+}
+.page-head::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 24px;
+  background: var(--art-brocade) 50% 50% / auto 20px repeat-x var(--brocade-ground);
+  border-block: 1px solid var(--brocade-line);
+}
+.page-head__pet {
+  position: absolute;
+  right: max(1.25rem, 50vw - 50%);
+  bottom: 23px;
+  width: clamp(6rem, 16vw, 11rem);
+  height: clamp(7rem, 17vw, 12rem);
+}
+.page-title {
+  font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.25rem);
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: var(--title-on-deep);
+}
+@media (min-width: 48rem) {
+  .page-head {
+    padding-block: 4rem 5.25rem;
+  }
+  .page-head::before {
+    opacity: 0.5;
+    mask-image: linear-gradient(90deg, transparent 46%, #000 88%);
+  }
+}
+
+/* 小节的题头：印、小字、一道收尖的金线 */
+.section-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.2em;
+  color: var(--color-cinnabar-text);
+}
+.section-mark::after {
+  content: "";
+  width: 4.5rem;
+  height: 7px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) 100% 0 / 5px 3.5px no-repeat,
+    linear-gradient(135deg, transparent 50%, currentColor 50%) 100% 100% / 5px 3.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 50% / calc(100% - 5px) 1px no-repeat;
+  opacity: 0.7;
+}
+.on-deep .section-mark {
+  color: var(--color-gold);
+}
+.section-title {
+  font-size: clamp(1.75rem, 1.1rem + 2.6vw, 2.75rem);
+  line-height: 1.4;
+  letter-spacing: 0.05em;
+  color: var(--color-paper);
+}
+
+/* 干支牌：一柱一块，金线双框 */
+.plaque {
+  display: flex;
+  margin-inline: auto;
+  padding-block: 0.7rem;
+  width: min(100% - 0.75rem, 4.75rem);
+  font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.25rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-gold);
+  outline: 1px solid color-mix(in srgb, var(--color-gold) 38%, transparent);
+  outline-offset: 3px;
+  font-family: var(--font-song);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-gold);
+  background: var(--plaque);
+}
+
+/* 书页：竖排原文，一列一道淡朱线（背景画的，间距等于行高） */
+.leaf {
+  --leaf-line: 2.9rem;
+  writing-mode: vertical-rl;
+  height: 22rem;
+  width: 100%;
+  padding-block: 0.5rem;
+  font-family: var(--font-kai);
+  font-size: 1.375rem;
+  line-height: var(--leaf-line);
+  letter-spacing: 0.12em;
+  color: var(--color-paper);
+  border-right: 1px solid var(--rule);
+  background: repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), var(--rule) calc(var(--leaf-line) - 1px) var(--leaf-line));
+}
+@media (min-width: 40rem) {
+  .leaf {
+    --leaf-line: 3.75rem;
+    height: 24rem;
+    font-size: 1.75rem;
+  }
+}
+/* 短句（十来个字以内）只有一列，字放大，书页才压得住 */
+.leaf[data-short="true"] {
+  --leaf-line: 4.25rem;
+  font-size: 2rem;
+}
+
+/* 日柱是命主自己：实金一块，和按钮同一种金 */
+.plaque[data-self="true"] {
+  background: linear-gradient(180deg, var(--self-from), var(--self-to));
+  color: var(--self-ink);
+}
+/* 没有的那一柱：空着，虚线框 */
+.plaque[data-none="true"] {
+  border-style: dashed;
+  border-color: var(--color-line-strong);
+  outline: none;
+  background: none;
+  color: var(--color-paper-dim);
 }
 
 /* 表单 */
 .field-label {
   display: block;
-  /* 这是真正的表单标签，不是装饰性小标题：字号够读，字距只留一点，别拉成「眉题」 */
+  font-family: var(--font-song);
+  font-weight: 600;
   font-size: 0.95rem;
   letter-spacing: 0.1em;
-  color: var(--color-gold);
-  margin-bottom: 0.5rem;
+  color: var(--color-paper);
+  margin-bottom: 0.65rem;
 }
 
 .field-input {
   width: 100%;
-  min-height: 2.75rem;
-  background: transparent;
+  min-height: 3.25rem;
+  background-color: transparent;
   border: none;
   border-bottom: 1px solid var(--color-line-strong);
-  padding: 0.55rem 0.1rem;
+  padding: 0.6rem 0.2rem;
   /* 16px 以上：iOS 聚焦输入框时不会自动放大页面 */
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   font-family: var(--font-song);
   color: var(--color-paper);
   outline: none;
   transition: border-color var(--dur-base) var(--ease-ink);
   border-radius: 0;
-  /* 去掉双击缩放的延迟，点选下拉与输入框立刻响应 */
   touch-action: manipulation;
 }
 .field-input:focus {
-  border-bottom-color: var(--color-gold);
+  border-color: var(--color-deep);
 }
 .field-input:focus-visible {
   outline: none;
-  border-bottom-width: 2px;
-  /* 下边线加粗 1px，内边距同步少 1px：聚焦时控件高度不变，下面的内容不会跳 */
-  padding-bottom: calc(0.55rem - 1px);
+  box-shadow: 0 1px 0 0 var(--color-deep);
 }
 .field-input::placeholder {
-  /* 不再降不透明度：paper-dim 在墨底上 ≥5.99:1，降到 0.7 只剩 3.7 到 3.9:1（WCAG 1.4.3 对占位文字同样适用） */
   color: var(--color-paper-dim);
   opacity: 1;
 }
 .field-input[aria-invalid="true"] {
-  border-bottom-color: var(--color-cinnabar-text);
+  border-color: var(--color-cinnabar-text);
 }
+/* 下拉：凹下去的一格 */
 select.field-input {
   appearance: none;
   cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, var(--color-gold) 50%),
-    linear-gradient(135deg, var(--color-gold) 50%, transparent 50%);
-  background-position: calc(100% - 0.85rem) 55%, calc(100% - 0.55rem) 55%;
-  background-size: 0.3rem 0.3rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 3px;
+  background-color: var(--color-ink-3);
+  background-image: var(--caret);
+  background-position: calc(100% - 0.75rem) 50%;
   background-repeat: no-repeat;
-  padding-right: 1.6rem;
+  padding: 0.6rem 1.8rem 0.6rem 0.8rem;
+  font-size: 1rem;
+}
+select.field-input:focus-visible {
+  box-shadow: 0 0 0 1px var(--color-deep);
 }
 select.field-input option {
   background: var(--color-ink-2);
   color: var(--color-paper);
 }
 
-/* 按钮：朱砂印泥为主，金线描边为次 */
+/* 按钮：实金底深字为主，双线金框为次 */
 .btn {
   position: relative;
   overflow: hidden;
@@ -225,16 +379,18 @@ select.field-input option {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  font-family: var(--font-kai);
-  font-size: 1.1rem;
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;
-  padding: 0.7rem 1.8rem;
-  border-radius: 3px;
+  min-height: 3.25rem;
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  padding: 0.6rem 1.9rem;
+  border-radius: 2px;
   cursor: pointer;
   transition:
-    background var(--dur-base) var(--ease-ink),
+    background-color var(--dur-base) var(--ease-ink),
+    color var(--dur-base) var(--ease-ink),
     transform var(--dur-fast) var(--ease-ink),
     border-color var(--dur-base) var(--ease-ink),
     box-shadow var(--dur-base) var(--ease-ink);
@@ -249,18 +405,24 @@ select.field-input option {
   cursor: progress;
 }
 .btn:active:not(:disabled):not([aria-disabled="true"]) {
-  transform: translateY(1px) scale(0.99);
+  transform: translateY(1px);
 }
 .btn-primary {
-  background: var(--color-cinnabar);
-  color: var(--color-seal-ink);
-  box-shadow: inset 0 0 0 1px rgba(244, 234, 215, 0.25);
+  background-color: var(--action-to);
+  background-image: linear-gradient(180deg, var(--action-from), var(--action-to));
+  color: var(--action-ink);
+  border: 1px solid var(--action-edge);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 28%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 28%, transparent),
+    0 10px 24px -14px color-mix(in srgb, var(--action-edge) 75%, transparent);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background: var(--color-cinnabar-deep);
+  background-color: var(--action-from);
   box-shadow:
-    inset 0 0 0 1px rgba(244, 234, 215, 0.35),
-    0 10px 26px -12px rgba(226, 118, 94, 0.75);
+    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 45%, transparent),
+    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 40%, transparent),
+    0 14px 28px -14px color-mix(in srgb, var(--action-edge) 90%, transparent);
 }
 /* 光泽扫过：悬停或键盘聚焦时扫一次；data-sheen="idle" 的主按钮每隔几秒自己扫一次 */
 .btn-primary::after {
@@ -269,7 +431,7 @@ select.field-input option {
   inset: 0 auto 0 0;
   width: 38%;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(244, 234, 215, 0.3), transparent);
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--action-glint) 60%, transparent), transparent);
   transform: translateX(-170%) skewX(-18deg);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"])::after,
@@ -298,17 +460,20 @@ select.field-input option {
 }
 .btn-secondary {
   background: transparent;
-  color: var(--color-gold);
+  color: var(--color-paper);
   border: 1px solid var(--color-line-strong);
+  box-shadow:
+    inset 0 0 0 3px var(--color-ink-2),
+    inset 0 0 0 4px var(--color-line);
 }
 .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--color-ink-3);
   border-color: var(--color-gold);
-  background: rgba(195, 162, 101, 0.08);
 }
 .btn-ghost {
   background: transparent;
   color: var(--color-paper-dim);
-  letter-spacing: 0.15em;
+  letter-spacing: 0.08em;
   text-indent: 0;
   font-size: 0.95rem;
   padding: 0.5rem 0.8rem;
@@ -317,36 +482,38 @@ select.field-input option {
   color: var(--color-paper);
 }
 
-/* 切换选项（公母、生日模式） */
+/* 切换选项（公母、生日模式）：一条凹槽，选中的一格是绛红金字 */
+.choice-track {
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  background: var(--color-ink-3);
+  padding: 4px;
+}
 .choice {
   min-height: 2.75rem;
-  border: 1px solid var(--color-line-strong);
-  padding: 0.5rem 1.1rem;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-song);
   font-size: 1rem;
+  letter-spacing: 0.08em;
   color: var(--color-paper-dim);
   cursor: pointer;
-  transition:
-    border-color var(--dur-base) var(--ease-ink),
-    background-color var(--dur-base) var(--ease-ink),
-    color var(--dur-base) var(--ease-ink),
-    transform var(--dur-fast) var(--ease-ink);
   border-radius: 2px;
-  background: transparent;
+  transition:
+    background-color var(--dur-base) var(--ease-ink),
+    color var(--dur-base) var(--ease-ink);
 }
-/* 悬停只给有悬停能力的设备：触屏点完不会留一格金边 */
+/* 悬停只给有悬停能力的设备：触屏点完不会留一格底色 */
 @media (hover: hover) {
   .choice:hover:not([data-active="true"]) {
-    border-color: var(--color-gold);
+    background: color-mix(in srgb, var(--color-gilt) 18%, transparent);
     color: var(--color-paper);
   }
 }
-.choice:active {
-  transform: scale(0.98);
-}
 .choice[data-active="true"] {
-  border-color: var(--color-cinnabar-text);
-  color: var(--color-paper);
-  background: rgba(180, 64, 42, 0.18);
+  background: var(--color-deep);
+  color: var(--title-on-deep);
+  font-weight: 600;
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--color-deep) 70%, transparent);
 }
 
 /* 金线分隔 */
@@ -358,9 +525,8 @@ select.field-input option {
 /* 解读正文排版：手机每行约 16 到 18 字，宽屏两栏约 28 字；单栏的平板宽度（约 768 到 1023）卡片很宽，
    所以封顶 38 字（38em），免得一行读到 50 多字。行距 1.9；pretty 避免末行只剩一两个字，anywhere 防止长串撑出屏宽 */
 .reading {
-  font-family: var(--font-song);
-  font-size: 1.06rem;
-  line-height: 1.9;
+  font-size: 1.0625rem;
+  line-height: 1.95;
   color: var(--color-paper);
   max-inline-size: 38em;
   text-wrap: pretty;
@@ -409,7 +575,7 @@ select.field-input option {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--color-gold) 0%, rgba(195, 162, 101, 0.1) 70%, transparent 72%);
+  background: radial-gradient(circle, var(--color-gold) 0%, color-mix(in srgb, var(--color-gilt) 10%, transparent) 70%, transparent 72%);
   animation: ink-spread 1.4s ease-in-out infinite;
 }
 @keyframes ink-spread {
@@ -513,8 +679,7 @@ select.field-input option {
     background-color: var(--color-ink-3);
     transform: translateY(-2px);
     box-shadow:
-      0 16px 32px -20px rgba(0, 0, 0, 0.85),
-      0 0 0 1px rgba(195, 162, 101, 0.1);
+      0 18px 34px -22px color-mix(in srgb, var(--color-deep) 55%, transparent);
   }
 }
 
@@ -577,10 +742,10 @@ select.field-input option {
   }
 }
 
-/* 宽页面（结果页宽屏两栏）：页面里出现 .wide-page 时，页头、正文、页脚一起放宽，左缘对齐。
+/* 宽页面（结果页宽屏两栏、古籍总表）：页面里出现 .wide-page 时，正文放宽到与页头、页脚同一个宽度，左缘对齐。
    写在 @layer 之外，优先于 Tailwind 工具类里的 max-w-2xl；窄屏本来就比它窄，不受影响 */
-body:has(.wide-page) :is(main, .site-header > div, footer) {
-  max-width: 64rem;
+body:has(.wide-page) main {
+  max-width: 72rem;
 }
 
 /* 结果页宽屏的左栏（盘面与流年流月）：读右边的解读时，盘面一直在眼前。
@@ -597,6 +762,11 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
   }
+  /* 装不下、要在栏内滚动时（ResultAside 这时才加 tabindex），下沿渐隐，看得出下面还有；滚到底时渐隐落在垫的空白上 */
+  .result-aside[tabindex] {
+    padding-bottom: 2.5rem;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 4rem), transparent);
+  }
 }
 
 /* 骨架：内容还没到时占位，金色微光从左向右扫过。
@@ -607,14 +777,14 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   position: relative;
   overflow: hidden;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--color-gold) 8%, var(--color-ink-3));
+  background: color-mix(in srgb, var(--color-gilt) 8%, var(--color-ink-3));
 }
 @media (prefers-reduced-motion: no-preference) {
   .skeleton::after {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, transparent, rgba(195, 162, 101, 0.14), transparent);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-gilt) 28%, transparent), transparent);
     transform: translateX(-100%);
     animation: skeleton-shimmer 1.8s linear infinite;
   }
@@ -630,10 +800,10 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid transparent;
-  background: color-mix(in srgb, var(--color-ink) 82%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--color-line);
+  background: color-mix(in srgb, var(--color-ink) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 @supports (animation-timeline: scroll()) {
   .site-header {
@@ -645,72 +815,117 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
 @keyframes header-edge {
   to {
     border-bottom-color: var(--color-line);
-    box-shadow: 0 10px 28px -20px rgba(0, 0, 0, 0.9);
+    box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--color-deep) 60%, transparent);
   }
 }
 
-/* ---- 首页 ---- */
+/* ---- 画卷与画里的那一位 ---- */
 
-/* 氛围层：固定在视口里的远山与页边飘字（装饰，不拦截点击）。远山静止，只有飘字在动 */
-.home-backdrop {
-  position: fixed;
+/* 画和坐着的那一位放在同一个等比的盒子里，盒子贴着底边，裁切时两者的相对位置不变 */
+.scroll-art {
+  position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.ink-hill {
+/* 上沿淡进页面底色：画比这块高时（宽而矮的窗口）裁到的是画的中段，也接得上 */
+.scroll-art::after {
+  content: "";
   position: absolute;
-  left: -5%;
-  width: 110%;
+  inset: 0 0 auto;
+  height: 16rem;
+  background: linear-gradient(180deg, var(--color-ink) 12%, transparent);
 }
-/* 飘字只摆在正文栏两侧的空白里，所以只在宽屏出现（正文栏 42rem，两侧各 ≥ 11rem 才放得下）；窄屏会压在正文上 */
-.drift-glyph {
-  display: none;
+.scroll-art__stage {
   position: absolute;
-  left: var(--x);
-  top: var(--y);
-  font-family: var(--font-kai);
-  font-size: var(--s, 2.5rem);
-  color: var(--color-gold);
-  opacity: 0;
-  animation: glyph-float var(--d, 11s) ease-in-out var(--delay, 0s) infinite;
+  bottom: 0;
+  /* 窄屏只露出画的中段：坐着的那一位和左边两丛花 */
+  left: calc((100% - 49rem) * 0.71);
+  width: 49rem;
+  aspect-ratio: 1520 / 780;
 }
-@media (min-width: 64rem) {
-  .drift-glyph {
-    display: block;
-  }
+.scroll-art__stage > picture > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-@keyframes glyph-float {
-  0% {
-    opacity: 0;
-    transform: translateY(18px) scale(0.94);
-  }
-  20% {
-    opacity: var(--peak, 0.16);
-  }
-  62% {
-    opacity: calc(var(--peak, 0.16) * 0.7);
-  }
-  88% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-34px) scale(1.02);
+@media (min-width: 48rem) {
+  .scroll-art__stage {
+    left: min(0px, (100% - 75rem) / 2);
+    width: max(100%, 75rem);
   }
 }
 
-/* 标题：自下浮起并放大到位，随后金箔的光泽自右向左扫过一次，停在固定的明暗上。
-   不循环：自动播放超过 5 秒的动效要给暂停的办法，标题又是整页最大的一块，只来一次最稳 */
-.hero-title {
-  animation: hero-title-in 1.05s var(--ease-ink) both;
-  /* 字距在每个字后面都留空，末字之后的空白让整行视觉上偏左；缩进同样的量补回来（同 .btn） */
-  text-indent: 0.12em;
+/* 照片：按底边对齐放进框里；颜色收一点、暖一点，再罩一层绢纹 */
+.pet {
+  position: absolute;
+  display: block;
+  pointer-events: none;
 }
-/* 首屏的一段介绍：几行长短相近（全局的 p 是 pretty，只防末行孤字，三行时仍会剩两个字） */
-.hero-lede {
-  text-wrap: balance;
+.pet > img,
+.pet__silk {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pet > img {
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: saturate(0.9) contrast(0.96) sepia(0.06);
+}
+.pet__silk {
+  background: var(--art-scroll) 0 62% / 160rem auto var(--silk);
+  opacity: 0.055;
+  mask-image: var(--pet);
+  mask-size: contain;
+  mask-position: 50% 100%;
+  mask-repeat: no-repeat;
+}
+/* 坐在画里：身下一片影子，脚前几丛画上的花草 */
+.pet[data-plants]::before,
+.pet[data-plants]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+}
+.pet[data-plants]::before {
+  width: 74%;
+  height: 20%;
+  background: radial-gradient(closest-side, var(--foot-shadow), transparent);
+  mix-blend-mode: multiply;
+}
+.pet[data-plants]::after {
+  bottom: 0;
+  width: 128%;
+  aspect-ratio: 1040 / 290;
+  background: url("/art/foreground.webp") 50% 100% / 100% auto no-repeat;
+}
+.pet--scene {
+  left: 27.2%;
+  bottom: 0;
+  width: 34%;
+  height: 57%;
+}
+@media (min-width: 48rem) {
+  .pet--scene {
+    left: 32%;
+    width: 26%;
+    height: 43%;
+  }
+}
+.hero-title {
+  font-size: clamp(5.25rem, 3.6rem + 7.2vw, 8.5rem);
+  line-height: 1.25;
+  animation: hero-title-in 1.05s var(--ease-ink) both;
+  font-weight: 700;
+  /* 字距在每个字后面都留空，末字之后的空白让整行视觉上偏左；缩进同样的量补回来（同 .btn） */
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
 }
 @keyframes hero-title-in {
   from {
@@ -722,15 +937,16 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
     transform: none;
   }
 }
+/* 泥金大字：静止的明暗，加一道扫过一次的亮光。只给站名用 */
 .foil-text {
   color: var(--color-gold); /* 无障碍检查与不支持裁剪的环境按这个颜色算 */
-  /* 上层是一道窄窄的亮光（扫一次），下层是静止的金箔明暗 */
   background:
-    linear-gradient(105deg, transparent 42%, rgba(255, 249, 232, 0.95) 50%, transparent 58%) no-repeat 250% 0 / 60% 100%,
-    linear-gradient(100deg, #9c7e43 0%, #e4cd98 26%, #bf9d5f 52%, #ecdcae 76%, #a98748 100%);
+    linear-gradient(105deg, transparent 42%, var(--foil-glint) 50%, transparent 58%) no-repeat 250% 0 / 60% 100%,
+    var(--foil);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 0 var(--foil-shadow));
   animation: foil-sheen 1.8s linear 1s both;
 }
 @keyframes foil-sheen {
@@ -752,60 +968,168 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
 }
 
-/* 古籍原文滚动条：两组相同内容首尾相接，走完半条无缝回到起点。
-   能停：悬停（只给有悬停能力的设备，触屏的悬停会粘住）、键盘聚焦、或点一下 / 空格切换盖在上面的
-   「暂停古籍滚动」复选框（透明、铺满整条，见 LoreMarquee）。减少动效时静止，复选框一并收起。 */
-.marquee {
+/* 首屏：字写在空绢上，花和坐着的那一位在下面。高度取一屏减去页头 */
+.hero {
   position: relative;
-  -webkit-tap-highlight-color: transparent;
-}
-.marquee__pause {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  appearance: none;
-  cursor: pointer;
-}
-/* 复选框本身透明，焦点环画在整条滚动条外面（遮罩会裁掉自己的轮廓，所以不画在 .marquee__viewport 上） */
-.marquee:has(.marquee__pause:focus-visible) {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 4px;
-  border-radius: 2px;
-}
-.marquee__viewport {
+  display: flex;
+  justify-content: center;
   overflow: hidden;
-  border-block: 1px solid var(--color-line);
-  padding-block: 0.9rem;
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  min-height: max(calc(100svh - 4.1rem - 28px), 48.5rem);
 }
-.marquee__track {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll 90s linear infinite;
-}
-.marquee__pause:checked ~ .marquee__viewport .marquee__track,
-.marquee__pause:focus-visible ~ .marquee__viewport .marquee__track {
-  animation-play-state: paused;
-}
-@media (hover: hover) {
-  .marquee:hover .marquee__track {
-    animation-play-state: paused;
+@media (min-width: 48rem) {
+  .hero {
+    min-height: max(calc(100svh - 4.1rem - 28px), 52rem);
   }
 }
-.marquee__group {
-  display: flex;
-  gap: 2.5rem;
-  padding-right: 2.5rem;
+/* 字后面垫一团页面底色，花枝伸过来时淡下去，不和字打架 */
+.hero__text::before {
+  content: "";
+  position: absolute;
+  inset: 9rem -5rem -2.5rem;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--color-ink) 45%, transparent);
+  opacity: 0.85;
 }
-@keyframes marquee-scroll {
-  to {
-    transform: translateX(-50%);
+.hero__text {
+  position: relative;
+  align-self: flex-start;
+  z-index: 1;
+  padding-top: clamp(1.25rem, 5svh, 4.5rem);
+  text-align: center;
+}
+.home-section {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+  padding: clamp(4rem, 8vw, 6.5rem) 1.25rem;
+}
+@media (min-width: 40rem) {
+  .home-section {
+    padding-inline: 2rem;
   }
+}
+
+/* 三步的配图 */
+.step-picture {
+  height: 13rem;
+  overflow: hidden;
+}
+.moon-gate {
+  position: relative;
+  width: 12rem;
+  height: 12rem;
+  margin-bottom: 0.5rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--art-scroll) 88% 86% / 46rem auto no-repeat var(--silk);
+  box-shadow:
+    0 0 0 1px var(--color-gilt),
+    0 0 0 5px var(--color-ink-2),
+    0 0 0 6px var(--color-gilt);
+}
+.pet--window {
+  inset: 8% 4% -4%;
+}
+
+/* 朱丝栏：竖排的古籍原文，一句一列，列与列之间一道淡朱线 */
+.ruled {
+  writing-mode: vertical-rl;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  padding-block: 0.75rem;
+  font-family: var(--font-kai);
+  color: var(--color-paper);
+  letter-spacing: 0.1em;
+}
+/* 铺满书页：各列平分宽度 */
+.ruled--wide {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-block: 0;
+}
+.ruled--wide > li {
+  flex: 1 1 0;
+}
+/* 窄屏少两列，免得挤 */
+@media (max-width: 39.99rem) {
+  .ruled--wide > li:nth-child(n + 6) {
+    display: none;
+  }
+}
+.ruled > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  inline-size: 100%;
+  line-height: 1;
+  padding-inline: 0.25rem;
+  padding-block: 0.75em;
+  border-left: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.ruled > li:first-child {
+  border-right: 1px solid var(--rule);
+}
+.ruled__source {
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--color-cinnabar-text);
+}
+
+/* 起盘页的背景：上半是画卷，织锦收边，下面是红绫，一直接到页脚 */
+.scene {
+  position: relative;
+  isolation: isolate;
+}
+.scene__sky {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 44rem;
+  background-color: var(--color-ink);
+}
+.scene__sky > .fret {
+  position: absolute;
+  inset: auto 0 0;
+}
+/* 坐在帖子的上沿后面，露出大半个身子 */
+.pet--perch {
+  right: 6%;
+  bottom: calc(100% - 0.75rem);
+  z-index: -1;
+  width: clamp(7rem, 20vw, 12rem);
+  height: clamp(6.75rem, 19vw, 11.5rem);
+}
+/* 通栏收尾的页面：正文底部不留白，页脚也不再画一遍花 */
+main:has(> .scene, > * > .scene) {
+  padding-bottom: 0;
+}
+body:has(.scene) .footer-art {
+  display: none;
+}
+
+/* 起盘帖的题头 */
+.form-head {
+  margin: 7px 7px 0;
+  padding: 2rem 1.25rem 1.9rem;
+  text-align: center;
+  border-bottom: 1px solid var(--color-gilt);
+}
+@media (min-width: 40rem) {
+  .form-head {
+    padding: 2.5rem 2.5rem 2.25rem;
+  }
+}
+
+/* 页脚上方的一截画卷，上沿淡进页面底色 */
+.footer-art {
+  height: clamp(9rem, 19vw, 20rem);
+  background: var(--art-scroll) 50% 100% / max(100%, 60rem) auto no-repeat;
+  mask-image: linear-gradient(180deg, transparent, #000 48%);
 }
 
 /* 页面切换（见 app/template.tsx 与 app/[species]/template.tsx）：旧内容快速淡出，新内容浮入。
@@ -851,7 +1175,7 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
 .lore-row {
   position: relative;
   display: block;
-  padding: 0.75rem 0.25rem 0.75rem 0.75rem;
+  padding: 0.9rem 1rem 0.9rem 1.25rem;
   text-underline-offset: 4px;
   transition: background-color var(--dur-base) var(--ease-ink);
 }
@@ -866,7 +1190,7 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   transition: opacity var(--dur-base) var(--ease-ink);
 }
 .lore-row:focus-visible {
-  background: var(--color-ink-2);
+  background: var(--color-ink-3);
 }
 .lore-row:focus-visible::before {
   opacity: 1;
@@ -876,7 +1200,7 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
 }
 @media (hover: hover) {
   .lore-row:hover {
-    background: var(--color-ink-2);
+    background: var(--color-ink-3);
   }
   .lore-row:hover::before {
     opacity: 1;
@@ -908,22 +1232,9 @@ body:has(.wide-page) :is(main, .site-header > div, footer) {
   }
   .scroll-reveal,
   .site-header,
-  body::before,
-  .marquee__track,
   .foil-text,
   .btn-primary::after {
     animation: none !important;
-  }
-  .drift-glyph {
-    opacity: 0.08;
-  }
-  /* 滚动条静止时，左端的第一句从边上起头，不再淡出；复选框没有东西可暂停，收起 */
-  .marquee__viewport {
-    mask-image: linear-gradient(90deg, #000 90%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent);
-  }
-  .marquee__pause {
-    display: none;
   }
   .caret::after {
     animation: none;

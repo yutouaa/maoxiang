@@ -67,9 +67,10 @@ export async function runFlow(base) {
       return problems
     })
 
-    for (const [label, suffix, w, h] of [
-      ['分享卡 1080×1440', '.png', 1080, 1440],
-      ['预览图 1200×630', '.og.png', 1200, 630],
+    // 体积上限与 tests/card/samples.ts 的 MAX_BYTES 相同
+    for (const [label, suffix, w, h, maxKB] of [
+      ['分享卡 1080×1440', '.png', 1080, 1440, 1700],
+      ['预览图 1200×630', '.og.png', 1200, 630, 900],
     ]) {
       await step(label, async () => {
         const r = await fetch(`${base}/api/${SPECIES}/card/${state.id}${suffix}`, { signal: AbortSignal.timeout(60_000) })
@@ -80,7 +81,7 @@ export async function runFlow(base) {
         const problems = []
         if (!size) problems.push('不是 PNG')
         else if (size.width !== w || size.height !== h) problems.push(`尺寸 ${size.width}×${size.height}，期望 ${w}×${h}`)
-        if (buf.length > 600 * 1024) problems.push(`体积 ${(buf.length / 1024).toFixed(0)} KB，超过 600 KB`)
+        if (buf.length > maxKB * 1024) problems.push(`体积 ${(buf.length / 1024).toFixed(0)} KB，超过 ${maxKB} KB`)
         const etag = r.headers.get('etag')
         if (!etag) return [...problems, '没有 ETag']
         const again = await fetch(`${base}/api/${SPECIES}/card/${state.id}${suffix}`, { headers: { 'if-none-match': etag }, signal: AbortSignal.timeout(30_000) })

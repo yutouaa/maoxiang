@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { AccountUser } from "@/lib/auth/api-paths";
 import { ApiError } from "../api/errors";
 import { Button, LinkButton } from "../ui/Button";
+import Card from "../ui/Card";
 import InkLoader from "../ui/InkLoader";
 import Notice from "../ui/Notice";
 import { getSession } from "./client";
@@ -73,10 +74,10 @@ export default function AccountView({ species }: { species: SpeciesEntry[] }) {
       );
     case "out":
       return (
-        <div className="space-y-5">
+        <Card as="div" className="space-y-6">
           {state.note && <Notice>{state.note}</Notice>}
           <LoginForm onSignedIn={(user) => setState({ kind: "in", user })} />
-        </div>
+        </Card>
       );
     case "in":
       return <SignedIn user={state.user} species={species} onSignedOut={(note) => setState({ kind: "out", note })} />;

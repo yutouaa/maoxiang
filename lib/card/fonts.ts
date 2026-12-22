@@ -2,9 +2,10 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 
-/** satori 的字体族名。Kai 是标题字体，Song 是正文字体；标题里缺的字（如「繵」）回退到 Song。 */
-export const FONT_FAMILY_TITLE = 'Kai, Song'
+/** satori 的字体族名，和网页同一套分工：标题、名字、干支用半粗宋体，说明用常规宋体，古籍引文用楷体。缺的字都回退到 Song。 */
+export const FONT_FAMILY_TITLE = 'SongTitle, Song'
 export const FONT_FAMILY_BODY = 'Song'
+export const FONT_FAMILY_QUOTE = 'Kai, Song'
 
 export interface SatoriFont {
   name: string
@@ -21,7 +22,8 @@ export interface CardFonts {
 
 const FILES = {
   body: { ttf: 'NotoSerifSC-Regular.ttf', glyphs: 'NotoSerifSC-Regular.glyphs.txt', name: 'Song', weight: 400 },
-  title: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai', weight: 400 },
+  title: { ttf: 'NotoSerifSC-SemiBold.ttf', glyphs: 'NotoSerifSC-SemiBold.glyphs.txt', name: 'SongTitle', weight: 400 },
+  quote: { ttf: 'LXGWWenKai-Regular.ttf', glyphs: 'LXGWWenKai-Regular.glyphs.txt', name: 'Kai', weight: 400 },
   /** 宋体特粗（与正文同族，字重 900），只给认定书的固定大标题用 */
   display: { ttf: 'NotoSerifSC-Black.ttf', glyphs: 'NotoSerifSC-Black.glyphs.txt', name: 'Song', weight: 900 },
 } as const
@@ -45,10 +47,10 @@ async function readFont(dir: string, spec: (typeof FILES)[keyof typeof FILES]): 
 export function loadCardFonts(): Promise<CardFonts> {
   if (!cache) {
     const dir = fontDir()
-    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title), readFont(dir, FILES.display)])
-      .then(([body, title, display]) => ({
+    cache = Promise.all([readFont(dir, FILES.body), readFont(dir, FILES.title), readFont(dir, FILES.quote), readFont(dir, FILES.display)])
+      .then(([body, title, quote, display]) => ({
         // 标题字体放前面：satori 同一字符优先取靠前的字体
-        satoriFonts: [title.font, body.font, display.font],
+        satoriFonts: [title.font, quote.font, body.font, display.font],
         renderable: new Set([...body.glyphs, ...title.glyphs]),
       }))
       .catch((e) => {

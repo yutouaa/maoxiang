@@ -1,27 +1,26 @@
 // 首页上的测试入口。物种有题库才出现。
 import Link from "next/link";
-import { loadQuizArt } from "@/lib/quiz/art";
+import { loadPortraits } from "@/lib/portraits";
 import { loadQuiz } from "@/lib/quiz/load";
-import "./quiz.css";
 
 export default function QuizEntry({ species }: { species: string[] }) {
   return species.map((id) => {
     const quiz = loadQuiz(id);
     if (!quiz) return null;
-    const art = loadQuizArt(quiz);
+    const faces = loadPortraits(id)?.faces ?? [];
     return (
-      <Link key={id} href={`/${id}/quiz`} className="quiz-entry mx-auto mt-5 flex w-fit max-w-sm items-center gap-4 py-3 pr-5 pl-4 text-left">
-        {art && (
-          <span aria-hidden="true" className="flex shrink-0 -space-x-3">
-            {/* eslint-disable @next/next/no-img-element -- 内联 SVG，不走图片优化 */}
-            <img src={art[1]} alt="" width={52} height={52} className="rounded-full border-2 border-[#c9a44c]" />
-            <img src={art[0]} alt="" width={52} height={52} className="rounded-full border-2 border-[#c9a44c]" />
-            {/* eslint-enable @next/next/no-img-element */}
+      <Link key={id} href={`/${id}/quiz`} className="frame card-hover scroll-reveal mt-6 flex items-center gap-5 px-6 py-6 sm:gap-7 sm:px-9">
+        {faces.length > 0 && (
+          <span aria-hidden="true" className="flex shrink-0 gap-2.5">
+            {faces.map((f) => (
+              // eslint-disable-next-line @next/next/no-img-element -- 已裁好的小图，不走图片优化
+              <img key={f.src} src={f.src} alt="" width={f.width} height={f.height} loading="lazy" className="size-14 rounded-full border-2 border-gilt sm:size-20" />
+            ))}
           </span>
         )}
         <span className="min-w-0">
-          <span className="block text-base font-black leading-7 tracking-[0.04em] text-[#f0d792]">{quiz.copy.homeEntry}</span>
-          <span className="mt-0.5 block text-sm leading-6">{quiz.copy.homeNote}</span>
+          <span className="font-song block text-lg leading-8 font-semibold tracking-[0.06em] text-paper sm:text-xl">{quiz.copy.homeEntry}</span>
+          <span className="mt-1 block text-[0.9375rem] leading-7 text-paper-dim">{quiz.copy.homeNote}</span>
         </span>
       </Link>
     );

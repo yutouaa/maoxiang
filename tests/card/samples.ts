@@ -35,3 +35,6 @@ export const BASELINE: Record<string, CardModel> = {
   calico: sample({ name: '三花', coatGroup: 'calico', fateTitle: '天上火命', quote: null }),
   tabby: sample({ name: 'Mimi 小狸', coatGroup: 'tabby', fateTitle: '城头土命' }),
 }
+
+/** 出图体积上限。画里是真实照片与绢本，无损压缩下来就是这个量级；减色能压到 600 KB，但会丢掉眼睛的蓝色 */
+export const MAX_BYTES = { card: 1700 * 1024, og: 900 * 1024 }

@@ -1,5 +1,6 @@
-import Link from "next/link";
-import Divider from "../ui/Divider";
+import type { ReactNode } from "react";
+import { LinkButton } from "../ui/Button";
+import PageHead from "../ui/PageHead";
 
 export interface InfoSectionData {
   /** 页内锚点，只在需要目录时给 */
@@ -19,6 +20,7 @@ export default function InfoPage({
   backHref,
   backLabel,
   tocLabel = "本页目录",
+  children,
 }: {
   title: string;
   lead: string;
@@ -26,21 +28,22 @@ export default function InfoPage({
   backHref?: string;
   backLabel?: string;
   tocLabel?: string;
+  /** 接在章节后面的内容，如出处 */
+  children?: ReactNode;
 }) {
   const showToc = sections.length > 3 && sections.every((s) => s.id);
   return (
     <article>
-      <header className="reveal pt-6">
-        <h1 className="font-kai text-4xl tracking-[0.15em] text-balance text-paper">{title}</h1>
+      <PageHead title={title}>
         <p className="mt-4 leading-8 text-pretty text-paper-dim">{lead}</p>
-      </header>
+      </PageHead>
 
       {showToc && (
-        <nav aria-label={tocLabel} className="mt-6">
-          <ol className="grid grid-cols-2 gap-x-5 text-[0.95rem] sm:grid-cols-3">
+        <nav aria-label={tocLabel} className="frame mt-10 px-6 py-4 sm:px-8 sm:py-5">
+          <ol className="grid grid-cols-2 gap-x-5 text-base sm:grid-cols-3">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline">
+                <a href={`#${s.id}`} className="font-song flex min-h-11 items-center font-semibold text-gold underline-offset-4 hover:underline">
                   {s.heading}
                 </a>
               </li>
@@ -49,17 +52,15 @@ export default function InfoPage({
         </nav>
       )}
 
-      <Divider glyph="◆" className="my-8" />
-
-      <div className="space-y-9">
+      <div className="mt-12 space-y-12">
         {sections.map((s, i) => {
           const headingId = `${s.id ?? `s${i + 1}`}-title`;
           return (
             <section key={s.id ?? i} id={s.id} aria-labelledby={headingId} className="scroll-mt-6">
-              <h2 id={headingId} className="font-kai text-xl tracking-[0.12em] text-balance text-gold">
+              <h2 id={headingId} className="border-l-[3px] border-cinnabar pl-4 text-2xl leading-snug tracking-[0.08em] text-balance text-paper">
                 {s.heading}
               </h2>
-              <div className="mt-3 space-y-3 leading-8 text-pretty text-paper">
+              <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.95] text-pretty text-paper">
                 {s.paragraphs.map((p, j) => (
                   <p key={j}>{p}</p>
                 ))}
@@ -67,13 +68,12 @@ export default function InfoPage({
             </section>
           );
         })}
+        {children}
       </div>
 
       {backHref && backLabel && (
-        <p className="mt-10">
-          <Link href={backHref} className="inline-flex min-h-11 items-center text-gold underline underline-offset-4">
-            {backLabel}
-          </Link>
+        <p className="mt-14">
+          <LinkButton href={backHref}>{backLabel}</LinkButton>
         </p>
       )}
     </article>

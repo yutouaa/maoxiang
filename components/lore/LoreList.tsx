@@ -16,20 +16,20 @@ type LoreCopy = SpeciesCopy["lore"];
 export default function LoreList({ species, index, copy }: { species: string; index: LoreIndex; copy: LoreCopy }) {
   const groups = groupLore(index);
   return (
-    <>
-      {/* 书与门类的目录：整页在手机上有一万多像素，先给一个跳转入口 */}
-      <nav aria-label="按书与门类跳转" className="mt-8 border-y border-(--color-line) py-2">
-        <ul>
+    <div className="wide-page mt-10 grid gap-10 lg:grid-cols-[14rem_1fr] lg:gap-14">
+      {/* 书与门类的目录：整页在手机上有一万多像素，先给一个跳转入口；宽屏放在左边吸顶，看到哪都能跳 */}
+      <nav aria-label="按书与门类跳转" className="frame self-start px-5 py-5 lg:sticky! lg:top-24">
+        <ul className="space-y-2 lg:space-y-5">
           {groups.map((g) => (
-            <li key={g.book} className="flex flex-wrap items-center gap-x-5">
-              <a href={`#${bookAnchor(g.book)}`} className="font-kai flex min-h-11 items-center pr-1 text-lg text-gold underline-offset-4 hover:underline">
+            <li key={g.book} className="flex flex-wrap items-center gap-x-5 lg:block">
+              <a href={`#${bookAnchor(g.book)}`} className="font-song flex min-h-11 items-center pr-1 text-xl font-semibold text-gold underline-offset-4 hover:underline">
                 《{g.book}》
               </a>
               {g.men.map((m) => (
                 <a
                   key={m.men}
                   href={`#${menAnchor(g.book, m.men)}`}
-                  className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline"
+                  className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline lg:border-t lg:border-(--color-line) lg:pl-3"
                 >
                   {m.men}
                 </a>
@@ -39,31 +39,25 @@ export default function LoreList({ species, index, copy }: { species: string; in
         </ul>
       </nav>
 
-      <div className="mt-12 space-y-14">
+      <div className="min-w-0 space-y-16">
         {groups.map((g) => (
           <section key={g.book} id={bookAnchor(g.book)} aria-labelledby={`${bookAnchor(g.book)}-title`} data-testid="lore-book">
-            <h2 id={`${bookAnchor(g.book)}-title`} className="font-kai flex items-baseline justify-between gap-3 text-2xl tracking-[0.12em] text-gold">
-              <span>《{g.book}》</span>
-              <span className="text-sm tracking-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
+            <h2 id={`${bookAnchor(g.book)}-title`} className="flex items-baseline gap-4 text-[2rem] tracking-[0.06em] text-paper">
+              <span className="-ml-[0.45em]">《{g.book}》</span>
+              <span className="font-sans text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
             </h2>
             {g.men.map((m) => (
-              <div key={m.men} id={menAnchor(g.book, m.men)} className="mt-6">
-                <h3 className="font-kai flex items-baseline justify-between gap-3 text-lg tracking-[0.1em] text-paper">
-                  <span>{m.men}</span>
-                  <span className="text-sm tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
+              <div key={m.men} id={menAnchor(g.book, m.men)} className="mt-7">
+                <h3 className="flex items-center gap-3 text-xl tracking-[0.08em] text-paper">
+                  <span className="border-l-[3px] border-cinnabar pl-3 leading-snug">{m.men}</span>
+                  <span className="font-sans text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
                 </h3>
-                <ul className="mt-2 divide-y divide-(--color-line) border-y border-(--color-line)">
+                <ul className="frame mt-4 p-[7px]">
                   {m.entries.map((e) => (
-                    <li key={e.id}>
+                    <li key={e.id} className="border-(--color-line) not-first:border-t">
                       <Link href={`/${species}/lore/${e.id}`} prefetch={false} data-testid="lore-item" className="lore-row">
-                        {e.entry_name ? (
-                          <>
-                            <span className="font-kai block text-lg text-paper">{e.entry_name}</span>
-                            <span className="mt-1 block leading-7 text-paper-dim">{e.quote}</span>
-                          </>
-                        ) : (
-                          <span className="block leading-7 text-paper">{e.quote}</span>
-                        )}
+                        {e.entry_name && <span className="font-song mb-1 block text-lg font-semibold text-gold">{e.entry_name}</span>}
+                        <span className="font-kai block text-lg leading-8 text-paper">{e.quote}</span>
                       </Link>
                     </li>
                   ))}
@@ -73,6 +67,6 @@ export default function LoreList({ species, index, copy }: { species: string; in
           </section>
         ))}
       </div>
-    </>
+    </div>
   );
 }

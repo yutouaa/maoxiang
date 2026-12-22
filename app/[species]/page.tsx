@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
+import PetPortrait from "@/components/art/PetPortrait";
+import ScrollArt from "@/components/art/ScrollArt";
 import InputForm from "@/components/input/InputForm";
 import { loadCopy } from "@/components/copy/load";
+import { loadPortraits } from "@/lib/portraits";
 
 type Props = { params: Promise<{ species: string }> };
 
@@ -20,28 +22,39 @@ export default async function InputPage({ params }: Props) {
   const { input } = copy;
 
   return (
-    <>
-      <header className="reveal pt-6">
-        <h1 className="font-kai text-4xl tracking-[0.15em] text-paper">{input.title}</h1>
-        <p className="mt-4 text-pretty leading-8 text-paper-dim">{input.intro}</p>
-      </header>
-
-      {/* 三步说明收成一行：手机上只留序号与标题，宽一点的屏再带上一句话；表单不被它推到屏幕下面 */}
-      <ol className="reveal mt-6 grid grid-cols-3 gap-3" aria-label="起盘三步" style={{ "--i": 1 } as CSSProperties}>
-        {input.steps.map((s) => (
-          <li key={s.n} className="border-t border-(--color-line-strong) pt-3">
-            <span aria-hidden="true" className="font-kai block text-xl leading-none text-cinnabar-text">
-              {s.n}
-            </span>
-            <strong className="font-kai mt-1.5 block text-base font-normal tracking-[0.08em] text-gold">{s.title}</strong>
-            <span className="mt-1 hidden text-sm leading-6 text-paper-dim sm:block">{s.body}</span>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-10">
-        <InputForm species={species} copy={input} />
+    <div className="scene damask bleed">
+      <div className="scene__sky">
+        <ScrollArt priority />
+        <div aria-hidden="true" className="fret" />
       </div>
-    </>
+
+      <div className="mx-auto w-full max-w-[46rem] px-4 pt-36 pb-16 sm:px-8 sm:pt-52 sm:pb-24">
+        <div className="reveal relative isolate">
+          <PetPortrait portrait={loadPortraits(species)?.scene} className="pet--perch" />
+          <div className="on-paper frame frame-corners">
+            <header className="form-head on-deep damask">
+              <h1 className="page-title">{input.title}</h1>
+              <p className="mx-auto mt-3 max-w-sm text-[0.9375rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
+            </header>
+            <div className="px-5 py-8 sm:px-12 sm:py-11">
+              <InputForm species={species} copy={input} />
+            </div>
+          </div>
+        </div>
+
+        {/* 三步说明放在表单下面：来这页的人是来填表的，想知道后面会发生什么再往下看 */}
+        <ol className="on-deep mt-14 grid gap-8 bg-transparent! sm:grid-cols-3 sm:gap-6" aria-label="起盘三步">
+          {input.steps.map((s) => (
+            <li key={s.n} className="border-t border-(--color-line-strong) pt-5">
+              <strong className="font-song flex items-baseline gap-3 text-lg font-semibold tracking-[0.08em] text-gold">
+                <span aria-hidden="true">{s.n}</span>
+                {s.title}
+              </strong>
+              <span className="mt-2 block text-sm leading-7 text-paper-dim">{s.body}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Button, LinkButton } from "@/components/ui/Button";
+import PageHead from "@/components/ui/PageHead";
 import PageShell from "@/components/ui/PageShell";
 
 /**
@@ -23,11 +24,9 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
 
   return (
     <PageShell>
+      <PageHead title="页面出了点问题" titleProps={{ ref: titleRef, tabIndex: -1, "aria-describedby": "error-hint", className: "outline-none" }} />
       <section className="pt-10">
-        <h1 ref={titleRef} tabIndex={-1} aria-describedby="error-hint" className="font-kai text-3xl text-paper outline-none">
-          页面出了点问题
-        </h1>
-        <p id="error-hint" className="mt-4 leading-8 text-paper-dim">
+        <p id="error-hint" className="text-lg leading-9 text-paper">
           不是你的操作有误，请重试一次；还不行的话，稍后再来。
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

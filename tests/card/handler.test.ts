@@ -13,7 +13,7 @@ import { Semaphore, WindowLimiter } from '../../lib/card/limit'
 import { loadTheme } from '../../lib/card/theme'
 import { loadCardFonts } from '../../lib/card/fonts'
 import { renderCard } from '../../lib/card/render'
-import { LONGEST_QUOTE } from './samples'
+import { LONGEST_QUOTE, MAX_BYTES } from './samples'
 
 beforeAll(async () => {
   await ensureFonts({ log: () => {} })
@@ -36,14 +36,14 @@ describe('契约夹具能直接喂给卡片', () => {
 
   for (const f of allCatFixtures) {
     for (const variant of ['card', 'og'] as const) {
-      it(`${f.dir} · ${variant}：正常版与降级版都出得了图，无溢出，≤ 600 KB`, async () => {
+      it(`${f.dir} · ${variant}：正常版与降级版都出得了图，无溢出，体积在上限内`, async () => {
         const { theme } = await loadTheme('cat')
         const { renderable } = await loadCardFonts()
         for (const reading of [f.reading, f.readingDegraded, null]) {
           const model = buildCardModel({ record: { ...f.record, reading }, shareUrl: shareUrlFor('http://localhost:3000', 'cat', f.id), theme, renderable })
           const r = await renderCard(model, variant)
           expect(r.overflows, JSON.stringify(r.overflows)).toEqual([])
-          expect(r.png.length).toBeLessThanOrEqual(600 * 1024)
+          expect(r.png.length).toBeLessThanOrEqual(MAX_BYTES[variant])
         }
       })
     }
@@ -89,7 +89,7 @@ describe('出图路由逻辑', () => {
     const buf = await bytesOf(res)
     expect(buf.readUInt32BE(16)).toBe(1080)
     expect(buf.readUInt32BE(20)).toBe(1440)
-    expect(buf.length).toBeLessThanOrEqual(600 * 1024)
+    expect(buf.length).toBeLessThanOrEqual(MAX_BYTES.card)
   })
 
   it('没配 SITE_URL 时域名来自请求头，图只许浏览器自己缓存；配了才进共享缓存', async () => {

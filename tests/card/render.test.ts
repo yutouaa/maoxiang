@@ -8,7 +8,7 @@ import { renderCard, type CardVariant } from '../../lib/card/render'
 import { loadTheme, pickCoatGroup } from '../../lib/card/theme'
 import { sanitizeName } from '../../lib/card/text'
 import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH } from '../../lib/card/geometry'
-import { BASELINE, LONGEST_QUOTE, sample } from './samples'
+import { BASELINE, LONGEST_QUOTE, MAX_BYTES, sample } from './samples'
 
 const BASELINE_DIR = path.join(__dirname, '__baselines__')
 const UPDATE = process.env.UPDATE_CARD_BASELINES === '1'
@@ -27,10 +27,10 @@ function pngSize(buf: Buffer) {
 describe('分享卡渲染', () => {
   for (const variant of ['card', 'og'] as CardVariant[]) {
     for (const [key, model] of Object.entries(BASELINE)) {
-      it(`${key} · ${variant}：尺寸正确、体积 ≤ 600 KB、无溢出`, async () => {
+      it(`${key} · ${variant}：尺寸正确、体积在上限内、无溢出`, async () => {
         const r = await renderCard(model, variant)
         expect(pngSize(r.png)).toEqual(variant === 'card' ? { width: CARD_WIDTH, height: CARD_HEIGHT } : { width: OG_WIDTH, height: OG_HEIGHT })
-        expect(r.png.length).toBeLessThanOrEqual(600 * 1024)
+        expect(r.png.length).toBeLessThanOrEqual(MAX_BYTES[variant])
         expect(r.overflows, JSON.stringify(r.overflows)).toEqual([])
       })
     }

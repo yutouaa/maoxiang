@@ -69,7 +69,7 @@ export default function SignedIn({
         <Card as="div" className="space-y-4">
           <div>
             <p className="text-sm tracking-[0.1em] text-paper-dim">当前账号</p>
-            <p className="mt-1 font-kai text-2xl tracking-[0.1em] text-paper" data-testid="account-phone">
+            <p className="font-song mt-1 text-[2rem] leading-tight font-semibold tracking-[0.04em] text-paper" data-testid="account-phone">
               {user.phoneMasked}
             </p>
             <p className="mt-1 text-sm text-paper-dim">{formatLocalDate(user.createdAt)}注册</p>
@@ -92,7 +92,7 @@ export default function SignedIn({
               onKeyDown={(e) => {
                 if (e.key === "Escape" && busy === null) setConfirming(false);
               }}
-              className="rounded-sm border border-cinnabar-text bg-ink-3 p-4"
+              className="border border-cinnabar-text bg-ink-3 p-4"
             >
               <p id={confirmId} className="leading-7">
                 注销后，这个账号和名下所有结果都会被删除，无法恢复。确定要注销吗？

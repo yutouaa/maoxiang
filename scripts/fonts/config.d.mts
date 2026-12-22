@@ -14,5 +14,18 @@ export const FONT_JOBS: {
   out: string
   glyphList: string | null
 }[]
-export const WEB_FONT: { family: string; pkg: string; file: string; licenseFile: string; css: string; license: string; restBlocks: number }
+export interface WebFont {
+  id: string
+  family: string
+  weight: string
+  pkg: string
+  file: string
+  licenseFile: string
+  css: string
+  license: string
+  restBlocks: number
+}
+export const WEB_FONT: WebFont
+export const WEB_SONG: WebFont
+export const WEB_FONTS: WebFont[]
 export function isIgnorableChar(ch: string): boolean

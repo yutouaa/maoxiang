@@ -1,7 +1,8 @@
 import satori from 'satori'
 import { renderAsync } from '@resvg/resvg-js'
 import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, QR_SIZE, REGIONS } from './geometry'
-import { FONT_FAMILY_BODY, FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
+import { loadCardArt, loadCoatScene } from './art'
+import { FONT_FAMILY_QUOTE, FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
 import { fitBlock, fitSingleLine } from './measure'
 import { qrDataUri } from './qr'
 import { buildCardTree, buildOgTree, CITE_SIZE, QUOTE_LINE_HEIGHT, type CardLayoutInput } from './template'
@@ -29,7 +30,7 @@ export interface RenderResult {
 }
 
 const NAME_SIZES = {
-  card: range(96, 44, 4),
+  card: range(84, 44, 4),
   og: range(72, 32, 4),
 }
 const QUOTE_SIZES = {
@@ -45,14 +46,15 @@ function range(from: number, to: number, step: number): number[] {
 
 export async function renderCard(model: CardModel, variant: CardVariant = 'card'): Promise<RenderResult> {
   const t0 = performance.now()
-  const [fonts, { theme, silhouetteSvg }] = await Promise.all([loadCardFonts(), loadTheme(model.species)])
   const og = variant === 'og'
-  const group = theme.silhouette.groups[model.coatGroup] ?? theme.silhouette.groups[theme.silhouette.defaultGroup]
+  const [fonts, { theme, silhouetteSvg }, backdropUri] = await Promise.all([loadCardFonts(), loadTheme(model.species), loadCardArt(og ? 'og' : 'card')])
+  const coatGroup = model.coatGroup in theme.silhouette.groups ? model.coatGroup : theme.silhouette.defaultGroup
+  const photoScene = await loadCoatScene(model.species, coatGroup)
 
   const nameMaxWidth = og ? 456 : REGIONS.name.width - 12
   const nameFit = await fitSingleLine(model.name, { fontFamily: FONT_FAMILY_TITLE, lineHeight: 1.2, letterSpacing: og ? 4 : 6 }, NAME_SIZES[variant], nameMaxWidth, fonts.satoriFonts)
 
-  const quoteRegion = og ? { width: 590, height: 130 } : { width: REGIONS.quote.width, height: REGIONS.quote.height }
+  const quoteRegion = og ? { width: 582, height: 130 } : { width: REGIONS.quote.width, height: REGIONS.quote.height }
   const citeHeight = (cite: string | null) => (cite ? 10 + (og ? 22 : CITE_SIZE) * 1.3 : 0)
   let quote: CardLayoutInput['quote'] = null
   let quoteUsed: RenderResult['quoteUsed'] = 'none'
@@ -60,7 +62,7 @@ export async function renderCard(model: CardModel, variant: CardVariant = 'card'
   if (model.quote) candidates.push({ ...model.quote, used: 'model' })
   candidates.push({ text: theme.fallbackQuote.text, cite: null, used: 'fallback' })
   for (const c of candidates) {
-    const fit = await fitBlock(`「${c.text}」`, { fontFamily: FONT_FAMILY_BODY, lineHeight: QUOTE_LINE_HEIGHT }, QUOTE_SIZES[variant], quoteRegion.width, quoteRegion.height - citeHeight(c.cite), fonts.satoriFonts)
+    const fit = await fitBlock(`「${c.text}」`, { fontFamily: FONT_FAMILY_QUOTE, lineHeight: QUOTE_LINE_HEIGHT }, QUOTE_SIZES[variant], quoteRegion.width, quoteRegion.height - citeHeight(c.cite), fonts.satoriFonts)
     if (fit.fits) {
       quote = { text: c.text, cite: c.cite, fontSize: fit.fontSize }
       quoteUsed = c.used
@@ -71,7 +73,9 @@ export async function renderCard(model: CardModel, variant: CardVariant = 'card'
   const layout: CardLayoutInput = {
     model,
     theme,
-    silhouetteUri: silhouetteDataUri(silhouetteSvg, group),
+    backdropUri,
+    sceneUri: photoScene ?? (await loadCardArt('scene')),
+    silhouetteUri: photoScene ? null : silhouetteDataUri(silhouetteSvg, theme.silhouette.groups[coatGroup]),
     qrUri: qrDataUri(model.shareUrl, QR_SIZE, theme.palette.ink, theme.palette.paper),
     nameSize: nameFit.fontSize,
     quote,

@@ -190,7 +190,7 @@ export default function FeaturePanel({
   const reasons = (features?.quality?.reasons ?? []) as PhotoReason[];
 
   return (
-    <Card id="features" title={copy.title}>
+    <Card id="features" seal="相" title={copy.title}>
       <div ref={rootRef}>
         <p className="text-sm leading-7 text-paper-dim">{locked ? (lockedNote ?? copy.locked) : copy.intro}</p>
 
@@ -201,7 +201,7 @@ export default function FeaturePanel({
         {recognizing && (
           <div aria-hidden="true" className="mt-4 flex flex-wrap gap-2">
             {[7, 6, 8].map((w, i) => (
-              <span key={i} className="skeleton h-11 rounded-full" style={{ width: `${w}rem` }} />
+              <span key={i} className="skeleton h-11" style={{ width: `${w}rem` }} />
             ))}
           </div>
         )}

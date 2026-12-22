@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** 模板版本：改了版式、字号、配色任何一项都要加一，它是出图缓存键的一部分。 */
-export const CARD_TEMPLATE_VERSION = '3'
+export const CARD_TEMPLATE_VERSION = '5'
 
 export type FiveElement = '木' | '火' | '土' | '金' | '水'
 

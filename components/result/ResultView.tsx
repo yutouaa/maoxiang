@@ -16,6 +16,7 @@ import { Button, LinkButton } from "../ui/Button";
 import Card from "../ui/Card";
 import InkLoader from "../ui/InkLoader";
 import Notice from "../ui/Notice";
+import PageHead from "../ui/PageHead";
 import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
@@ -79,9 +80,9 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
   if (load.kind === "loading") content = <ResultSkeleton label={t.loading} />;
   else if (load.kind === "missing") {
     content = (
-      <div className="pt-12">
-        <h1 className="font-kai text-3xl tracking-[0.1em]">{t.notFound.title}</h1>
-        <p className="mt-4 leading-8 text-paper-dim">{t.notFound.body}</p>
+      <div>
+        <PageHead title={t.notFound.title} />
+        <p className="mt-10 leading-8 text-paper-dim">{t.notFound.body}</p>
         <LinkButton href={`/${species}`} className="mt-8">
           {t.notFound.back}
         </LinkButton>
@@ -89,9 +90,9 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
     );
   } else if (load.kind === "failed") {
     content = (
-      <div className="pt-12">
-        <h1 className="font-kai mb-4 text-3xl tracking-[0.1em]">{t.loadFailedTitle}</h1>
-        <Notice tone="error">{fill(t.loadFailed, { message: load.message })}</Notice>
+      <div>
+        <PageHead title={t.loadFailedTitle} />
+        <Notice tone="error" className="mt-10">{fill(t.loadFailed, { message: load.message })}</Notice>
         <Button variant="secondary" className="mt-6" onClick={() => void fetchRecord()}>
           {t.retry}
         </Button>
@@ -235,19 +236,18 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
 
   return (
     <>
-      {/* 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
-          wide-page 让 globals.css 把页头、正文、页脚一起放宽到同一个宽度 */}
-      <div className="wide-page grid gap-6 pt-6 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
-        <header className="reveal min-w-0 lg:col-span-2">
-          <h1 className="font-kai text-4xl tracking-[0.1em] break-words text-paper">{fill(t.title, { name: record.input.name })}</h1>
-          {!mine && (
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3" data-testid="visitor-banner">
-              <p className="text-sm leading-7 text-paper-dim">{t.visitor.note}</p>
-              <LinkButton href={`/${species}`}>{t.visitor.cta}</LinkButton>
-            </div>
-          )}
-        </header>
+      <PageHead title={fill(t.title, { name: record.input.name })}>
+        {!mine && (
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" data-testid="visitor-banner">
+            <LinkButton href={`/${species}`}>{t.visitor.cta}</LinkButton>
+            <p className="text-sm leading-7 text-paper-dim">{t.visitor.note}</p>
+          </div>
+        )}
+      </PageHead>
 
+      {/* 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
+          wide-page 让 globals.css 把正文放宽到与页头、页脚同一个宽度 */}
+      <div className="wide-page grid gap-6 pt-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
         <ResultAside labelledBy="chart-title flow-title">
           <div className="reveal" style={STAGGER[1]}>
             <ChartPanel chart={record.chart} copy={t.chart} />
@@ -339,7 +339,7 @@ function ReadingCard({
   const entryHref = useCallback((entryId: string) => `/${species}/lore/${entryId}`, [species]);
 
   return (
-    <Card id="reading" title={t.reading.title} className="reveal" style={STAGGER[4]}>
+    <Card id="reading" seal="解" title={t.reading.title} className="reveal" style={STAGGER[4]}>
       {!hasReading && !streaming && readOnlyNote !== undefined && <p className="text-sm leading-7 text-paper-dim">{readOnlyNote}</p>}
       {!hasReading && !streaming && readOnlyNote === undefined && (
         <>

@@ -114,7 +114,7 @@ export default function MyReadings({ species }: { species: SpeciesEntry[] }) {
       {claimNote && <Notice tone={claimNote.tone}>{claimNote.text}</Notice>}
 
       <section aria-labelledby="my-readings-title">
-        <h2 id="my-readings-title" ref={headingRef} tabIndex={-1} className="font-kai text-xl tracking-[0.15em] text-gold outline-none">
+        <h2 id="my-readings-title" ref={headingRef} tabIndex={-1} className="text-2xl tracking-[0.08em] text-paper outline-none">
           我的结果
         </h2>
         {loadError ? (
@@ -191,9 +191,9 @@ const ReadingRow = memo(function ReadingRow({ item, label, onRemoved }: { item: 
   }
 
   return (
-    <li ref={root} className="rounded-sm border border-(--color-line) bg-ink-2 p-4" data-testid="my-reading">
+    <li ref={root} className="frame px-5 py-5 sm:px-7" data-testid="my-reading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-kai text-lg tracking-[0.1em] text-paper">{item.name}</p>
+        <p className="font-song text-xl font-semibold tracking-[0.08em] text-paper">{item.name}</p>
         <Chip variant="tag" tone={item.status === "ready" ? "gold" : "plain"}>
           {item.status === "ready" ? "已解读" : "未生成解读"}
         </Chip>
@@ -219,7 +219,7 @@ const ReadingRow = memo(function ReadingRow({ item, label, onRemoved }: { item: 
           onKeyDown={(e) => {
             if (e.key === "Escape" && !deleting) setConfirming(false);
           }}
-          className="mt-3 rounded-sm border border-cinnabar-text bg-ink-3 p-4"
+          className="mt-3 border border-cinnabar-text bg-ink-3 p-4"
         >
           <p id={confirmId} className="leading-7">
             删除后，这条结果和它的分享链接都会失效，无法恢复。

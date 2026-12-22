@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "scene": "black-longhair",
+  "window": "white-odd-eyed",
+  "faces": [
+    "calico-face",
+    "tuxedo-face"
+  ],
+  "coats": {
+    "calico": "calico-white",
+    "blackwhite": "tuxedo",
+    "orangewhite": "ginger-white-kitten",
+    "tabby": "silver-tabby",
+    "orange": "ginger-kitten",
+    "black": "black-longhair",
+    "white": "white-odd-eyed",
+    "gray": "silver-tabby",
+    "neutral": "white-odd-eyed"
+  },
+  "photos": {
+    "black-longhair": {
+      "src": "/pets/cat/black-longhair.webp",
+      "width": 431,
+      "height": 610,
+      "credit": {
+        "author": "GillyBerlin",
+        "source": "https://www.flickr.com/photos/gillyberlin/12053182365",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、调色"
+      }
+    },
+    "white-odd-eyed": {
+      "src": "/pets/cat/white-odd-eyed.webp",
+      "width": 366,
+      "height": 560,
+      "credit": {
+        "author": "Keith Kissel",
+        "source": "https://www.flickr.com/photos/kakissel/5524798189",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、缩小"
+      }
+    },
+    "ginger-white-kitten": {
+      "src": "/pets/cat/ginger-white-kitten.webp",
+      "width": 760,
+      "height": 440,
+      "credit": {
+        "author": "Roham Sheikholeslami",
+        "source": "https://www.flickr.com/photos/roham/14462013485",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、缩小"
+      }
+    },
+    "ginger-kitten": {
+      "src": "/pets/cat/ginger-kitten.webp",
+      "width": 453,
+      "height": 504,
+      "credit": {
+        "author": "Joseph SARDIN",
+        "source": "https://www.flickr.com/photos/14328577@N08/3631887014",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、裁掉脚下、缩小"
+      }
+    },
+    "calico-white": {
+      "src": "/pets/cat/calico-white.webp",
+      "width": 567,
+      "height": 600,
+      "edge": "left",
+      "credit": {
+        "author": "Shogo.M",
+        "source": "https://www.flickr.com/photos/25371883@N06/8832790104",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、缩小"
+      }
+    },
+    "tuxedo": {
+      "src": "/pets/cat/tuxedo.webp",
+      "width": 680,
+      "height": 594,
+      "credit": {
+        "author": "ObjektivKRAFT",
+        "source": "https://www.flickr.com/photos/objektivkraft/4587233493",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、缩小"
+      }
+    },
+    "silver-tabby": {
+      "src": "/pets/cat/silver-tabby.webp",
+      "width": 663,
+      "height": 587,
+      "edge": "right",
+      "credit": {
+        "author": "白士 李",
+        "source": "https://www.flickr.com/photos/pslee999/12748312783",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、缩小"
+      }
+    },
+    "calico-face": {
+      "src": "/pets/cat/calico-face.webp",
+      "width": 192,
+      "height": 192,
+      "credit": {
+        "author": "Shogo.M",
+        "source": "https://www.flickr.com/photos/25371883@N06/8832790104",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、换底色、裁成方形"
+      }
+    },
+    "tuxedo-face": {
+      "src": "/pets/cat/tuxedo-face.webp",
+      "width": 192,
+      "height": 192,
+      "credit": {
+        "author": "ObjektivKRAFT",
+        "source": "https://www.flickr.com/photos/objektivkraft/4587233493",
+        "license": "CC BY 2.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "changes": "抠图、换底色、裁成方形"
+      }
+    }
+  }
+}

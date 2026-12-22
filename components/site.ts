@@ -15,3 +15,9 @@ export const SITE_STEPS = [
 
 /** 登记了多个物种时，首页主按钮落到物种列表 */
 export const SITE_PICK = "选一位开始";
+
+/** 首页「起盘立柱」配图里的干支：2022 年 3 月 18 日的年、月、日三柱，和排盘引擎算出来的一致 */
+export const SAMPLE_PILLARS = ["壬寅", "癸卯", "庚午"] as const;
+
+/** 首页末尾的一句，引向起盘 */
+export const SITE_CLOSING = "知道生日就能起盘，记得到家那天也行";

@@ -1,5 +1,6 @@
 import AccountView from "@/components/account/AccountView";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
+import PageHead from "@/components/ui/PageHead";
 import PageShell from "@/components/ui/PageShell";
 
 export const metadata = {
@@ -21,11 +22,10 @@ export default function AccountPage() {
 
   return (
     <PageShell>
+      <PageHead title="账号">
+        <p className="mt-4 leading-8 text-paper-dim">用手机号登录，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。</p>
+      </PageHead>
       <section className="pt-10">
-        <h1 className="font-kai text-3xl text-paper">账号</h1>
-        <p className="mt-4 mb-8 leading-8 text-paper-dim">
-          用手机号登录，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。
-        </p>
         <AccountView species={species} />
       </section>
     </PageShell>

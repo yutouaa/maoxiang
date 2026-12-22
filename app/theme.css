@@ -1,0 +1,125 @@
+/*
+ * 主题：绛红花卷。浅藕粉的绢底、绛红大色块、淡金描线，画面是一卷工笔花卉草虫，织物是明清的织锦与红绫。
+ * 版式与字号的尺度对标青囊（qingnang.cc），配色、画面、纹样、文案都是自己的：底图取自博物馆开放藏品（CC0），
+ * 出处与处理办法见 docs/art.md。
+ *
+ * 变量名沿用旧主题，按「角色」读，不按字面读：
+ *   ink / ink-2 / ink-3   页面底、卡片底、凹下去的底（现在是三档浅藕粉）
+ *   paper / paper-dim     正文、次要文字（现在是深绛褐）
+ *   gold                  能写字的金（在当前底色上 ≥ 4.5:1）；gilt 是描线、纹样用的亮金，不写字
+ * 放进 .on-deep 的内容整体换成绛红底的一套值，.on-paper 再换回来，组件本身不用分两种写法。
+ * 对比度（WCAG AA）由 tests/t2/contrast.test.ts 校验，两套都查。
+ * 最初的骨架来自 ZhiMing（MIT，固定提交 470558e），见 THIRD_PARTY_NOTICES.md。
+ */
+@theme {
+  --color-ink: #f7eee9;
+  --color-ink-2: #fffaf6;
+  --color-ink-3: #efe0d9;
+  --color-paper: #3b171c;
+  --color-paper-dim: #76565a;
+  --color-cinnabar: #a3212f;
+  --color-cinnabar-deep: #6d1420;
+  --color-cinnabar-text: #a02331;
+  --color-seal-ink: #fff1e2;
+  --color-gold: #8a5a12;
+  --color-gilt: #c39a4e;
+  --color-line: rgba(158, 104, 74, 0.3);
+  /* 控件边界：在三档底色上都 ≥ 3:1（WCAG 1.4.11） */
+  --color-line-strong: #a87c5c;
+
+  /* 绛红：大色块、选中态、页脚 */
+  --color-deep: #5f1420;
+  --color-deep-2: #73202c;
+  --color-deep-3: #8a2d39;
+
+  /* 三种字各管一摊：宋体写标题、按钮、干支；黑体写正文与说明；楷体只写古籍原文。
+     都先用系统自带的，没有才下载本站自带的分片子集（public/fonts，scripts/fonts/web.mjs 生成）。
+     Windows 自带的 SimSun 不进标题：没有粗体，放大了很单薄 */
+  --font-song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Maoxiang Song", "Noto Serif CJK SC", serif;
+  --font-sans: system-ui, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Maoxiang Kai", "Noto Serif CJK SC", "STSong", serif;
+
+  /* 摊在桌上的一张纸的影子：带一点绛红，不用纯黑 */
+  --shadow-sheet: 0 28px 60px -34px color-mix(in srgb, var(--color-deep) 65%, transparent);
+
+  --breakpoint-xs: 22rem;
+
+  /* 动效：整站共用一条先快后慢的曲线（指数缓出），时长三档 */
+  --ease-ink: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.18s;
+  --dur-base: 0.3s;
+  --dur-slow: 0.8s;
+}
+
+:root {
+  /* 画与织物（出处见 docs/art.md）。窄屏用小一号的画卷，见文件末尾 */
+  --art-scroll: url("/art/scroll-small.webp");
+  --art-damask: url("/art/damask.webp");
+  --art-brocade: url("/art/brocade.webp");
+  --brocade-ground: #7f1a26;
+  --brocade-edge: #6d1420;
+  --brocade-line: #d9b26a;
+  /* 画上绢地的颜色：图还没到时先垫着它，免得闪白 */
+  --silk: #eedcd1;
+
+  /* 角花（自绘的双线折角） */
+  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(0 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(90 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(180 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
+  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(270 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
+
+  /* 绛红块上的大标题 */
+  --title-on-deep: #f3d79b;
+  /* 主按钮 */
+  --action-from: #a32635;
+  --action-to: #7f1624;
+  --action-edge: #5f0f1b;
+  --action-ink: #fdeccb;
+  --action-glint: #ffd9b0;
+  /* 干支牌的底；日柱（命主自己）那一块是实心金牌 */
+  --plaque: rgba(58, 6, 16, 0.5);
+  --self-from: #e7c37d;
+  --self-to: #c99b48;
+  --self-ink: #4a1118;
+  /* 竖排书页的界行 */
+  --rule: rgba(163, 60, 60, 0.34);
+  /* 站名大字 */
+  --foil: linear-gradient(172deg, #b32c3b 0%, #8a1a29 46%, #6a101d 100%);
+  --foil-glint: rgba(255, 214, 190, 0.75);
+  --foil-shadow: rgba(255, 250, 246, 0.6);
+  /* 毛孩子脚下的影子 */
+  --foot-shadow: rgba(74, 38, 30, 0.42);
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%233b171c' stroke-width='1.6'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+}
+@media (min-width: 48rem) {
+  :root {
+    --art-scroll: url("/art/scroll-wide.webp");
+  }
+}
+
+.on-deep {
+  --color-ink: #5f1420;
+  --color-ink-2: #73202c;
+  --color-ink-3: #8a2d39;
+  --color-paper: #fbeee2;
+  --color-paper-dim: #e2c0b4;
+  --color-gold: #edc987;
+  --color-cinnabar-text: #ffb8a6;
+  --color-line: rgba(237, 201, 135, 0.28);
+  --color-line-strong: rgba(237, 201, 135, 0.66);
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+}
+.on-paper {
+  --color-ink: #f7eee9;
+  --color-ink-2: #fffaf6;
+  --color-ink-3: #efe0d9;
+  --color-paper: #3b171c;
+  --color-paper-dim: #76565a;
+  --color-gold: #8a5a12;
+  --color-cinnabar-text: #a02331;
+  --color-line: rgba(158, 104, 74, 0.3);
+  --color-line-strong: #a87c5c;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+}
