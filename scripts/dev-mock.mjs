@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { ensurePetCutoutAssets } from './pet-cutout/assets.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -59,6 +60,7 @@ async function main() {
   // 分享卡字体子集不进仓库，首次启动要生成（约十几秒），之后输入没变就跳过
   const fonts = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'fonts', 'ensure.mjs')], { cwd: ROOT, stdio: 'inherit' })
   if (fonts.status !== 0) process.exit(fonts.status ?? 1)
+  ensurePetCutoutAssets(ROOT)
 
   // 直接用 node 启动 next 的入口，不经过 .cmd 垫片，Windows 与 Linux 行为一致
   const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next')

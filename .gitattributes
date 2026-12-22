@@ -12,6 +12,8 @@
 *.woff2 binary
 *.ttf binary
 *.otf binary
+*.onnx binary
+*.wasm binary
 *.sqlite binary
 *.db binary
 
