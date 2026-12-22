@@ -1,6 +1,6 @@
 // 分享卡与品牌图的底图：用 public/art 里的画卷、红绫、织锦，和 species/<id>/portraits.json 登记的照片拼成。
 //   node scripts/art/card.mjs        重拼（产物进仓库，日常构建不需要跑；换了画、照片或配色才要重跑）
-// 产物：lib/card/art/ 下的 {card,og,brand}-bg.jpg 与 card-scene.jpg（没有照片的物种用）、public/art/card-scene.webp（浏览器里合成用），
+// 产物：lib/card/art/ 下的 {card,og,brand,cert}-bg.jpg 与 card-scene.jpg（没有照片的物种用）、public/art/card-scene.webp（浏览器里合成用），
 // 以及 species/<id>/assets/card/<毛色分组>.jpg。
 // 出图的库叠不动半透明的大图，所以先拼成不透明的 JPEG，服务端直接贴。
 import fs from 'node:fs'
@@ -66,6 +66,24 @@ async function card() {
   )
 }
 
+/** 认定书 1080×1440：上半绢地花卉（猫在浏览器里贴上去），980 以下是红绫，放字。分界与 lib/card/geometry.ts 的 CERT_SCENE 一致 */
+async function certificate() {
+  const W = 1080, H = 1440, split = 980, band = 40, top = 190, height = 860
+  const scroll = await sharp(SCROLL).resize({ height }).png().toBuffer()
+  const art = await sharp(scroll).extract({ left: 500, top: 0, width: W, height: split - top }).png().toBuffer()
+  const veil = svg(W, split - top, `<defs><linearGradient id="f" x1="0" y1="40" x2="0" y2="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${PAGE}"/><stop offset=".5" stop-color="${PAGE}" stop-opacity=".5"/><stop offset="1" stop-color="${PAGE}" stop-opacity="0"/></linearGradient></defs><rect width="${W}" height="${split - top}" fill="url(#f)"/>`)
+  await save(
+    sharp({ create: { width: W, height: H, channels: 3, background: PAGE } }).composite([
+      { input: art, left: 0, top },
+      { input: veil, left: 0, top },
+      { input: await damask(W, H - split - band), left: 0, top: split + band },
+      { input: await brocade(W, band), left: 0, top: split },
+    ]),
+    at('lib', 'card', 'art', 'cert-bg.jpg'),
+    86,
+  )
+}
+
 /** 品牌图 1200×630：和首页首屏同一段画，不放任何物种的照片 */
 async function brand() {
   const W = 1200, H = 630, band = 26
@@ -117,4 +135,4 @@ const withPortraits = fs.readdirSync(at('species')).filter((id) => fs.existsSync
 const back = await sceneBack()
 // 浏览器里把用户自家的那只放进同一张画（lib/card/scene.ts），所以站内也要一份
 await sharp(back).webp({ quality: 82 }).toFile(path.join(ART, 'card-scene.webp'))
-await Promise.all([card(), og(), brand(), save(sharp(back), at('lib', 'card', 'art', 'card-scene.jpg'), 84), ...withPortraits.map((id) => scenes(id, back))])
+await Promise.all([card(), og(), brand(), certificate(), save(sharp(back), at('lib', 'card', 'art', 'card-scene.jpg'), 84), ...withPortraits.map((id) => scenes(id, back))])

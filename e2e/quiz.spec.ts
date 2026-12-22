@@ -25,17 +25,30 @@ test("从首页进测试，答完出认定书，放照片在本机合成且照�
   await expect(image).toBeVisible();
   await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(1080);
 
+  // 换花色只在浏览器里换图，认定书跟着变
+  const before = await image.getAttribute("src");
+  await page.getByRole("button", { name: "三花" }).click();
+  await expect(page.getByRole("button", { name: "三花" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => image.getAttribute("src")).not.toBe(before);
+  await expect(image).toHaveAttribute("data-composed", "false");
+
   const sent: string[] = [];
   page.on("request", (r) => {
     if (r.method() !== "GET" && !r.url().startsWith("blob:")) sent.push(r.url());
   });
   await page.getByTestId("photo-input").setInputFiles(await makeJpeg(page, { width: 800, height: 600, name: "pet.jpg" }));
-  await expect(image).toHaveAttribute("data-composed", "true");
+  // 第一次要下载抠图模型，多等一会儿
+  await expect(image).toHaveAttribute("data-composed", "true", { timeout: 60_000 });
   expect(sent).toEqual([]);
 
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "保存认定书" }).click();
   expect((await download).suggestedFilename()).toBe("maoxiang-infp.png");
+
+  // 删掉之后回到花色照片，刷新也不再出现
+  await page.getByRole("button", { name: "移除" }).click();
+  await expect(image).toHaveAttribute("data-composed", "false");
+  await expect(page.getByRole("button", { name: "三花" })).toBeVisible();
 
   await page.getByRole("button", { name: "重新测" }).click();
   await expect(page.getByLabel("它叫什么")).toHaveValue("团子");

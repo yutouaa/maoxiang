@@ -25,7 +25,7 @@ describe("默认照片的登记", () => {
     });
 
     it(`${id}：画里用的是透明底，头像是方图`, async () => {
-      for (const p of [portraits.scene, portraits.window, ...Object.values(portraits.coats)]) {
+      for (const p of [portraits.scene, portraits.window, ...Object.values(portraits.coats), ...(portraits.certificate?.coats.map((c) => c.photo) ?? [])]) {
         expect((await sharp(path.join(ROOT, "public", p.src)).metadata()).hasAlpha, p.src).toBe(true);
       }
       for (const p of portraits.faces) expect(p.width, p.src).toBe(p.height);

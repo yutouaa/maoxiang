@@ -34,10 +34,18 @@ const fileSchema = z
     faces: z.array(z.string()),
     /** 按毛色分组选图，键与 card.json 的 silhouette.groups 相同 */
     coats: z.record(z.string(), z.string()),
+    /** 认定书上站在花卷前的猫：按花色挑，和画里那几张分开（这里要头和胸口占得满） */
+    certificate: z
+      .strictObject({
+        default: z.string(),
+        coats: z.array(z.strictObject({ group: z.string().min(1), label: z.string().min(1), photo: z.string() })).min(1),
+      })
+      .optional(),
     photos: z.record(z.string(), photoSchema),
   })
   .superRefine((f, ctx) => {
-    for (const id of [f.scene, f.window, ...f.faces, ...Object.values(f.coats)]) {
+    if (f.certificate && !f.certificate.coats.some((c) => c.group === f.certificate?.default)) ctx.addIssue({ code: "custom", path: ["certificate", "default"], message: "缺省花色不在清单里" });
+    for (const id of [f.scene, f.window, ...f.faces, ...Object.values(f.coats), ...(f.certificate?.coats.map((c) => c.photo) ?? [])]) {
       if (!(id in f.photos)) ctx.addIssue({ code: "custom", path: ["photos"], message: `没有登记照片「${id}」` });
     }
   });
@@ -47,6 +55,7 @@ export interface Portraits {
   window: Portrait;
   faces: Portrait[];
   coats: Record<string, Portrait>;
+  certificate: { default: string; coats: { group: string; label: string; photo: Portrait }[] } | null;
   /** 用到的全部照片，署名页逐张列出 */
   photos: Portrait[];
 }
@@ -61,6 +70,7 @@ export function loadPortraits(species: string): Portraits | null {
     window: f.photos[f.window],
     faces: f.faces.map((id) => f.photos[id]),
     coats: Object.fromEntries(Object.entries(f.coats).map(([group, id]) => [group, f.photos[id]])),
+    certificate: f.certificate ? { default: f.certificate.default, coats: f.certificate.coats.map((c) => ({ group: c.group, label: c.label, photo: f.photos[c.photo] })) } : null,
     photos: Object.values(f.photos),
   };
 }

@@ -69,7 +69,6 @@ export async function handleCertificateRequest(request: Request, species: string
   const serial = createHash('sha256').update(`${species}|${name}|${answers.join('')}|${date}`).digest('hex').slice(0, 8).toUpperCase()
   const origin = resolveOrigin(request.headers, deps.env)
   const [leadBefore = '', leadAfter = ''] = quiz.copy.certificateLead.split('{name}').map((s) => s.trim())
-  const tagged = result.axes.find((a) => a.axis.tags)
   const model: CertificateModel = {
     species,
     name,
@@ -77,19 +76,16 @@ export async function handleCertificateRequest(request: Request, species: string
     heading: quiz.copy.certificateTitle,
     leadBefore,
     leadAfter,
-    seal: quiz.copy.certificateSeal,
-    witnesses: [quiz.copy.witnessRight, quiz.copy.witnessLeft],
     scan: quiz.copy.scan,
     serialLabel: quiz.copy.serial,
     note: quiz.copy.certificateNote,
     title: result.title,
     code: result.code,
     tag: result.tag,
-    art: tagged?.axis.art?.[result.side] ?? null,
     comment: result.comment,
     axes: result.axes.map((a) => {
       const win = a.counts[0] > a.counts[1] ? 0 : 1
-      return { label: a.axis.label, pole: a.axis.poles[win], count: a.counts[win], total: a.counts[0] + a.counts[1] }
+      return { label: a.axis.label, pole: a.axis.poles[win] }
     }),
     serial,
     dateText: chineseDate(today),
