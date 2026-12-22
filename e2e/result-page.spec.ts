@@ -418,6 +418,24 @@ test.describe("结果页：点开分享链接的访客", () => {
     await page.waitForURL((u) => u.pathname === "/cat");
   });
 
+  test("换了设备但登录着、结果在自己名下：按主人显示，删除走账号接口", async ({ page }) => {
+    await mockApi(page, exact, { record: exact.record, visitor: true });
+    const user = { id: "u1", phoneMasked: "138****8000", createdAt: "2026-12-10T00:00:00Z" };
+    await page.route("**/api/auth/session", (r) => r.fulfill({ json: { enabled: true, methods: ["phone"], user } }));
+    await page.route("**/api/account/readings", (r) => r.fulfill({ json: { items: [{ id: exact.id, species: "cat", status: "ready", name: "雪团", createdAt: user.createdAt, expiresAt: "2027-06-01T00:00:00Z" }] } }));
+    const deleted: string[] = [];
+    await page.route("**/api/account/readings/**", (r) => {
+      deleted.push(r.request().method());
+      return r.fulfill({ status: 204 });
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    await page.getByRole("button", { name: "删除这份结果" }).click();
+    await expect(page.getByTestId("visitor-banner")).toHaveCount(0);
+    await page.getByRole("button", { name: "确定删除" }).click();
+    await page.waitForURL((u) => u.pathname === "/");
+    expect(deleted).toEqual(["DELETE"]);
+  });
+
   test("主人还没生成解读：访客看到说明，没有生成按钮（手机也没有吸底条）", async ({ page }) => {
     await mockApi(page, exact, { record: draftRecord(), visitor: true });
     await page.setViewportSize({ width: 390, height: 844 });

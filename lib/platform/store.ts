@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { ClaimOutcome, ReadingSummary } from "@/lib/auth/api-paths";
+import type { FeatureEdit } from "./feature-edits";
 import type { ChartJSON, FeaturesJSON, LoreResult, PublicInput, ReadingJSON } from "@/lib/contracts";
 
 /**
@@ -30,6 +31,8 @@ export function sameHash(a: string, b: string): boolean {
   return x.length > 0 && x.length === y.length && timingSafeEqual(x, y);
 }
 
+export type FeatureEditCount = FeatureEdit & { count: number };
+
 export interface ReadingStore {
   insert(record: StoredReading): void;
   /** 记录不存在、物种不符或已过期时返回 null。 */
@@ -38,6 +41,10 @@ export interface ReadingStore {
   setLore(id: string, lore: LoreResult): void;
   /** 生成解读前更新盘面里的流年流月（草稿跨了节气时）。 */
   setChart(id: string, chart: ChartJSON): void;
+  /** 给「用户改正了识别结果」按特征取值累加匿名计数（见 feature-edits.ts）。 */
+  countFeatureEdits(species: string, edits: readonly FeatureEdit[]): void;
+  /** 读出上面的计数，次数多的在前。给维护脚本和测试用。 */
+  featureEditCounts(species: string): FeatureEditCount[];
   /** 写入解读并把状态置为 ready。 */
   complete(id: string, reading: ReadingJSON): void;
   delete(species: string, id: string): boolean;
@@ -58,6 +65,7 @@ export interface ReadingStore {
 }
 
 export function createMemoryStore(): ReadingStore {
+  const edits = new Map<string, number>();
   const rows = new Map<string, StoredReading>();
   const clone = <T>(v: T): T => structuredClone(v);
   return {
@@ -80,6 +88,22 @@ export function createMemoryStore(): ReadingStore {
     setChart(id, chart) {
       const row = rows.get(id);
       if (row) row.chart = clone(chart);
+    },
+    countFeatureEdits(species, list) {
+      for (const e of list) {
+        const key = JSON.stringify([species, e.feature, e.from, e.to]);
+        edits.set(key, (edits.get(key) ?? 0) + 1);
+      }
+    },
+    featureEditCounts(species) {
+      return [...edits]
+        .map(([key, count]) => {
+          const [sp, feature, from, to] = JSON.parse(key) as string[];
+          return { sp, feature, from, to, count };
+        })
+        .filter((e) => e.sp === species)
+        .map(({ feature, from, to, count }) => ({ feature, from, to, count }))
+        .sort((a, b) => b.count - a.count);
     },
     complete(id, reading) {
       const row = rows.get(id);

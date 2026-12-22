@@ -3,6 +3,7 @@
 import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { FeaturesJSON, LoreResult, ReadingRecord } from "@/lib/contracts";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
+import { ownedByAccount } from "../api/account";
 import { isMine } from "../api/local";
 import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
@@ -114,8 +115,10 @@ export default function ResultView({ species, id, copy, vocab }: { species: stri
  */
 function ResultBody({ species, id, record, copy, vocab }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null }) {
   const t = copy.result;
-  // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致
-  const [mine] = useState(() => isMine(id));
+  // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致。
+  // 本机没有凭证时再问一次账号：换设备登录打开自己的结果，仍是主人
+  const [owner, setOwner] = useState<"device" | "account" | null>(() => (isMine(id) ? "device" : null));
+  const mine = owner !== null;
   const [features, setFeatures] = useState<FeaturesJSON | null>(record.features);
   const [lore, setLore] = useState<LoreResult | null>(record.lore);
   // 输入页暂存了照片、记录里还没有识别结果：挂载后自动上传识别一次。「识别中」第一帧就点亮，生成按钮不会先亮后灭
@@ -124,6 +127,15 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
   const [stream, dispatch] = useReducer(reduceStream, record.reading, initStream);
   const abortRef = useRef<AbortController | null>(null); // 解读流
   const uploadRef = useRef<AbortController | null>(null); // 识别上传
+
+  useEffect(() => {
+    if (owner) return;
+    const ctl = new AbortController();
+    void ownedByAccount(id, ctl.signal).then((yes) => {
+      if (yes && !ctl.signal.aborted) setOwner("account");
+    });
+    return () => ctl.abort();
+  }, [id, owner]);
 
   // ---- 识别 ----
   // 后一次上传会取消还在飞的前一次；被取消的那次不再写状态（否则它收尾时会把「识别中」误关掉）。
@@ -272,10 +284,10 @@ function ResultBody({ species, id, record, copy, vocab }: { species: string; id:
           </ShareSlot>
         </div>
 
-        <ResultActions species={species} id={id} copy={t.actions} visitorCta={mine ? undefined : t.visitor.cta} className="lg:col-span-2" />
+        <ResultActions species={species} id={id} copy={t.actions} visitorCta={mine ? undefined : t.visitor.cta} byAccount={owner === "account"} className="lg:col-span-2" />
       </div>
       {mine && stream.phase === "idle" && !stream.reading && (
-        <GenerateBar features={features} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
+        <GenerateBar features={features} vocab={vocab} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
       )}
     </>
   );

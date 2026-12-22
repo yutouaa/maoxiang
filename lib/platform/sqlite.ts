@@ -72,6 +72,20 @@ export const MIGRATIONS: Migration[] = [
     description: "结果归属账号",
     sql: OWNERSHIP_SCHEMA_SQL,
   },
+  {
+    version: 6,
+    description: "识别结果改正的匿名计数",
+    sql: `
+      CREATE TABLE feature_edits (
+        species TEXT NOT NULL,
+        feature TEXT NOT NULL,
+        from_value TEXT NOT NULL,
+        to_value TEXT NOT NULL,
+        count INTEGER NOT NULL,
+        PRIMARY KEY (species, feature, from_value, to_value)
+      );
+    `,
+  },
 ];
 
 /** 打开数据库并应用迁移。迁移可重复执行：已应用的版本跳过。 */

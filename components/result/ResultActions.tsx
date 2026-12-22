@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { memo, useEffect, useId, useRef, useState } from "react";
+import { deleteOwnedReading } from "../api/account";
 import { deleteReading } from "../api/client";
 import { forgetReading, getDeleteToken } from "../api/local";
 import { fill } from "../copy/fill";
@@ -20,7 +21,7 @@ type ActionsCopy = SpeciesCopy["result"]["actions"];
  * 解读流式输出时属性不变，memo 直接跳过。
  * 键盘：点「删除」后焦点进确认框（落在「不删了」上，误按回车也不会删），Esc 或「不删了」把焦点还给「删除」。
  */
-export default memo(function ResultActions({ species, id, copy, visitorCta, className }: { species: string; id: string; copy: ActionsCopy; visitorCta?: string; className?: string }) {
+export default memo(function ResultActions({ species, id, copy, visitorCta, byAccount = false, className }: { species: string; id: string; copy: ActionsCopy; visitorCta?: string; byAccount?: boolean; className?: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -39,7 +40,7 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, clas
 
   async function remove() {
     const token = getDeleteToken(id);
-    if (!token) {
+    if (!token && !byAccount) {
       setMessage(copy.noToken);
       setConfirming(false);
       return;
@@ -47,7 +48,8 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, clas
     setDeleting(true);
     setMessage(null);
     try {
-      await deleteReading(species, id, token);
+      if (token) await deleteReading(species, id, token);
+      else await deleteOwnedReading(species, id);
       forgetReading(id);
       dropPhoto(id);
       router.push("/");

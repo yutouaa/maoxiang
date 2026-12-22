@@ -2,6 +2,8 @@ import { memo, useId, type CSSProperties } from "react";
 import type { FeaturesJSON } from "@/lib/contracts";
 import type { SpeciesCopy } from "../copy/schema";
 import Chip from "../ui/Chip";
+import Swatch from "./Swatch";
+import { findAtom, type FeatureAtom, type FeatureVocab } from "./vocab";
 
 type Copy = SpeciesCopy["result"]["features"];
 type Item = FeaturesJSON["features"][number];
@@ -47,10 +49,13 @@ const FeatureChip = memo(function FeatureChip({
   editable,
   expanded,
   controls,
+  atom,
   copy,
   onEdit,
 }: {
   item: Item;
+  /** 词表里这个取值的白话叫法与色样 */
+  atom: FeatureAtom | undefined;
   index: number;
   editable: boolean;
   expanded: boolean;
@@ -64,7 +69,9 @@ const FeatureChip = memo(function FeatureChip({
   const tone = low ? "cinnabar" : "gold";
   const label = (
     <>
+      {atom?.swatch && <Swatch colors={atom.swatch} />}
       {item.feature}：{item.value}
+      {atom?.plain && <span className="text-xs text-paper-dim">{atom.plain}</span>}
       <SourceMark id={markId} item={item} low={low} copy={copy} />
     </>
   );
@@ -77,7 +84,7 @@ const FeatureChip = memo(function FeatureChip({
           onClick={() => onEdit(item.feature)}
           aria-expanded={expanded}
           aria-controls={expanded ? controls : undefined}
-          aria-label={`${copy.edit}：${item.feature}，${item.value}`}
+          aria-label={`${copy.edit}：${item.feature}，${item.value}${atom?.plain ? ` ${atom.plain}` : ""}`}
           aria-describedby={markId}
         >
           {label}
@@ -95,10 +102,12 @@ export default function FeatureChips({
   editable,
   editing,
   editorId,
+  vocab,
   copy,
   onEdit,
 }: {
   items: Item[];
+  vocab: FeatureVocab | null;
   editable: ReadonlySet<string>;
   editing: string | null;
   editorId: string;
@@ -112,6 +121,7 @@ export default function FeatureChips({
           key={`${item.feature}-${item.value}`}
           item={item}
           index={index}
+          atom={findAtom(vocab, item.feature, item.value)}
           editable={editable.has(item.feature)}
           expanded={editing === item.feature}
           controls={editorId}

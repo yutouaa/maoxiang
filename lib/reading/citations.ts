@@ -141,6 +141,24 @@ export interface AssembledSection {
   dropped: DroppedPlaceholder[];
 }
 
+/** 引文后面直接接着这些字时还是同一句话（「…」的说法、「…」之类），不插句号 */
+const SAME_SENTENCE = /^[的之等者也矣云]/;
+
+/**
+ * 古籍原文多不带末尾标点，「…」后面直接接评语会粘成一句。代码插进去的引文后面紧跟着正文时补一个句号；
+ * 只动引文外面，原文一个字不改。
+ */
+export function punctuateAfterQuotes(text: string, quoted: readonly string[]): string {
+  let out = text;
+  for (const q of quoted) {
+    const at = out.indexOf(q);
+    if (at < 0 || /[。！？!?…]」$/.test(q)) continue;
+    const next = out.slice(at + q.length);
+    if (/^\p{Script=Han}/u.test(next) && !SAME_SENTENCE.test(next)) out = `${out.slice(0, at + q.length)}。${next}`;
+  }
+  return out;
+}
+
 /**
  * 把模型写的整段原文（含占位符）拆成文本块并替换引文。段落以空行分隔；
  * 有引文的块依据是「古籍」，没有的只能是「推演」。
@@ -156,7 +174,8 @@ export function assembleSection(
   const dropped: DroppedPlaceholder[] = [];
   for (const para of rawText.split(/\r?\n\s*\r?\n/)) {
     const replacer = new CitationReplacer({ allowed, used, render });
-    const text = (replacer.push(para.trim()) + replacer.flush()).trim();
+    const replaced = (replacer.push(para.trim()) + replacer.flush()).trim();
+    const text = punctuateAfterQuotes(replaced, replacer.cited.map(render ?? defaultRender));
     dropped.push(...replacer.dropped);
     if (text.length === 0) continue;
     const citeIds = replacer.cited.map((c) => c.id);
