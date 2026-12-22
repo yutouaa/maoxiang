@@ -16,18 +16,26 @@ export const PHOTO_WINDOW = {
   radius: 12,
 } as const
 
-/** 认定书（趣味测试结果卡）的圆形照片窗口。同样由服务端出图与浏览器合成共用。 */
-export const CERT_WINDOW = {
-  x: 272,
-  y: 222,
-  width: 536,
-  height: 536,
-  border: 9,
-  radius: 268,
+/**
+ * 认定书（趣味测试结果卡）上放猫的地方。服务端只出花卷、文字和底板，猫在浏览器里贴上去（compose.ts）。
+ * 抠好的猫站在花卷前，身子沉到下半的底板后面；用户的照片抠不干净时放进金线圆窗。
+ */
+export const CERT_SCENE = {
+  /** 底板上沿。与 scripts/art/card.mjs 拼底图的分界一致 */
+  panelTop: 980,
+  pet: { top: 292, sink: 70, maxWidth: 960 },
+  window: { cx: 540, cy: 658, outer: 348, inner: 320 },
+  /** 压在底板上沿的方印。浏览器贴完猫要把它原样盖回去 */
+  stamp: { cx: 948, cy: 972, size: 152, angle: -6 },
 } as const
 
-/** 认定书上压在照片窗口右下角的圆戳。浏览器合成照片时要把它原样盖回去。 */
-export const CERT_STAMP = { cx: 758, cy: 704, r: 84 } as const
+/** 抠好的猫摆在哪里：尽量撑满，头顶不压过标题，身子一定伸到底板下面。 */
+export function placePet(width: number, height: number): { x: number; y: number; width: number; height: number } {
+  const { top, sink, maxWidth } = CERT_SCENE.pet
+  const scale = Math.min((CERT_SCENE.panelTop + sink - top) / height, maxWidth / width)
+  const y = Math.max(top, CERT_SCENE.panelTop + 34 - height * scale)
+  return { x: Math.round((CARD_WIDTH - width * scale) / 2), y: Math.round(y), width: Math.round(width * scale), height: Math.round(height * scale) }
+}
 
 /** 版面分区（顶部坐标与高度）。overflow 检测按这些区域判断文字有没有溢出。 */
 export const REGIONS = {

@@ -6,7 +6,7 @@
 
 一切文字在 `species/<id>/quiz.json`，代码里不写。没有这个文件的物种就没有这项玩法（页面 404，首页无入口）。格式由 `lib/quiz/schema.ts` 校验：
 
-- `axes` 四个维度，每个两端各一个字母；选第一项记前一个字母。带 `tags` 的那一维，胜出的标签用在结果页大字上（如「e 猫」）；同一维可带 `art`，两端各一张插画（种类目录下的 SVG），用在答题页开头、首页入口和认定书的圆窗里。没带 `art` 的种类照常出图，圆窗留给照片。
+- `axes` 四个维度，每个两端各一个字母；选第一项记前一个字母。带 `tags` 的那一维，胜出的标签用在结果页大字上（如「e 猫」）；起始页和首页入口的两张圆头像来自 `portraits.json` 的 `faces`。
 - `questions` 每个维度的题数必须是单数，否则会平手，schema 直接拒绝。
 - `types` 必须正好覆盖 16 个代号。
 - `copy` 页面与认定书上的固定文字。
@@ -15,11 +15,14 @@
 
 ## 出图
 
-`POST /api/{species}/quiz/card`，body `{ name?, answers: (0|1)[] }`，返回 1080×1440 PNG。服务端按答案重算结果；猫名过内容检查与字体过滤，只画进这张图，不落库、不进日志。限流：每个来源每分钟 20 张，全局同时 2 张。版式在 `lib/card/cert.ts`：青绿山水、泥金标题、朱印。背景的山水、纸纹和金框由 `lib/card/scenery.ts` 用代码画，每个进程只栅格化一次；大字用 Noto Serif SC 的 Black 子集。照片用 `lib/card/compose.ts` 在浏览器里合成进圆窗（印章盖在照片上面），不上传。
+`POST /api/{species}/quiz/card`，body `{ name?, answers: (0|1)[] }`，返回 1080×1440 PNG。服务端按答案重算结果；猫名过内容检查与字体过滤，只画进这张图，不落库、不进日志。限流：每个来源每分钟 20 张，全局同时 2 张。版式在 `lib/card/cert.ts`：绢地花卉长卷、绛红大标题、缠枝花边压着的红绫底板、金字称号和方印；底图 `lib/card/art/cert-bg.jpg` 由 `node scripts/art/card.mjs` 拼成。接口出的图中间没有猫，猫在浏览器里贴上去（`lib/card/compose.ts` 的 `composeCertificate`，摆法在 `lib/card/geometry.ts` 的 `CERT_SCENE`）：
+
+- 默认是所选花色的照片，登记在 `species/<id>/portraits.json` 的 `certificate`（图在 `public/pets/<物种>/cert-*.webp`，摄影师署名自动出现在关于页）。
+- 用户传了照片就换成他自己的猫：`components/pet-cutout` 在本机抠图并存在浏览器里，可删；抠不干净时放进金线圆窗。照片不上传。
 
 ## 页面样式
 
-测试页和首页入口的样式单独放在 `components/quiz/quiz.css`，在 `.quiz-theme` 里改写站点的颜色变量，不往 `app/globals.css` 里加。
+测试页和首页入口的样式单独放在 `components/quiz/quiz.css`，配色和织物用全站主题，不往 `app/globals.css` 里加。
 
 ## 登录开关
 

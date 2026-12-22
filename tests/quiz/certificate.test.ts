@@ -6,6 +6,8 @@ import { createContentSafety } from "@/lib/platform/safety";
 import { certificateLimits, handleCertificateRequest, type CertificateDeps } from "@/lib/quiz/certificate-handler";
 import { chineseDate } from "@/lib/quiz/date";
 import { loadQuiz } from "@/lib/quiz/load";
+import { placePet, CERT_SCENE, CARD_WIDTH } from "@/lib/card/geometry";
+import { loadPortraits } from "@/lib/portraits";
 
 const answers = Array(12).fill(0);
 const png = { png: Buffer.from("png"), overflows: [] };
@@ -40,14 +42,14 @@ describe("出认定书接口", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(rendered(d)).toMatchObject({ name: "团子", title: "巡宅总管", code: "ESTJ", tag: "e 猫", art: "assets/quiz-e.svg", dateText: "二〇二六年十二月二十二日", url: "http://localhost:3000/cat/quiz" });
+    expect(rendered(d)).toMatchObject({ name: "团子", title: "巡宅总管", code: "ESTJ", tag: "e 猫", dateText: "二〇二六年十二月二十二日", url: "http://localhost:3000/cat/quiz" });
   });
 
-  test("插画跟着标签走：i 猫一张，e 猫另一张", async () => {
+  test("全选后一项：i 猫，四个维度各给胜出的一端", async () => {
     const d = deps();
     await post({ answers: Array(12).fill(1) }, "cat", d);
-    expect(rendered(d)).toMatchObject({ tag: "i 猫", art: "assets/quiz-i.svg" });
-    expect(rendered(d).axes[0]).toEqual({ label: "社交", pole: "独处", count: 3, total: 3 });
+    expect(rendered(d)).toMatchObject({ tag: "i 猫" });
+    expect(rendered(d).axes[0]).toEqual({ label: "社交", pole: "独处" });
   });
 
   test("落款日期写汉字", () => {
@@ -120,17 +122,14 @@ describe("认定书版面", () => {
         heading: quiz.copy.certificateTitle,
         leadBefore: "兹认定",
         leadAfter: "为",
-        seal: quiz.copy.certificateSeal,
-        witnesses: [quiz.copy.witnessRight, quiz.copy.witnessLeft],
         scan: quiz.copy.scan,
         serialLabel: quiz.copy.serial,
         note: quiz.copy.certificateNote,
         title: type.title,
         code,
         tag: quiz.axes[0].tags![side],
-        art: quiz.axes[0].art![side],
         comment: type.comment,
-        axes: quiz.axes.map((a) => ({ label: a.label, pole: a.poles[1], count: 2, total: 3 })),
+        axes: quiz.axes.map((a) => ({ label: a.label, pole: a.poles[1] })),
         serial: "0123ABCD",
         dateText: "二〇二六年十二月二十二日",
         url: "https://example.invalid/cat/quiz",
@@ -140,4 +139,26 @@ describe("认定书版面", () => {
       expect([meta.width, meta.height]).toEqual([1080, 1440]);
     }
   }, 60_000);
+});
+
+describe("认定书上的猫", () => {
+  test("每种花色的默认照片：头顶不压过标题，身子伸到底板下面，左右不出画", () => {
+    const certificate = loadPortraits("cat")!.certificate!;
+    expect(certificate.coats.map((c) => c.group)).toContain(certificate.default);
+    for (const { group, photo } of certificate.coats) {
+      const at = placePet(photo.width, photo.height);
+      expect(at.y, group).toBeGreaterThanOrEqual(CERT_SCENE.pet.top);
+      expect(at.y + at.height, group).toBeGreaterThan(CERT_SCENE.panelTop);
+      expect(at.x, group).toBeGreaterThanOrEqual(0);
+      expect(at.x + at.width, group).toBeLessThanOrEqual(CARD_WIDTH);
+    }
+  });
+
+  test("很扁和很窄的抠图也摆得下", () => {
+    for (const [w, h] of [[1280, 300], [200, 1280], [40, 40]]) {
+      const at = placePet(w, h);
+      expect(at.width).toBeLessThanOrEqual(CERT_SCENE.pet.maxWidth);
+      expect(at.y + at.height).toBeGreaterThan(CERT_SCENE.panelTop);
+    }
+  });
 });

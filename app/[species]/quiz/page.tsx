@@ -5,8 +5,8 @@ import { loadCopy } from "@/components/copy/load";
 import QuizFlow from "@/components/quiz/QuizFlow";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
-import { loadQuizArt } from "@/lib/quiz/art";
 import { quizRequiresLogin } from "@/lib/quiz/config";
+import { loadPortraits } from "@/lib/portraits";
 import { loadQuiz } from "@/lib/quiz/load";
 
 type Props = { params: Promise<{ species: string }> };
@@ -31,10 +31,16 @@ export default async function QuizPage({ params }: Props) {
   const quiz = loadQuiz(species);
   if (!copy || !quiz) notFound();
 
+  const portraits = loadPortraits(species);
+  const [first, second] = portraits?.faces ?? [];
+  const picture = ({ src, width, height }: { src: string; width: number; height: number }) => ({ src, width, height });
+  const certificate = portraits?.certificate;
+
   return (
     <QuizFlow
       quiz={quiz}
-      art={loadQuizArt(quiz)}
+      faces={first && second ? [picture(first), picture(second)] : null}
+      pets={certificate ? { default: certificate.default, coats: certificate.coats.map((c) => ({ group: c.group, label: c.label, photo: picture(c.photo) })) } : null}
       photoCopy={copy.input.photo}
       photoErrors={copy.input.photoErrors}
       requireLogin={quizRequiresLogin()}

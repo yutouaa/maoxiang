@@ -11,8 +11,6 @@ export interface QuizAxis {
   poles: [string, string];
   /** 只有「对外喊得出口」的那一维带标签（如社交维度），结果页大字用。 */
   tags?: [string, string];
-  /** 带标签那一维两端各自的插画（物种目录内的相对路径）。 */
-  art?: [string, string];
 }
 
 export interface QuizQuestion {
@@ -43,9 +41,6 @@ export interface QuizCopy {
   certificateBrand: string;
   certificateTitle: string;
   certificateLead: string;
-  certificateSeal: string;
-  witnessRight: string;
-  witnessLeft: string;
   certificateNote: string;
   scan: string;
   serial: string;
@@ -61,6 +56,11 @@ export interface QuizCopy {
   imageAlt: string;
   photoLabel: string;
   photoHint: string;
+  /** 花色选项上面的那句话 */
+  coatLabel: string;
+  cutting: string;
+  storedPhoto: string;
+  removePhoto: string;
 }
 
 export interface Quiz {
@@ -89,7 +89,7 @@ export interface QuizResult {
   comment: string;
   /** 带标签的那一维胜出的标签；没有带标签的维度时为 null。 */
   tag: string | null;
-  /** 带标签的那一维胜出的是第几项；没有带标签的维度时为 0。配色与插画按它分。 */
+  /** 带标签的那一维胜出的是第几项；没有带标签的维度时为 0。配色按它分。 */
   side: 0 | 1;
   axes: QuizAxisScore[];
 }
