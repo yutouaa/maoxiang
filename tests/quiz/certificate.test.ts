@@ -4,6 +4,7 @@ import { renderCertificate, type CertificateModel } from "@/lib/card/cert";
 import { WindowLimiter } from "@/lib/card/limit";
 import { createContentSafety } from "@/lib/platform/safety";
 import { certificateLimits, handleCertificateRequest, type CertificateDeps } from "@/lib/quiz/certificate-handler";
+import { chineseDate } from "@/lib/quiz/date";
 import { loadQuiz } from "@/lib/quiz/load";
 
 const answers = Array(12).fill(0);
@@ -39,7 +40,20 @@ describe("出认定书接口", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("image/png");
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(rendered(d)).toMatchObject({ name: "团子", title: "巡宅总管", code: "ESTJ", tag: "e 猫", date: "2026-12-22", url: "http://localhost:3000/cat/quiz" });
+    expect(rendered(d)).toMatchObject({ name: "团子", title: "巡宅总管", code: "ESTJ", tag: "e 猫", art: "assets/quiz-e.svg", dateText: "二〇二六年十二月二十二日", url: "http://localhost:3000/cat/quiz" });
+  });
+
+  test("插画跟着标签走：i 猫一张，e 猫另一张", async () => {
+    const d = deps();
+    await post({ answers: Array(12).fill(1) }, "cat", d);
+    expect(rendered(d)).toMatchObject({ tag: "i 猫", art: "assets/quiz-i.svg" });
+    expect(rendered(d).axes[0]).toEqual({ label: "社交", pole: "独处", count: 3, total: 3 });
+  });
+
+  test("落款日期写汉字", () => {
+    expect(chineseDate({ year: 2027, month: 1, day: 1 })).toBe("二〇二七年一月一日");
+    expect(chineseDate({ year: 2026, month: 10, day: 20 })).toBe("二〇二六年十月二十日");
+    expect(chineseDate({ year: 2026, month: 11, day: 31 })).toBe("二〇二六年十一月三十一日");
   });
 
   test("没给名字用题库里的缺省称呼", async () => {
@@ -98,22 +112,27 @@ describe("认定书版面", () => {
   test("16 型、12 字长名都不溢出，尺寸 1080×1440", async () => {
     const quiz = loadQuiz("cat")!;
     for (const [code, type] of Object.entries(quiz.types)) {
+      const side = code.startsWith("E") ? 0 : 1;
       const { png: image, overflows } = await renderCertificate({
         species: "cat",
         name: "阿橘大王喵喵喵喵喵喵喵",
+        brand: quiz.copy.certificateBrand,
         heading: quiz.copy.certificateTitle,
-        lead: quiz.copy.certificateLead.replace("{name}", "阿橘大王喵喵喵喵喵喵喵"),
+        leadBefore: "兹认定",
+        leadAfter: "为",
         seal: quiz.copy.certificateSeal,
+        witnesses: [quiz.copy.witnessRight, quiz.copy.witnessLeft],
         scan: quiz.copy.scan,
         serialLabel: quiz.copy.serial,
         note: quiz.copy.certificateNote,
         title: type.title,
         code,
-        tag: "e 猫",
+        tag: quiz.axes[0].tags![side],
+        art: quiz.axes[0].art![side],
         comment: type.comment,
-        bars: quiz.axes.map((a) => ({ left: a.poles[0], right: a.poles[1], counts: [2, 1] as [number, number] })),
+        axes: quiz.axes.map((a) => ({ label: a.label, pole: a.poles[1], count: 2, total: 3 })),
         serial: "0123ABCD",
-        date: "2026-12-22",
+        dateText: "二〇二六年十二月二十二日",
         url: "https://example.invalid/cat/quiz",
       });
       expect(overflows, code).toEqual([]);

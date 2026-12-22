@@ -5,13 +5,13 @@ import Link from "next/link";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import HomeBackdrop from "@/components/home/HomeBackdrop";
 import LoreMarquee, { type MarqueeQuote } from "@/components/home/LoreMarquee";
+import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
 import PageShell from "@/components/ui/PageShell";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
-import { loadQuiz } from "@/lib/quiz/load";
 
 /**
  * 分享预览（微信、飞书等读 og:image 的爬虫）：图是品牌图，不属于任何物种。
@@ -65,10 +65,6 @@ export default function Home() {
   });
   const sources = [...new Set(entries.flatMap((e) => e.copy.home.sources))];
   const quotes = pickQuotes(entries.map((e) => e.id));
-  const quizzes = entries.flatMap((e) => {
-    const quiz = loadQuiz(e.id);
-    return quiz ? [{ id: e.id, label: quiz.copy.homeEntry }] : [];
-  });
   const only = entries.length === 1 ? entries[0] : null;
 
   const slogan = SITE_SLOGAN.split(" · ");
@@ -95,13 +91,7 @@ export default function Home() {
               {only ? only.copy.home.enter : SITE_PICK}
             </LinkButton>
           </div>
-          {quizzes.map((q) => (
-            <div key={q.id} className="mt-4 flex justify-center">
-              <LinkButton href={`/${q.id}/quiz`} variant="secondary" className="min-w-56 text-base! tracking-[0.1em]!">
-                {q.label}
-              </LinkButton>
-            </div>
-          ))}
+          <QuizEntry species={entries.map((e) => e.id)} />
         </div>
       </section>
 

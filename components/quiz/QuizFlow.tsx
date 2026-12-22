@@ -3,15 +3,18 @@
 // 趣味人格测试：起名 → 一题一屏 → 结果与认定书。计分在浏览器里先算一遍（即时出结果），
 // 认定书由服务端按答案重算后出图。照片只在浏览器里合成到认定书上，不上传、不保存。
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
 import type { PreparedPhoto } from "@/components/photo/prepare";
 import { Button } from "@/components/ui/Button";
 import InkLoader from "@/components/ui/InkLoader";
 import Notice from "@/components/ui/Notice";
+import { Corners, Mountains, PawProgress } from "./Decor";
+import "./quiz.css";
 import { AUTH_PATHS, type SessionResponse } from "@/lib/auth/api-paths";
 import { composeCardWithPhoto } from "@/lib/card/compose";
+import { CERT_STAMP, CERT_WINDOW } from "@/lib/card/geometry";
 import { NAME_MAX_CHARS } from "@/lib/card/text";
 import { fill } from "@/lib/quiz/fill";
 import { scoreQuiz } from "@/lib/quiz/score";
@@ -26,7 +29,12 @@ export interface QuizFlowProps {
   loginHref: string;
   /** 生日命盘入口 */
   chartHref: string;
+  /** 两类结果的插画（data URI），顺序与题库里的标签一致；没有就不画 */
+  art: [string, string] | null;
 }
+
+/** 题签里的文字颜色：标签第一项暖色，第二项冷色 */
+const SIDE_TEXT = ["text-[#f4a58c]", "text-[#a9d6cc]"] as const;
 
 const subscribeNothing = () => () => {};
 const isWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
@@ -39,7 +47,7 @@ const canShareFiles = () => {
   }
 };
 
-export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, loginHref, chartHref }: QuizFlowProps) {
+export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, loginHref, chartHref, art }: QuizFlowProps) {
   const { copy, questions } = quiz;
   const [name, setName] = useState("");
   /** -1 是起始页，questions.length 是结果页 */
@@ -67,72 +75,107 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, l
   }
 
   if (step < 0) {
+    const tags = quiz.axes.find((a) => a.tags)?.tags;
     return (
-      <form
-        className="mt-10 space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(0);
-        }}
-      >
-        <div>
-          <label className="field-label" htmlFor="quiz-name">
-            {copy.nameLabel}
-          </label>
-          <input
-            id="quiz-name"
-            className="field-input"
-            value={name}
-            maxLength={NAME_MAX_CHARS}
-            placeholder={copy.namePlaceholder}
-            autoComplete="off"
-            onChange={(e) => setName(e.target.value)}
-          />
+      <Frame>
+        <header className="quiz-banner">
+          <p className="quiz-brand">{copy.certificateBrand}</p>
+          <h1 className="quiz-heading mt-3 text-[1.75rem] leading-[1.6]">{copy.title}</h1>
+        </header>
+        <div className="quiz-body">
+          {art && tags && (
+            <div className="reveal flex justify-center gap-8">
+              {/* 顺序按标题念法：后一项在左 */}
+              {([1, 0] as const).map((side) => (
+                <figure key={side} className="w-32 text-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- 内联 SVG，不走图片优化 */}
+                  <img src={art[side]} alt="" width={160} height={160} className="medallion h-auto w-full" />
+                  <figcaption className="quiz-figcaption mt-4 text-xl font-black tracking-[0.15em]">{tags[side]}</figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
+          <p className="mx-auto mt-5 max-w-sm text-center leading-8 text-paper-dim">{copy.intro}</p>
+          <form
+            className="mx-auto mt-5 max-w-sm space-y-5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              go(0);
+            }}
+          >
+            <div>
+              <label className="field-label" htmlFor="quiz-name">
+                {copy.nameLabel}
+              </label>
+              <input
+                id="quiz-name"
+                name="petName"
+                className="field-input"
+                value={name}
+                maxLength={NAME_MAX_CHARS}
+                placeholder={copy.namePlaceholder}
+                autoComplete="off"
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="w-full" sheen>
+              {copy.start}
+            </Button>
+            <p className="text-center text-sm leading-7 text-paper-dim">{copy.note}</p>
+          </form>
         </div>
-        <Button type="submit" className="w-full">
-          {copy.start}
-        </Button>
-        <p className="text-sm leading-7 text-paper-dim">{copy.note}</p>
-      </form>
+      </Frame>
     );
   }
+
+  const title = <h1 className="quiz-brand">{copy.title}</h1>;
 
   if (step < questions.length) {
     const q = questions[step];
     const progress = fill(copy.progress, { n: step + 1, total: questions.length });
     return (
-      <section className="mt-10" data-testid="quiz-question">
-        <p className="text-sm tracking-[0.15em] text-gold">{progress}</p>
-        <div aria-hidden="true" className="mt-2 h-1 w-full rounded bg-ink-3">
-          <div className="h-1 rounded bg-gold" style={{ width: `${((step + 1) / questions.length) * 100}%` }} />
-        </div>
-        <h2 ref={headingRef} tabIndex={-1} className="font-kai mt-8 text-2xl leading-10 tracking-[0.08em] text-paper outline-none">
-          <span className="sr-only">{progress}。</span>
-          {q.text}
-        </h2>
-        <div className="mt-6 grid gap-4">
-          {q.options.map((label, i) => (
-            <button
-              key={`${step}-${i}`}
-              type="button"
-              className="choice flex min-h-16 w-full items-center justify-center px-4 text-center text-lg"
-              data-active={answers[step] === i}
-              aria-pressed={answers[step] === i}
-              onClick={() => choose(i as QuizAnswer)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <Button variant="ghost" className="mt-6" onClick={() => go(step - 1)}>
-          {copy.previous}
-        </Button>
-      </section>
+      <Frame>
+        <header className="quiz-banner">
+          {title}
+          <div className="mt-4">
+            <PawProgress total={questions.length} current={step} />
+          </div>
+          <p className="mt-2 text-sm tabular-nums tracking-[0.2em]">{progress}</p>
+        </header>
+        <section className="quiz-body mx-auto max-w-md" data-testid="quiz-question">
+          <div key={step} className="swap-in">
+            <h2 ref={headingRef} tabIndex={-1} className="flex min-h-24 items-center justify-center text-center text-2xl font-black leading-10 tracking-[0.08em] outline-none">
+              <span className="sr-only">{progress}。</span>
+              {q.text}
+            </h2>
+            <div className="mt-4 grid gap-4">
+              {q.options.map((label, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="quiz-choice"
+                  data-testid="quiz-option"
+                  aria-pressed={answers[step] === i}
+                  onClick={() => choose(i as QuizAnswer)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-5 flex justify-center">
+            <Button variant="ghost" onClick={() => go(step - 1)}>
+              {copy.previous}
+            </Button>
+          </div>
+        </section>
+      </Frame>
     );
   }
 
   return (
     <Result
+      title={title}
       quiz={quiz}
       answers={answers}
       name={name.trim()}
@@ -147,6 +190,17 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, l
         go(-1);
       }}
     />
+  );
+}
+
+/** 一帖：深青外框、金角，底下一条远山 */
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <div className="quiz-theme">
+      <Corners />
+      {children}
+      <Mountains />
+    </div>
   );
 }
 
@@ -167,7 +221,8 @@ function Result({
   loginHref,
   chartHref,
   onRetake,
-}: Omit<QuizFlowProps, never> & { answers: QuizAnswer[]; name: string; headingRef: React.RefObject<HTMLHeadingElement | null>; onRetake: () => void }) {
+  title,
+}: Omit<QuizFlowProps, "art"> & { title: ReactNode; answers: QuizAnswer[]; name: string; headingRef: React.RefObject<HTMLHeadingElement | null>; onRetake: () => void }) {
   const { copy, species } = quiz;
   const result = scoreQuiz(quiz, answers);
   const shownName = name || copy.fallbackName;
@@ -229,7 +284,7 @@ function Result({
     if (!photo || !cert) return;
     let cancelled = false;
     let url: string | null = null;
-    composeCardWithPhoto({ template: cert.img, photo: photo.blob }).then(
+    composeCardWithPhoto({ template: cert.img, photo: photo.blob, window: CERT_WINDOW, keep: [CERT_STAMP] }).then(
       (blob) => {
         if (cancelled) return;
         url = URL.createObjectURL(blob);
@@ -260,88 +315,96 @@ function Result({
     }
   }
 
+  const [before, after] = result.tag ? headline.split(result.tag) : [headline, ""];
+
   return (
-    <section className="mt-10" data-testid="quiz-result">
-      <div className="text-center">
-        <h2 ref={headingRef} tabIndex={-1} className="font-kai text-3xl leading-12 tracking-[0.1em] text-paper outline-none">
-          {headline}
+    <Frame>
+      <header className="quiz-banner">
+        {title}
+        <h2 ref={headingRef} tabIndex={-1} className="quiz-heading mt-3 text-3xl leading-12 outline-none">
+          {before}
+          {result.tag && <span className={SIDE_TEXT[result.side]}>{result.tag}</span>}
+          {after}
         </h2>
-        <p className="font-kai mt-2 text-4xl tracking-[0.2em] text-gold" data-testid="quiz-title">
-          {result.title}
+        <p className="flex items-baseline justify-center gap-3 text-xl font-bold tracking-[0.2em]">
+          <span data-testid="quiz-title">{result.title}</span>
+          <span className="text-sm font-normal" data-testid="quiz-code">
+            {result.code}
+          </span>
         </p>
-        <p className="mt-2 text-sm tracking-[0.3em] text-paper-dim" data-testid="quiz-code">
-          {result.code}
-        </p>
-        <p className="mt-4 leading-8 text-paper-dim">{result.comment}</p>
-      </div>
-
-      {allowed === false ? (
-        <Notice tone="warn" className="mt-8">
-          {copy.loginRequired}{" "}
-          <Link href={loginHref} className="underline underline-offset-4">
-            {copy.login}
-          </Link>
-        </Notice>
-      ) : (
-        <div className="mx-auto mt-8 w-full max-w-sm">
-          {failure ? (
-            <Notice tone="error">
-              <p>{failure}</p>
-              <Button
-                variant="secondary"
-                className="mt-3"
-                onClick={() => {
-                  setFailure(null);
-                  setAttempt((n) => n + 1);
-                }}
-              >
-                {copy.retry}
-              </Button>
+      </header>
+      <section className="quiz-body mx-auto max-w-md" data-testid="quiz-result">
+        {allowed === false ? (
+          <>
+            <p className="text-center leading-8 text-paper-dim">{result.comment}</p>
+            <Notice tone="warn" className="mt-6">
+              {copy.loginRequired}{" "}
+              <Link href={loginHref} className="underline underline-offset-4">
+                {copy.login}
+              </Link>
             </Notice>
-          ) : src ? (
-            // eslint-disable-next-line @next/next/no-img-element -- blob 地址，不走图片优化
-            <img
-              src={src}
-              alt={fill(copy.imageAlt, { name: shownName, title: result.title, code: result.code })}
-              width={1080}
-              height={1440}
-              className="card-drop h-auto w-full rounded border border-line"
-              data-testid="quiz-certificate"
-              data-composed={current ? "true" : "false"}
-            />
-          ) : (
-            <div className="flex aspect-[3/4] w-full items-center justify-center rounded bg-ink-3">
-              <InkLoader label={copy.generating} />
+          </>
+        ) : (
+          <>
+            {failure ? (
+              <Notice tone="error">
+                <p>{failure}</p>
+                <Button
+                  variant="secondary"
+                  className="mt-3"
+                  onClick={() => {
+                    setFailure(null);
+                    setAttempt((n) => n + 1);
+                  }}
+                >
+                  {copy.retry}
+                </Button>
+              </Notice>
+            ) : src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- blob 地址，不走图片优化
+              <img
+                src={src}
+                alt={fill(copy.imageAlt, { name: shownName, title: result.title, code: result.code, comment: result.comment })}
+                width={1080}
+                height={1440}
+                className="card-drop h-auto w-full shadow-[0_24px_40px_-24px_rgba(6,42,39,0.8)]"
+                data-testid="quiz-certificate"
+                data-composed={current ? "true" : "false"}
+              />
+            ) : (
+              <div className="flex aspect-[3/4] w-full items-center justify-center bg-ink-3">
+                <InkLoader label={copy.generating} />
+              </div>
+            )}
+            <div className="mt-5">
+              <PhotoPicker value={photo} onChange={setPhoto} copy={{ ...photoCopy, label: copy.photoLabel, hint: copy.photoHint }} errors={photoErrors} />
             </div>
-          )}
-          {photo && composeFailed === photo.blob && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.encode_failed}</p>}
-          {src && (
-            <div className="mt-4 flex flex-wrap justify-center gap-3">
-              <a href={src} download={fileName} className="btn btn-primary">
-                {copy.save}
-              </a>
-              {shareable && (
-                <button type="button" className="btn btn-secondary" onClick={share}>
-                  {copy.share}
-                </button>
-              )}
-            </div>
-          )}
-          {src && wechat && <p className="mt-3 text-center text-xs text-paper-dim">在微信里请长按图片保存。</p>}
-          <div className="mt-6">
-            <PhotoPicker value={photo} onChange={setPhoto} copy={{ ...photoCopy, label: copy.photoLabel, hint: copy.photoHint }} errors={photoErrors} />
-          </div>
-        </div>
-      )}
+            {photo && composeFailed === photo.blob && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.encode_failed}</p>}
+            {src && (
+              <div className="mt-5 flex gap-3">
+                <a href={src} download={fileName} className="btn btn-primary flex-1">
+                  {copy.save}
+                </a>
+                {shareable && (
+                  <button type="button" className="btn btn-secondary" onClick={share}>
+                    {copy.share}
+                  </button>
+                )}
+              </div>
+            )}
+            {src && wechat && <p className="mt-3 text-center text-sm text-paper-dim">在微信里请长按图片保存。</p>}
+          </>
+        )}
 
-      <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-        <Button variant="ghost" onClick={onRetake}>
-          {copy.retake}
-        </Button>
-        <Link href={chartHref} className="btn btn-secondary">
-          {copy.toChart}
-        </Link>
-      </div>
-    </section>
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+          <Button variant="ghost" onClick={onRetake}>
+            {copy.retake}
+          </Button>
+          <Link href={chartHref} className="btn btn-secondary">
+            {copy.toChart}
+          </Link>
+        </div>
+      </section>
+    </Frame>
   );
 }

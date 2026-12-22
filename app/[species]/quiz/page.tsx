@@ -5,6 +5,7 @@ import { loadCopy } from "@/components/copy/load";
 import QuizFlow from "@/components/quiz/QuizFlow";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
+import { loadQuizArt } from "@/lib/quiz/art";
 import { quizRequiresLogin } from "@/lib/quiz/config";
 import { loadQuiz } from "@/lib/quiz/load";
 
@@ -31,19 +32,14 @@ export default async function QuizPage({ params }: Props) {
   if (!copy || !quiz) notFound();
 
   return (
-    <>
-      <header className="reveal pt-6">
-        <h1 className="font-kai text-3xl leading-12 tracking-[0.1em] text-paper">{quiz.copy.title}</h1>
-        <p className="mt-4 text-pretty leading-8 text-paper-dim">{quiz.copy.intro}</p>
-      </header>
-      <QuizFlow
-        quiz={quiz}
-        photoCopy={copy.input.photo}
-        photoErrors={copy.input.photoErrors}
-        requireLogin={quizRequiresLogin()}
-        loginHref="/account"
-        chartHref={`/${species}`}
-      />
-    </>
+    <QuizFlow
+      quiz={quiz}
+      art={loadQuizArt(quiz)}
+      photoCopy={copy.input.photo}
+      photoErrors={copy.input.photoErrors}
+      requireLogin={quizRequiresLogin()}
+      loginHref="/account"
+      chartHref={`/${species}`}
+    />
   );
 }

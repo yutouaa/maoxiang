@@ -4,7 +4,7 @@ import { makeJpeg } from "./support/photos";
 async function answerAll(page: Page, option: 0 | 1) {
   for (let i = 1; i <= 12; i++) {
     await expect(page.getByTestId("quiz-question")).toContainText(`第 ${i} 题`);
-    await page.getByTestId("quiz-question").locator("button.choice").nth(option).click();
+    await page.getByTestId("quiz-option").nth(option).click();
   }
 }
 

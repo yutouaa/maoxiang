@@ -104,7 +104,7 @@ export const WALK_PAGES: WalkPage[] = [
     act: async (page) => {
       await page.waitForLoadState("networkidle");
       await page.getByRole("button", { name: "开始测" }).click();
-      for (let i = 0; i < 12; i++) await page.getByTestId("quiz-question").locator("button.choice").first().click();
+      for (let i = 0; i < 12; i++) await page.getByTestId("quiz-option").first().click();
     },
     ready: '[data-testid="quiz-certificate"]',
   },

@@ -9,7 +9,7 @@ import { NAME_MAX_CHARS, sanitizeName } from '@/lib/card/text'
 import { todayInShanghai, type ContentSafety } from '@/lib/contracts'
 import { clientAddress } from '@/lib/platform/client-address'
 import { readBodyCapped } from '@/lib/platform/http'
-import { fill } from './fill'
+import { chineseDate } from './date'
 import { isCompleteAnswers, scoreQuiz } from './score'
 import type { Quiz } from './types'
 
@@ -68,22 +68,31 @@ export async function handleCertificateRequest(request: Request, species: string
   const date = `${today.year}-${String(today.month).padStart(2, '0')}-${String(today.day).padStart(2, '0')}`
   const serial = createHash('sha256').update(`${species}|${name}|${answers.join('')}|${date}`).digest('hex').slice(0, 8).toUpperCase()
   const origin = resolveOrigin(request.headers, deps.env)
+  const [leadBefore = '', leadAfter = ''] = quiz.copy.certificateLead.split('{name}').map((s) => s.trim())
+  const tagged = result.axes.find((a) => a.axis.tags)
   const model: CertificateModel = {
     species,
     name,
+    brand: quiz.copy.certificateBrand,
     heading: quiz.copy.certificateTitle,
-    lead: fill(quiz.copy.certificateLead, { name }),
+    leadBefore,
+    leadAfter,
     seal: quiz.copy.certificateSeal,
+    witnesses: [quiz.copy.witnessRight, quiz.copy.witnessLeft],
     scan: quiz.copy.scan,
     serialLabel: quiz.copy.serial,
     note: quiz.copy.certificateNote,
     title: result.title,
     code: result.code,
     tag: result.tag,
+    art: tagged?.axis.art?.[result.side] ?? null,
     comment: result.comment,
-    bars: result.axes.map((a) => ({ left: a.axis.poles[0], right: a.axis.poles[1], counts: a.counts })),
+    axes: result.axes.map((a) => {
+      const win = a.counts[0] > a.counts[1] ? 0 : 1
+      return { label: a.axis.label, pole: a.axis.poles[win], count: a.counts[win], total: a.counts[0] + a.counts[1] }
+    }),
     serial,
-    date,
+    dateText: chineseDate(today),
     url: `${origin}/${species}/quiz`,
   }
 

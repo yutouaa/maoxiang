@@ -19,6 +19,7 @@ export function scoreQuiz(quiz: Quiz, answers: readonly QuizAnswer[]): QuizResul
   const type = quiz.types[code];
   if (!type) throw new Error(`题库缺少类型 ${code}`);
   const tagged = axes.find((a) => a.axis.tags);
-  const tag = tagged?.axis.tags ? tagged.axis.tags[tagged.letter === tagged.axis.letters[0] ? 0 : 1] : null;
-  return { code, title: type.title, comment: type.comment, tag, axes };
+  const side = tagged && tagged.letter !== tagged.axis.letters[0] ? 1 : 0;
+  const tag = tagged?.axis.tags?.[side] ?? null;
+  return { code, title: type.title, comment: type.comment, tag, side, axes };
 }

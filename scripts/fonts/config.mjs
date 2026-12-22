@@ -33,6 +33,18 @@ export const FONT_JOBS = [
     glyphList: path.join(TTF_DIR, 'NotoSerifSC-Regular.glyphs.txt'),
   },
   {
+    // 认定书的大标题用宋体特粗；与正文同一个字体包、同一个族名，字重 900
+    id: 'display',
+    family: 'Noto Serif SC',
+    pkg: '@expo-google-fonts/noto-serif-sc',
+    file: '900Black/NotoSerifSC_900Black.ttf',
+    licenseFile: 'LICENSE_FONT',
+    charset: 'body',
+    target: 'truetype',
+    out: path.join(TTF_DIR, 'NotoSerifSC-Black.ttf'),
+    glyphList: path.join(TTF_DIR, 'NotoSerifSC-Black.glyphs.txt'),
+  },
+  {
     id: 'title',
     family: 'LXGW WenKai',
     // 与网页楷体同一个简体版源（见下面 WEB_FONT）；它只有 woff2，subset-font 能读并输出 satori 要的 TTF
