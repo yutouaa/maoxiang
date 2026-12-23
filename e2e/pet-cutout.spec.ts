@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 
 // 抠图的推理线程在生产构建里能跑起来：本站的运行时和模型、只给 worker 目录放开的 wasm 策略、零外域请求。
 test("抠图线程在内容安全策略下跑通，页面本身的策略不放宽", async ({ page, request }) => {
@@ -26,4 +26,101 @@ test("抠图线程在内容安全策略下跑通，页面本身的策略不放�
   expect(result.error).toBeUndefined();
   expect(result.length).toBe(320 * 320);
   expect(outside).toEqual([]);
+});
+
+// 推理之后的后处理（导向滤波等）在专用线程里跑，不占主线程；线程出不了力时退回主线程，两条路抠出的图必须逐字节相同。
+// 这里用真模型：把站内的一只抠好的猫贴在渐变底上当“照片”，选图后读本机存下的 PNG。
+type Run = { kind: string; width: number; height: number; hash: string; attempts: string[]; blocked: number; scripts: string[]; outside: string[] };
+
+async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boolean): Promise<Run> {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    const scripts: string[] = [];
+    const outside: string[] = [];
+    page.on("request", (r) => {
+      if (/turbopack-worker/.test(r.url())) scripts.push(new URL(r.url()).pathname);
+      if (!r.url().startsWith(baseURL) && !/^(blob|data):/.test(r.url())) outside.push(r.url());
+    });
+    await page.addInitScript((block) => {
+      const w = window as unknown as { __attempts: string[]; __blocked: number };
+      w.__attempts = [];
+      w.__blocked = 0;
+      const Native = window.Worker;
+      window.Worker = class extends Native {
+        constructor(url: string | URL, options?: WorkerOptions) {
+          w.__attempts.push(new URL(String(url), location.href).pathname);
+          if (block && String(url).includes("/_next/")) {
+            w.__blocked++;
+            throw new Error("Worker 被拦下");
+          }
+          super(url, options);
+        }
+      };
+    }, blockPostWorker);
+    await page.goto("/cat");
+
+    const bytes = await page.evaluate(async () => {
+      const cat = new Image();
+      cat.src = "/pets/cat/ginger-kitten.webp";
+      await cat.decode();
+      const c = document.createElement("canvas");
+      c.width = 640;
+      c.height = 480;
+      const ctx = c.getContext("2d")!;
+      const sky = ctx.createLinearGradient(0, 0, 640, 480);
+      sky.addColorStop(0, "#6fa8dc");
+      sky.addColorStop(1, "#dfe7ee");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, 640, 480);
+      const h = 380;
+      ctx.drawImage(cat, 320 - (cat.naturalWidth * h) / cat.naturalHeight / 2, 480 - h, (cat.naturalWidth * h) / cat.naturalHeight, h);
+      const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.92));
+      return Array.from(new Uint8Array(await blob.arrayBuffer()));
+    });
+    await page.getByTestId("photo-input").setInputFiles({ name: "cat.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) });
+    await expect(page.getByTestId("pet-note").getByRole("button", { name: "换回默认的猫" })).toBeVisible({ timeout: 120_000 });
+
+    const saved = await page.evaluate(
+      () =>
+        new Promise<{ kind: string; width: number; height: number; hash: string }>((resolve, reject) => {
+          const open = indexedDB.open("pet-cutout", 1);
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const get = open.result.transaction("cutouts").objectStore("cutouts").get("cat");
+            get.onsuccess = async () => {
+              const { blob, kind, width, height } = get.result as { blob: Blob; kind: string; width: number; height: number };
+              const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+              open.result.close();
+              resolve({ kind, width, height, hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") });
+            };
+          };
+        }),
+    );
+    const { attempts, blocked } = await page.evaluate(() => {
+      const w = window as unknown as { __attempts: string[]; __blocked: number };
+      return { attempts: w.__attempts, blocked: w.__blocked };
+    });
+    return { ...saved, attempts, blocked, scripts, outside };
+  } finally {
+    await context.close();
+  }
+}
+
+test("抠图后处理在专用线程里跑，线程被拦下时退回主线程，两条路抠出的图逐字节相同", async ({ browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const viaWorker = await cutOnce(browser, baseURL!, false);
+  expect(viaWorker.kind, "真模型要能把这张抠出来，否则下面比的是方形照片").toBe("cutout");
+  // 推理线程（固定地址）和后处理线程（打包出的同源脚本）各开一个，都只请求本域名
+  expect(viaWorker.attempts).toContain("/pet-cutout/v1/worker.js");
+  expect(viaWorker.attempts.some((p) => /^\/_next\/static\/chunks\/turbopack-worker-.*\.js$/.test(p))).toBe(true);
+  expect(viaWorker.scripts.length).toBeGreaterThan(0);
+  expect(viaWorker.blocked).toBe(0);
+  expect(viaWorker.outside).toEqual([]);
+
+  const viaMain = await cutOnce(browser, baseURL!, true);
+  expect(viaMain.blocked, "后处理线程确实被拦下了").toBeGreaterThan(0);
+  expect(viaMain.scripts).toEqual([]);
+  expect(viaMain.kind).toBe("cutout");
+  expect([viaMain.width, viaMain.height, viaMain.hash]).toEqual([viaWorker.width, viaWorker.height, viaWorker.hash]);
 });

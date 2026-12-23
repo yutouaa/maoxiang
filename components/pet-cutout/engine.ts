@@ -3,7 +3,8 @@
 const WORKER_URL = '/pet-cutout/v1/worker.js'
 /** 含首次下载的时间；超时就退回整张照片 */
 const TIMEOUT_MS = 45_000
-const IDLE_MS = 60_000
+/** 推理线程在的时候渲染进程多占约 370 MB，低内存手机和内置浏览器会被杀，所以闲 15 秒就关；窗口内再换照片要重建会话（约 1 到 2 秒，模型走 HTTP 缓存） */
+const IDLE_MS = 15_000
 
 let worker: Worker | null = null
 let idle: ReturnType<typeof setTimeout> | undefined

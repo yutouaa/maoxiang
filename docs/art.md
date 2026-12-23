@@ -31,7 +31,7 @@
 用户选过照片，画里默认的那只就换成他自己的。抠图在浏览器里做（`components/pet-cutout`，见 [pet-cutout.md](pet-cutout.md)），这里只管画面：
 
 - `components/art/PetPortrait.tsx`：每个位置都用它。给了 `species` 就会换；再给 `name`，只有名字对得上（同一只）才换；`round` 表示圆窗，没抠成的方形照片也能放。没有、没抠成、还没读出来时用 `portrait` 给的默认照片。
-- `components/art/own-pet.ts`：`swapPet(species, photo, name)` 开始换，`restorePet(species)` 换回并删除，`nameOwnPet` 补记名字，`useOwnPet` 读。名字存在 localStorage 的 `maoxiang.own-pet.v1`，图存在 IndexedDB。
+- `components/art/own-pet.ts`：`swapPet(species, photo, name)` 开始换，`restorePet(species)` 换回并删除，`nameOwnPet` 补记名字，`useOwnPet` 读。名字存在 localStorage 的 `maoxiang.own-pet.v1`，图存在 IndexedDB。没存过图的访客不打开 IndexedDB（`maoxiang.own-pet.stored` 标志，见 [pet-cutout.md](pet-cutout.md#安全与隐私)）。
 - `components/art/PetSwapNote.tsx`：处理中、换好了、没抠成三种说明，加「换回默认的」按钮。选照片的地方、首页首屏、结果页题头各放一个。
 - `lib/card/scene.ts`：`drawScene` 把抠好的图画进窗口底画，交给 `composeCardWithPhoto`，摆法和 `scripts/art/card.mjs` 一致。
 

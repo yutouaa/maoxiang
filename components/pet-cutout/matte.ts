@@ -65,14 +65,16 @@ export function boxMean(src: Float32Array, w: number, h: number, r: number): Flo
       if (x - r >= 0) sum -= src[row + x - r]
     }
   }
-  for (let x = 0; x < w; x++) {
-    let sum = 0
-    for (let y = 0; y <= Math.min(r, h - 1); y++) sum += tmp[y * w + x]
-    for (let y = 0; y < h; y++) {
-      out[y * w + x] = sum / (Math.min(y + r, h - 1) - Math.max(y - r, 0) + 1)
-      if (y + r + 1 < h) sum += tmp[(y + r + 1) * w + x]
-      if (y - r >= 0) sum -= tmp[(y - r) * w + x]
-    }
+  // 竖向：每列一个 Float64 累加器，按行往下推。每一列的加减顺序和精度与“逐列滑一遍”完全相同（结果逐位一致），
+  // 但内存访问是连续的，大图上快约四分之一。
+  const sums = new Float64Array(w)
+  for (let y = 0; y <= Math.min(r, h - 1); y++) for (let x = 0; x < w; x++) sums[x] += tmp[y * w + x]
+  for (let y = 0; y < h; y++) {
+    const count = Math.min(y + r, h - 1) - Math.max(y - r, 0) + 1
+    const row = y * w
+    for (let x = 0; x < w; x++) out[row + x] = sums[x] / count
+    if (y + r + 1 < h) for (let x = 0, add = (y + r + 1) * w; x < w; x++) sums[x] += tmp[add + x]
+    if (y - r >= 0) for (let x = 0, drop = (y - r) * w; x < w; x++) sums[x] -= tmp[drop + x]
   }
   return out
 }
@@ -225,4 +227,34 @@ export function writeForeground(rgba: Uint8ClampedArray, mask: Float32Array, w: 
     }
   }
   for (let i = 0; i < n; i++) rgba[i * 4 + 3] = Math.round(mask[i] * 255)
+}
+
+/** 抠好的主体：已裁到外框的 RGBA（透明底，边缘去掉了旧背景的颜色）。 */
+export interface Cutout {
+  width: number
+  height: number
+  rgba: Uint8ClampedArray<ArrayBuffer>
+}
+
+/**
+ * 推理之后的全部计算：模型蒙版 → 放大并贴回毛发边缘 → 清零碎 → 判断好坏 → 按外框裁出主体。
+ * `rgba` 是 w×h 的照片像素，会被就地改写，所以要交一份自己的；`raw` 是模型输出的 320×320 蒙版。蒙版不合格返回 null。
+ * 抠图线程和本线程的退路跑的都是这一个函数，输出逐位相同。不碰 DOM。
+ */
+export function postprocess(rgba: Uint8ClampedArray, w: number, h: number, raw: Float32Array): Cutout | null {
+  const luma = new Float32Array(w * h)
+  for (let i = 0; i < w * h; i++) luma[i] = (0.299 * rgba[i * 4] + 0.587 * rgba[i * 4 + 1] + 0.114 * rgba[i * 4 + 2]) / 255
+  const radius = Math.max(2, Math.round(Math.max(w, h) / 160))
+  const mask = guidedFilter(luma, resize(normalize(raw), MODEL_SIZE, MODEL_SIZE, w, h), w, h, radius, 1e-4)
+  // 两头压实，免得背景上蒙一层淡影
+  for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, Math.max(0, (mask[i] - 0.3) / 0.6))
+  const share = keepLargest(mask, w, h)
+  const stats = analyze(mask, w, h, share)
+  if (!isGoodMatte(stats)) return null
+
+  writeForeground(rgba, mask, w, h, radius * 2)
+  const { x, y, width, height } = stats.box!
+  const out = new Uint8ClampedArray(width * height * 4)
+  for (let row = 0; row < height; row++) out.set(rgba.subarray(((y + row) * w + x) * 4, ((y + row) * w + x + width) * 4), row * width * 4)
+  return { width, height, rgba: out }
 }

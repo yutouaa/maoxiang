@@ -55,7 +55,7 @@
 
 `components/photo/prepare.ts`：解码（`<img>` + object URL）→ 判断浏览器是否已按 EXIF 转正（用一张 orientation=6 的探测图）→ 没转正就自己按 EXIF 方向画 → canvas 重绘（透明底填白）→ 长边 ≤ 1280 → JPEG 质量从 0.86 往下找，必要时再缩小，直到约 ≤ 500 KB。canvas 重新编码天然丢掉全部元数据（EXIF、XMP、GPS）。
 
-处理后的照片只放在内存（`components/photo/store.ts`），页面刷新即丢，不进 localStorage、IndexedDB 或任何存储。例外是从照片里抠出来的那一只：存在本机 IndexedDB，用来换掉画里默认的那只，用户可以随时删（见 [art.md](art.md#换成用户自家的那只)）。结果页用它上传识别，T6 的分享卡用它在浏览器里合成。
+处理后的照片只放在内存（`components/photo/store.ts`），页面刷新即丢，不进 localStorage、IndexedDB 或任何存储。例外是从照片里抠出来的那一只：存在本机 IndexedDB，用来换掉画里默认的那只，用户可以随时删（见 [art.md](art.md#换成用户自家的那只)）。没抠过图的访客不会碰这个库，连库都不建：localStorage 里有个 `maoxiang.own-pet.stored` 标志（`'1'` 有、`'0'` 没有，没标志当不知道，见 [pet-cutout.md](pet-cutout.md#安全与隐私)）；抠图的后处理在专用 worker 里跑，不占主线程。结果页用它上传识别，T6 的分享卡用它在浏览器里合成。
 
 HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
