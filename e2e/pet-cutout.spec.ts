@@ -41,7 +41,12 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
     // 失败时要看得到页面里发生了什么（哪个浏览器、卡在推理还是后处理），不然只剩一个超时
     const log: string[] = [];
     const t0 = Date.now();
-    const stamp = (what: string) => log.push(`+${Date.now() - t0}ms ${what}`);
+    const stamp = (what: string) => {
+      const line = `+${Date.now() - t0}ms ${what}`;
+      log.push(line);
+      // 同时打到测试进程的输出：整条超时时 catch 来不及跑，CI 日志里至少看得到停在哪一步
+      console.log(`[抠图 e2e ${blockPostWorker ? "主线程" : "专用线程"}] ${line}`);
+    };
     page.on("console", (m) => stamp(`console.${m.type()}: ${m.text().slice(0, 300)}`));
     page.on("pageerror", (e) => stamp(`pageerror: ${e.message.slice(0, 300)}`));
     page.on("request", (r) => {
@@ -65,6 +70,7 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
       };
     }, blockPostWorker);
     await page.goto("/cat");
+    stamp("页面已加载");
 
     const bytes = await page.evaluate(async () => {
       const cat = new Image();
@@ -84,6 +90,7 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
       const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.92));
       return Array.from(new Uint8Array(await blob.arrayBuffer()));
     });
+    stamp("测试图已生成");
     await page.getByTestId("photo-input").setInputFiles({ name: "cat.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) });
     stamp("选了照片");
     try {
