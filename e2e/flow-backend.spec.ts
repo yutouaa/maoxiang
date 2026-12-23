@@ -34,6 +34,7 @@ test("主线：起盘、照片自动识别、生成解读、刷新后仍是最�
   // 分享面板：真实的卡片接口出图；起盘时带了照片，浏览器端合成带照片的版本（不上传）
   const panel = main.getByTestId("share-card-panel");
   await expect(panel).toBeVisible();
+  await panel.scrollIntoViewIfNeeded(); // 分享卡靠近视口才加载与合成
   await expect(panel.getByTestId("share-card-image")).toHaveAttribute("data-composed", "true", { timeout: 20_000 });
 
   // 刷新：直接是最终版

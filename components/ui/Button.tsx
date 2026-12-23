@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { cx } from "./cx";
 import InkLoader from "./InkLoader";
+import SheenGate from "./SheenGate";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost";
 
@@ -18,7 +19,10 @@ function ignoreClick(e: MouseEvent<HTMLButtonElement>) {
 
 type Common = { variant?: ButtonVariant; className?: string; children: ReactNode };
 
-/** 主按钮每隔几秒自己扫一次光泽，只给页面上唯一最该点的那个按钮用 */
+/**
+ * 主按钮每隔几秒自己扫一次光泽，只给页面上唯一最该点的那个按钮用。
+ * 带 sheen 的按钮里会多挂一个很小的客户端组件（SheenGate），按钮滚出视口时暂停这个无限动画；不带 sheen 的按钮仍是纯服务端组件。
+ */
 type Sheen = { sheen?: boolean };
 
 /**
@@ -49,6 +53,7 @@ export function Button({
       onClick={loading ? ignoreClick : onClick}
       {...rest}
     >
+      {sheen && <SheenGate />}
       {loading && <InkLoader size="sm" />}
       {children}
     </button>
@@ -59,6 +64,7 @@ export function Button({
 export function LinkButton({ href, variant = "primary", className, children, sheen }: Common & Sheen & { href: string }) {
   return (
     <Link href={href} className={cx(VARIANTS[variant], className)} data-sheen={sheen ? "idle" : undefined}>
+      {sheen && <SheenGate />}
       {children}
     </Link>
   );

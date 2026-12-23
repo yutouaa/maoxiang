@@ -19,6 +19,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // 静态资源不需要请求 id：打包产物、图片优化、标题字体、站点图标
-  matcher: ["/((?!_next/static|_next/image|fonts/|art/|favicon\\.ico|icon\\.svg).*)"],
+  // 静态资源不需要请求 id：打包产物、图片优化、标题字体、画卷与织物、默认照片、抠图运行时、站点图标。
+  // tests/observability-request-id.test.ts 要求 matcher 恰好一项，所以排除项都写进同一个正则
+  matcher: ["/((?!_next/static|_next/image|fonts/|art/|pets/|pet-cutout/|favicon\\.ico|icon\\.svg).*)"],
 };

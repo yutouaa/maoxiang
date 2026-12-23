@@ -43,7 +43,13 @@ export default function AccountView({ species }: { species: SpeciesEntry[] }) {
 
   switch (state.kind) {
     case "loading":
-      return <InkLoader label="正在确认登录状态" className="py-6" />;
+      // 占住未登录时登录卡的高度（手机约 259px、桌面约 275px）：会话回来换成登录卡时页脚不再被顶下去（CLS 0.05~0.06 -> 0）。
+      // 只在这一个分支预留：「账号功能未开放」「请求失败」比登录卡矮，预留在外层 section 上会让这两态多出一截空白
+      return (
+        <div className="min-h-[16.2rem] sm:min-h-[17.2rem]">
+          <InkLoader label="正在确认登录状态" className="py-6" />
+        </div>
+      );
     case "failed":
       return (
         <div className="space-y-3">

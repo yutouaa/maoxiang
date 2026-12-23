@@ -24,6 +24,8 @@
 
 换照片：放好图，改 `portraits.json`，跑 `node scripts/art/card.mjs`，把 `CARD_TEMPLATE_VERSION` 加一，更新卡片基线，并在 `THIRD_PARTY_NOTICES.md` 登记。`tests/t2/portraits.test.ts` 会查漏。
 
+**换图请换新文件名，不要原位替换。** `/art/*`、`/pets/*`、`/icon.svg` 的缓存头是 `public, max-age=86400, stale-while-revalidate=604800`（`next.config.ts`）：浏览器一天内不再核对，原位替换会让缓存里最长一天的旧图与新的 `portraits.json` 宽高对不上（画面变形）。照片本来就要改 `portraits.json` 里的地址，`art/*.webp` 同理：新文件名、改引用（`app/theme.css` 的 `--art-*`、`ScrollArt`、`lib/card/scene.ts`）、旧文件留一两天再删。
+
 ## 换成用户自家的那只
 
 用户选过照片，画里默认的那只就换成他自己的。抠图在浏览器里做（`components/pet-cutout`，见 [pet-cutout.md](pet-cutout.md)），这里只管画面：

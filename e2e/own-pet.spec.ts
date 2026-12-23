@@ -87,6 +87,8 @@ test("结果页：同一只猫的盘才换；分享卡的窗口里是自家的�
   page.on("request", (r) => r.method() !== "GET" && sent.push(`${r.method()} ${r.url()}`));
   await page.goto(`/cat/r/${exact.id}`);
   await expect(headPet(page)).toHaveAttribute("data-own", "cutout");
+  // 分享卡靠近视口才加载与合成：先滚到面板
+  await page.getByTestId("share-card-panel").scrollIntoViewIfNeeded();
   const card = page.getByTestId("share-card-image");
   await expect(card).toHaveAttribute("data-composed", "true");
   const rgb = await card.evaluate((img: HTMLImageElement) => {
@@ -104,6 +106,7 @@ test("结果页：同一只猫的盘才换；分享卡的窗口里是自家的�
   await page.evaluate(() => localStorage.setItem("maoxiang.own-pet.v1", JSON.stringify({ cat: "另一只" })));
   await page.reload();
   await expect(headPet(page).locator("img")).toHaveAttribute("src", /^\/pets\//);
+  await page.getByTestId("share-card-panel").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("share-card-image")).toHaveAttribute("data-composed", "false");
   await expect(page.getByTestId("pet-note")).toHaveCount(0);
 });

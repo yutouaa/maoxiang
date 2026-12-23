@@ -463,6 +463,11 @@ select.field-input option {
 .btn-primary[data-sheen="idle"][aria-disabled="true"]::after {
   animation: none;
 }
+/* 不在视口里就暂停：无限动画在屏外仍让浏览器每秒产 60 帧。data-in-view 由 components/ui/SheenGate.tsx 写；
+   进入视口后从暂停处接着走。要放在上面那条 animation 简写之后（同样的优先级，后写的赢，简写会把 play-state 重置） */
+.btn-primary[data-sheen="idle"]:not([data-in-view])::after {
+  animation-play-state: paused;
+}
 @keyframes btn-sheen {
   to {
     transform: translateX(400%) skewX(-18deg);

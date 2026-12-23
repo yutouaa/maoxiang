@@ -21,7 +21,7 @@
 | `lib/platform/limits.ts` | 请求准入：每个请求方每天各类请求的上限（落库）、照片与解读的全局并发上限（内存） |
 | `lib/platform/budget.ts` | 每日 token 预算熔断（落库）与模型用量计量包装 |
 | `instrumentation.ts` | 服务启动时装配运行时：配置不合法就直接失败，不等到第一个请求；另导出 `onRequestError`（Next 捕获到服务端错误时调用，转给错误上报）|
-| `proxy.ts` | 给每个请求配请求 id（请求头转给路由，响应头 `x-request-id` 回给调用方）。Next 16 里 `middleware` 改名 `proxy` |
+| `proxy.ts` | 给每个请求配请求 id（请求头转给路由，响应头 `x-request-id` 回给调用方）。Next 16 里 `middleware` 改名 `proxy`。静态资源（打包产物、`fonts/`、`art/`、`pets/`、`pet-cutout/`、站点图标）不经过它，响应里没有请求 id |
 | `lib/platform/request-id.ts`、`request-context.ts` | 请求 id 的取舍与生成（纯函数）；请求上下文（AsyncLocalStorage，日志器据此自动带 `requestId`）|
 | `lib/platform/error-report.ts` | 错误上报：整理报告、写日志、可选外发、去重、进程级未捕获异常 |
 | `lib/platform/health.ts`、`app/api/health/route.ts` | 健康检查 |
@@ -103,7 +103,7 @@
 - `proxy.ts` 给每个请求配一个 id：写进转发给路由与页面的请求头，也写进响应头 `x-request-id`。请求自带的 id 只在字符安全（字母、数字、点、下划线、连字符）且长度 8 到 64 时沿用，否则换成新的 UUID；id 会原样写进日志与响应头，不能让外部输入夹带换行或超长内容。
 - 路由外壳 `handle(req, fn)`（`lib/platform/route.ts`）在整个处理过程里设置请求上下文（`AsyncLocalStorage`），日志器据此在**每一行**日志上自动带 `requestId`，包括解读事件流里的日志，不必把 id 往下传。上下文存在 `globalThis` 上：生产构建会把同一个模块打进多个 chunk，模块级的存储会互不相通。
 - 调用方（用户、前端、探针）报上来一个 `x-request-id`，就可以在日志里按 `requestId` 找到那一次请求的全部日志。
-- proxy 不匹配静态资源（`_next/static`、`_next/image`、`fonts/`、站点图标）。以后在 `proxy.ts` 里加别的逻辑时，让它们共用同一个 `NextResponse`，别丢掉请求 id 那几行。
+- proxy 不匹配静态资源（`_next/static`、`_next/image`、`fonts/`、`art/`、`pets/`、`pet-cutout/`、站点图标）：它们不是用户可见的出错请求，每个请求还要多走一遍 proxy（约 1 ms）。matcher 必须只有一项（`tests/observability-request-id.test.ts` 守着），新增的排除项写进同一个正则里。以后在 `proxy.ts` 里加别的逻辑时，让它们共用同一个 `NextResponse`，别丢掉请求 id 那几行。
 
 ### 错误上报
 
