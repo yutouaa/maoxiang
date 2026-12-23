@@ -25,6 +25,7 @@ import {
 import type { Clock } from "../contracts";
 import { describeHits, loadLoreMatcher, type LoreMatcherDeps } from "../lore";
 import { assembleSection, type AssembledSection } from "./citations";
+import { narratedHits } from "./facts";
 import { composeSection, planReading, type ComposeDeps, type ReadingPlan, type SectionPrompt } from "./compose";
 import type { Critic, CriticInput } from "./critic";
 import { partialBoundary, violationStrings } from "./critic";
@@ -148,7 +149,7 @@ export function createReadingWriter(deps: ReadingWriterDeps): ReadingWriter {
           confidence: f.confidence,
           source: f.source,
         })),
-        hits: describeHits(species, ctx.lore.hits, ctx.features, dataDeps),
+        hits: narratedHits(describeHits(species, ctx.lore.hits, ctx.features, dataDeps)),
         tone: opts.tone,
       };
       return {

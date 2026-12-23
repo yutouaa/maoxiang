@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月为庚子，于豆包对日主是正财，日子平顺，饮食作息照常便好，细水长流最宜。然流支与年支相冲，旧日习性易被翻动，不妨循着旧例，把日常安稳守住，不必多添新花样。相伴时多一分耐心，少一分催促，让它在熟悉的节奏里自在安顿。\n\n此为据五行生克推演。",
+  "text": "本月流月庚子，于豆包日主为正财，正财稳当，日子平顺，宜照常饮食作息，细水长流为佳。然流支与年支相冲，旧日习性易被翻动，宜循旧例，稳住作息，陪伴时多些耐心，少作变动。此据五行生克推演。",
   "usage": {
     "promptTokens": 647,
-    "completionTokens": 96,
+    "completionTokens": 80,
     "reasoningTokens": 0,
-    "totalTokens": 743
+    "totalTokens": 727
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

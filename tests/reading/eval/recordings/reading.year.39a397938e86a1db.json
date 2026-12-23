@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午流年，劫财用事，墨墨争先之心较盛，食盆玩具宜多备几处，各安其位，免生争执。流支与月支、日支相害，家门间或有些细微嫌隙，宜多包容，多沟通；墨墨心思偶有敏感，温言软语相待，予其安稳便好。\n\n相伴之道，不过顺其性情，缓其急处，多一分耐心，便多一分亲厚。此据五行生克推演。",
+  "text": "今年丙午当令，劫财用事，墨墨争先之心较盛，宜多备几处食盆玩具，分散其意，免生争执。流支与月支相害，家中偶有细微嫌隙，宜多包容，多沟通；与日支相害，则心思偶有敏感，宜温言软语，予其安稳。相处之道，不过宽和二字。此据五行生克推演。",
   "usage": {
     "promptTokens": 693,
-    "completionTokens": 113,
+    "completionTokens": 96,
     "reasoningTokens": 0,
-    "totalTokens": 806
+    "totalTokens": 789
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

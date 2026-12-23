@@ -32,7 +32,7 @@ describe("写作器：正常流程", () => {
     expect(reading.generatedBy).toBe("llm");
     expect(reading.degradedReason).toBeNull();
     expect(reading.critic).toEqual({ passed: true, retried: false, violations: [] });
-    expect(reading.model).toEqual({ provider: "scripted", name: "scripted-1", promptVersion: "cat-reading-v1" });
+    expect(reading.model).toEqual({ provider: "scripted", name: "scripted-1", promptVersion: "cat-reading-v2" });
     expect(events.some((e) => e.type === "degraded" || e.type === "reset")).toBe(false);
   });
 

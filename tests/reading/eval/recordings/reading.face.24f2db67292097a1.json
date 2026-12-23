@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "布丁一身黑白相间，背色黑，腹色白，是背黑腹白的模样。尾巴整条白色，尾尖有一点白，额头上有一团黑。四爪白，身子主要是黑色，间有白色。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条正合布丁毛色黑白、腹色白之相。它身上黑白分明，平日里可顺着这份分明，待它安稳些，不必急着亲近。\n\n《猫苑》云：〔引:maoyuan-maose-070〕此条与布丁毛色黑白、尾色白相合。它尾巴一片白，尾尖又有一点白，相处时可多留意它尾部的动静，慢慢陪着，让它自在。",
+  "usage": {
+    "promptTokens": 864,
+    "completionTokens": 163,
+    "reasoningTokens": 0,
+    "totalTokens": 1027
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -308,6 +308,7 @@ function ResultBody({ species, id, record, copy, vocab, coats }: { species: stri
             copy={t}
             generateDisabled={recognizing}
             readOnlyNote={mine ? undefined : t.visitor.noReading}
+            hits={lore?.hits}
             onGenerate={() => void generate()}
           />
 
@@ -349,6 +350,7 @@ function ReadingCard({
   copy: t,
   generateDisabled,
   readOnlyNote,
+  hits,
   onGenerate,
 }: {
   species: string;
@@ -357,6 +359,8 @@ function ReadingCard({
   generateDisabled: boolean;
   /** 访客：没有解读时只显示这句话，不给生成按钮 */
   readOnlyNote?: string;
+  /** 本次命中的全部古籍条文 */
+  hits?: LoreResult["hits"];
   onGenerate: () => void;
 }) {
   const streaming = stream.phase === "streaming";
@@ -389,7 +393,7 @@ function ReadingCard({
         {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
       </p>
 
-      {showReading && <ReadingView state={stream} copy={t.reading} entryHref={entryHref} />}
+      {showReading && <ReadingView state={stream} hits={hits} copy={t.reading} entryHref={entryHref} />}
 
       {stream.phase === "error" && stream.error && (
         <div className="mt-5">

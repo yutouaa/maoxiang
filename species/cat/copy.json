@@ -284,6 +284,11 @@
       "generating": "推演中…",
       "hint": "解读依盘面、面相与古籍条文写成，约需十几秒；每一段都标明依据。",
       "waitFeatures": "识别完成后即可生成。",
+      "more": {
+        "summary": "另有 {count} 条相关条文",
+        "full": "相合",
+        "partial": "部分相合"
+      },
       "bar": {
         "features": "面相：{list}",
         "none": "还没有面相特征",

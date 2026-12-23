@@ -201,6 +201,8 @@ export const copySchema = z.object({
       waitFeatures: text,
       /** 窄屏吸底的「生成解读」条：现在按哪些面相写 */
       bar: z.object({ features: text, none: text, recognizing: text, review: text, pick: text }),
+      /** 面相一节下面折叠列出的其余命中条文（只列原文，不写评语） */
+      more: z.object({ summary: text, full: text, partial: text }),
       sections: mapOf(SECTION_KEYS),
       basis: z.object({ classic: text, derived: text }),
       basisHint: z.object({ classic: text, derived: text }),

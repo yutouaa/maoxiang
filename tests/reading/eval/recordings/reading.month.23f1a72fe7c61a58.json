@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月庚子，食神得力，小满胃口与心绪皆佳，宜定时定量，莫因宠爱而过喂。流支与年支相刑，旧习上略有磨合，耐心调整即可，不必强改。流支又与月支相合，家门和睦，与家人相处融洽。此为据五行生克推演。",
+  "text": "本月流月干支为庚子，对小满而言为食神。食神得力，胃口与心绪皆佳，宜定时定量，莫因宠爱而过喂。流支与年支相刑，旧习中略有磨合，宜耐心调整，不必强改；流支与月支相合，家门和睦，与家人相处融洽。此乃据五行生克推演。",
   "usage": {
     "promptTokens": 684,
-    "completionTokens": 75,
+    "completionTokens": 84,
     "reasoningTokens": 0,
-    "totalTokens": 759
+    "totalTokens": 768
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

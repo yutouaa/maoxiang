@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "栗子通身纯黄，毛色匀净，如披一层暖金。两眼金黄，光色澄明，望人时静静有神。尾巴修长，垂曳生姿；身子却短而紧凑，伏卧时团作一团，行动时轻捷利落。短身长尾，黄毛金眼，处处见其温润之相。\n\n《猫苑》云：〔引:maoyuan-maose-049〕此条称许毛色纯黄，正合栗子一身金黄之貌。平日相伴，宜多亲近，梳毛抚背，让它安处暖处，自得其乐。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕此条称许眼色金，栗子双目金黄，恰与此合。相处时不妨缓声细语，与它静静对望，顺着这份澄明之气，彼此都觉安稳。",
+  "usage": {
+    "promptTokens": 790,
+    "completionTokens": 198,
+    "reasoningTokens": 0,
+    "totalTokens": 988
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

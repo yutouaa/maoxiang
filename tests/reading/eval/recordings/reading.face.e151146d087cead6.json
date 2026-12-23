@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "年糕一身纯貍，灰褐底色里透着狸花纹，身上斑纹如虎皮一样条条分明。头面圆润，两颊饱满，是圆脸的头面形。毛色与斑纹相衬，看着温和敦厚。\n\n《猫苑》云：〔引:maoyuan-maose-052〕。年糕毛色纯貍，正合此条所称的四时好，可作参照。平日照料，顺着它毛色纯一、性情安和的一面，不必多加惊扰，安静相伴即可。\n\n《猫苑》云：〔引:maoyuan-maose-081〕。年糕斑纹如虎纹，毛色又是纯貍，与此条所记相合。相处时可顺着它身上这股虎纹的劲头，多给些舒展活动的余地，陪它玩耍时留几分从容。",
+  "usage": {
+    "promptTokens": 801,
+    "completionTokens": 186,
+    "reasoningTokens": 0,
+    "totalTokens": 987
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

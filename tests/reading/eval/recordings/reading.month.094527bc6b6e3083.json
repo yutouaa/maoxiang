@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月庚子，于球球为比肩得位，金水相安。与同伴相处自见融洽，起居宜循旧例，食器卧处少作更动，处所也不宜频换。多留熟悉的气味与角落，任其自在往来，便是顺它性子的陪伴。此为据五行生克推演。",
+  "text": "本月流月为庚子，于球球为比肩得位。比肩主同伴之谊，球球与人相处较为融洽，心气平和，宜循旧例照料，食居有常，少换处所，则安适自在。若家中添新物、改陈设，不妨缓行，使其先熟旧境，再渐接纳。此据五行生克推演。",
   "usage": {
     "promptTokens": 635,
-    "completionTokens": 77,
+    "completionTokens": 88,
     "reasoningTokens": 0,
-    "totalTokens": 712
+    "totalTokens": 723
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

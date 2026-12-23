@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "糖糖通身纯紫，毛长而蓬松，尾巴末端自然卷曲，卷如如意头。这般相貌，安静处自有一段温润气度。\n\n《猫苑》云：〔引:maoyuan-zhonglei-010〕此条称许卷尾之相，糖糖的尾卷正与之相合，可当得麒麟尾这一雅号。平日梳理长毛时，不妨一并轻抚尾端，顺着它卷曲的方向，猫儿多半会安然受之。\n\n《猫苑》云：〔引:maoyuan-maose-083〕此条称许纯紫毛色，与糖糖的毛色相合。紫毛长而蓬松，宜常用细齿梳慢慢理顺，既护其毛，也添亲近；它若倦了，便由它歇着，不必强求。",
+  "usage": {
+    "promptTokens": 773,
+    "completionTokens": 185,
+    "reasoningTokens": 0,
+    "totalTokens": 958
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

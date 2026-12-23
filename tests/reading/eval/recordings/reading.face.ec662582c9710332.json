@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "小花的毛色黑白相间，身子以黑为主，间有白色，背黑腹白，四爪皆白，是常见的奶牛色。额头上有一道横向的纹路，正是顶下横纹，称作拦截纹。\n\n《猫苑》云：〔引:maoyuan-maose-080〕小花额上的横纹，正与这拦截纹的雅号相合。此纹既是称许之相，平日相处不妨多顺着它的性子，温言相待，不必强求。\n\n《猫乘》云：〔引:maocheng-xingti-022〕小花黑白相间的毛色，与这条记述相合。照料时可顺其毛色之性，常为梳理，让它安处自在。",
+  "usage": {
+    "promptTokens": 794,
+    "completionTokens": 160,
+    "reasoningTokens": 0,
+    "totalTokens": 954
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

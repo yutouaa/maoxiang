@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "墨墨通身纯黑，毛色匀净，不见杂斑；一双眼睛是金黄色的，金光内蕴，望之温然。黑毛配金眼，色泽相映，是它最显眼的相貌。\n\n《猫苑》云：〔引:maoyuan-maose-050〕墨墨毛色纯黑，正合此条所言，雅号可称铁色。平日相伴，不妨顺着这份沉静，多给它安稳的角落，少些惊扰。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕墨墨眼色金黄，与此条相合。相处时顺着这份明亮，轻声呼唤、缓缓亲近，它自会安然回应。",
+  "usage": {
+    "promptTokens": 753,
+    "completionTokens": 153,
+    "reasoningTokens": 0,
+    "totalTokens": 906
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

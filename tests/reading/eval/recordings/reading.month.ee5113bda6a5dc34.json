@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月庚子当令，于奶茶为偏印。偏印之气主静，猫儿易爱躲爱藏，宜多备窝洞纸箱，任其自在歇息。流支与月支相合，家中和睦，与家人相处融洽；然与日支相冲，心绪易起波澜，宜多陪伴、少惊扰，温言缓手，不迫不催。此为据五行生克推演。",
+  "text": "本月庚子当令，偏印之气主事，奶茶易爱躲爱藏，宜为它备好窝洞纸箱，任其自在歇息。流支与月支相合，家中和睦，与家人相处融洽；又与日支相冲，心绪易起波澜，宜多陪伴、少惊扰，留些余地。此乃据五行生克推演。",
   "usage": {
     "promptTokens": 679,
-    "completionTokens": 95,
+    "completionTokens": 85,
     "reasoningTokens": 0,
-    "totalTokens": 774
+    "totalTokens": 764
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "云朵的毛色黑白相间，背色黑，腹色白，是奶牛色。尾巴整条白色，尾尖有一点白，额上有一团黑。背黑腹白，黑白分明，模样清朗。\n\n《猫乘》云：〔引:maocheng-minghao-002〕云朵毛色黑白、腹色白，正合此相，可称乌云罩雪。平日相处，顺着它这份黑白分明的性子，温和相待便好。\n\n《猫苑》云：〔引:maoyuan-maose-070〕云朵毛色黑白、尾色白，也合此相，可作银枪插铁板、昆仑妲己之参照。陪伴时多留意它尾上那一点白，顺着它的性情来，不必强求。",
+  "usage": {
+    "promptTokens": 864,
+    "completionTokens": 173,
+    "reasoningTokens": 0,
+    "totalTokens": 1037
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

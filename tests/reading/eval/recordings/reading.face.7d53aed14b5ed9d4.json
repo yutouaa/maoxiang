@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "煤球通身黑白相间，背色黑，腹色白，一条尾巴整条白色，尾尖又有一点白，额上另有一团黑。黑处沉，白处净，黑白分明，是奶牛色的相貌。\n\n《猫乘》云：〔引:maocheng-minghao-002〕此条说乌云罩雪，正合煤球背黑腹白的毛色。平日照料，顺着它这身黑白分明的样子，多留意腹下那片白毛的洁净即可。\n\n《猫苑》云：〔引:maoyuan-maose-070〕此条言银枪插铁板，与煤球黑白相间、尾色白的特点相合，尾尖那点白也添了几分趣味。相处时顺着它尾巴的性子，轻柔待之，不必强求。",
+  "usage": {
+    "promptTokens": 862,
+    "completionTokens": 177,
+    "reasoningTokens": 0,
+    "totalTokens": 1039
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

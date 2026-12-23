@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，劫财之气当令，元宝争胜之心或比平日稍盛，宜多备几处食盆玩具，分散它的兴致，免生争执。流支与月支相冲，居处动静偏多，陈设少挪动为宜，另留一隅安静之所，让它有处可歇。\n\n相处之道，在于多给退路，少加催促。它兴致来时随它，倦时由它自去。此据五行生克推演。",
+  "text": "今年丙午，纳音山下火，火气偏旺，于元宝为劫财当值。争先之心较盛，食盆玩具不妨多备几处，免得彼此争抢；玩耍时也宜多留余地，不必事事占先。\n\n流支与月支相冲，居处动静较多，陈设少挪动为佳，另留一隅安静之所，供它歇息。火旺则宜以水润之，水碗常换常满，照料从容些便好。此为据五行生克推演。",
   "usage": {
     "promptTokens": 660,
-    "completionTokens": 106,
+    "completionTokens": 119,
     "reasoningTokens": 0,
-    "totalTokens": 766
+    "totalTokens": 779
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

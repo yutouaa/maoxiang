@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "团子这一身毛色，黄白黑三色相杂，斑驳成纹，眼色金黄，耳朵大而长，望之颇为舒展。\n\n《猫苑》云：〔引:maoyuan-maose-058〕团子毛色三色相杂，正与玳瑁猫之相合。平日相处，不妨顺着它这份斑斓的性子，多看顾它的毛色，梳弄时轻些，让它安然自适。\n\n《猫乘》云：〔引:maocheng-xingti-020〕团子耳大而长，眼色金黄，正合此条所记。照料时宜顺着它耳大善听、目色明亮的模样，多与它轻声相唤，让它自在亲近。",
+  "usage": {
+    "promptTokens": 796,
+    "completionTokens": 160,
+    "reasoningTokens": 0,
+    "totalTokens": 956
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

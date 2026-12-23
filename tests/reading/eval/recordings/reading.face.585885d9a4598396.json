@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "元宝一身金丝褐，褐色为底，毛尖浮着金黄细丝，日光下如披薄金。两只眼睛颜色不同，一金一银，一黄一白，望人时一明一静，神色自有一种清雅。\n\n《猫苑》云：〔引:maoyuan-maose-054〕此条与元宝的毛色相合。金丝褐之相，宜常为梳理，顺其毛丝，使它安于毛色本然，不必强求一律。\n\n《猫苑》云：〔引:maoyuan-zhonglei-008〕此条与元宝的异色眼色相合。金银眼、阴阳眼之相，平日相处宜缓声慢语，少作惊扰，使它眼色所见的明暗各有安处。",
+  "usage": {
+    "promptTokens": 791,
+    "completionTokens": 175,
+    "reasoningTokens": 0,
+    "totalTokens": 966
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "点点一身黄白黑三色相杂，眼色金黄，耳朵大而长，望之疏朗，毛色驳而不杂，自有层次。\n\n《猫苑》云：〔引:maoyuan-maose-058〕此条正合点点三色毛相，雅号玳瑁猫。平日梳理时顺毛轻抚，不必强求它安坐，由它自在走动便好。\n\n《猫乘》云：〔引:maocheng-xingti-020〕此条与点点大耳、金色眼色相合。它耳大而长，听声颇灵，唤它时宜缓声轻唤，不必高声催促，留些余地，它自会应你。",
+  "usage": {
+    "promptTokens": 794,
+    "completionTokens": 154,
+    "reasoningTokens": 0,
+    "totalTokens": 948
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

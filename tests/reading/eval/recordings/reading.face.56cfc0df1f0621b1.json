@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "绒绒一身褐毛，毛尖浮着金黄细丝，褐黄相间，日光下隐隐有金丝流转，是金丝褐的毛色。两眼颜色不同，一金一银，一黄一白，望人时明暗各半，自有异趣。\n\n《猫苑》云：〔引:maoyuan-maose-054〕此条称许金丝褐之毛色，与绒绒褐带金丝之相正合。平日梳毛时顺着毛流轻抚，看那金丝在光里明灭，便是相处的好法子。\n\n《猫苑》云：〔引:maoyuan-zhonglei-008〕此条记述异色之眼，绒绒一金一银，恰是金银眼、阴阳眼之相。与它对视时不必惊异，静待片刻，它自会以温和之态相迎。",
+  "usage": {
+    "promptTokens": 792,
+    "completionTokens": 193,
+    "reasoningTokens": 0,
+    "totalTokens": 985
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

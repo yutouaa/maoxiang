@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "芝麻之相，最可留意者在眼色。其眼呈银白，或浅蓝灰之色，清润如银，望之澄澈，与寻常眼色有别。此即所见之要，余者不必强求。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕芝麻眼色银白，正与此条相合，可作称许之参照。平日相伴，宜多静观其神色，顺着这份清润之态，不扰其安。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条所记，亦与芝麻银色眼色相合，可作参照。相处之际，可顺着它沉静的一面，多予温软照拂，少些惊扰。",
+  "usage": {
+    "promptTokens": 712,
+    "completionTokens": 166,
+    "reasoningTokens": 0,
+    "totalTokens": 878
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

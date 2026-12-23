@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "大黄通身纯黄，毛色匀净，不见杂驳，是橘猫里的一色黄。眼作金黄，望过去像含着一点金光。尾巴长，身子却短而紧凑，长尾垂下来，与短身正相称，行止间自有一段轻巧。\n\n《猫苑》云：〔引:maoyuan-maose-049〕此语正合大黄通身纯黄之相，古人以金丝称之，说的是毛色之纯。平日照料，顺着它这一身纯黄，梳毛宜轻宜缓，不必多扰。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕大黄眼色金黄，正与此条相合。它看人时目光沉静，陪伴时宜多与它对视，慢慢应和，不必急急唤它。",
+  "usage": {
+    "promptTokens": 789,
+    "completionTokens": 183,
+    "reasoningTokens": 0,
+    "totalTokens": 972
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}
