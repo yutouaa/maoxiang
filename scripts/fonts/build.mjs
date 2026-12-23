@@ -7,10 +7,10 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import subsetFont from 'subset-font'
-import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_FONTS } from './config.mjs'
+import { FONT_JOBS, MANIFEST, PIPELINE_VERSION, ROOT, TTF_DIR, WEB_FACES } from './config.mjs'
 import { collectCharsets, sortedText } from './charset.mjs'
 import { readCmap } from './cmap.mjs'
-import { buildWebFont, webCharsets } from './web.mjs'
+import { buildWebFonts, faceFingerprintParts } from './web.mjs'
 
 const require = createRequire(import.meta.url)
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
@@ -27,17 +27,16 @@ function resolveSource(job) {
   return { pkgDir, version, file: path.join(pkgDir, job.file), license: path.join(pkgDir, job.licenseFile) }
 }
 
-/** 输入指纹：字符集、源包版本、管线版本。ensure 用它判断要不要重建。 */
+/** 输入指纹：字符集、各网页字体面的配置与常用字集、源包版本、管线版本。ensure 用它判断要不要重建。web.mjs 的代码改了要改 PIPELINE_VERSION */
 export function inputFingerprint(root = ROOT) {
   const cs = collectCharsets(root)
-  const web = webCharsets(cs.title, root)
-  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`, `web-title:${sortedText(web.title)}`, `web-lore:${sortedText(web.lore)}`]
-  for (const font of WEB_FONTS) {
+  const parts = [`pipeline:${PIPELINE_VERSION}`, `body:${sortedText(cs.body)}`, `title:${sortedText(cs.title)}`]
+  for (const face of WEB_FACES) {
     let version = 'missing'
     try {
-      version = resolveSource(font).version
+      version = resolveSource(face).version
     } catch {}
-    parts.push(`web:${font.family}:${font.weight}:${font.restBlocks}:${font.pkg}@${version}:${font.file}`)
+    parts.push(`${face.pkg}@${version}:${face.file}`, ...faceFingerprintParts(face, cs.title, root))
   }
   for (const job of FONT_JOBS) {
     let version = 'missing'
@@ -80,11 +79,16 @@ export async function buildFonts({ root = ROOT, log = console.log } = {}) {
     })
     log(`[fonts] ${job.id.padEnd(9)} ${path.basename(job.out)}  ${(subset.length / 1024).toFixed(0)} KB  覆盖 ${covered.length}/${chars.size}  ${(performance.now() - t0).toFixed(0)} ms`)
   }
-  manifest.web = []
-  for (const font of WEB_FONTS) {
-    const src = resolveSource(font)
-    manifest.web.push(...(await buildWebFont({ font, data: fs.readFileSync(src.file), licenseFile: src.license, all: cs.title, root, log })))
-  }
+  manifest.web = await buildWebFonts({
+    faces: WEB_FACES,
+    loadSource: (face) => {
+      const src = resolveSource(face)
+      return { data: fs.readFileSync(src.file), license: src.license }
+    },
+    all: cs.title,
+    root,
+    log,
+  })
   fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
   return manifest
 }

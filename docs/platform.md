@@ -176,7 +176,7 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 - 浏览器端 JSON 类请求等响应头最多 30 秒，超时提示「请求超时」；照片识别与解读流不设限（它们本来就慢）。
 - 解读流：客户端流结束、事件校验失败或不再迭代时，会取消响应体，服务端随即中止模型调用（省模型费用）。
 - 分享卡路由取数出意外时回中文纯文本 500 并记日志，不漏出 Next 默认的英文页。
-- `next.config.ts`：`htmlLimitedBots: /.*/` 让所有请求（包括微信、QQ、飞书、钉钉、微博的爬虫）都在 `<head>` 里拿到 `og:title`、`og:image`，否则 Next 默认只对名单里的爬虫阻塞出 head，其余 UA 的元数据被流式推迟到 `<body>`，分享预览读不到。元数据只读本地文案，阻塞开销几乎为零。网页楷体的分片（`/fonts/*.woff2`）文件名带内容哈希，缓存一年；固定文件名的 `/fonts/kai.css` 每次核对。`Permissions-Policy` 只关掉地理位置、麦克风、支付、USB（相机不在其列）。
+- `next.config.ts`：`htmlLimitedBots: /.*/` 让所有请求（包括微信、QQ、飞书、钉钉、微博的爬虫）都在 `<head>` 里拿到 `og:title`、`og:image`，否则 Next 默认只对名单里的爬虫阻塞出 head，其余 UA 的元数据被流式推迟到 `<body>`，分享预览读不到。元数据只读本地文案，阻塞开销几乎为零。网页字体的分片（`/fonts/*.woff2`）文件名带内容哈希，缓存一年；`/fonts/kai.css`、`song.css` 在 layout 里带 `?v=内容哈希`，带哈希的请求同样缓存一年（immutable），不带哈希的裸地址每次核对。`Permissions-Policy` 只关掉地理位置、麦克风、支付、USB（相机不在其列）。
 - 分享卡出图用 `renderAsync`，不堵事件循环（同步 `render()` 每张约 100 到 150 毫秒）；输出的 PNG 字节与同步版一致。
 
 ## mock 看图的测试钩子

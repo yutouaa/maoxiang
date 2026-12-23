@@ -2,7 +2,7 @@
 
 ## 一句话
 
-分享卡用 satori 出图，而 satori **读不了 WOFF2**、渲染中文**必须显式传入字体**。所以字体在构建期从完整 TTF 裁成只含项目用字的子集：TTF 给服务端出图；网页楷体另走分片（见下面「网页楷体」）。
+分享卡用 satori 出图，而 satori **读不了 WOFF2**、渲染中文**必须显式传入字体**。所以字体在构建期从完整 TTF 裁成只含项目用字的子集：TTF 给服务端出图；网页宋体与楷体另走分片（见下面「网页字体」）。
 
 ## 字体与来源
 
@@ -43,23 +43,79 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 - `lib/card/fonts/*.ttf`：satori 用
 - `lib/card/fonts/*.glyphs.txt`：每个字体实际覆盖的字符表，运行时用来过滤猫名
 - `lib/card/fonts/manifest.json`：源包版本、源文件 SHA-256、输出体积、输入指纹
-- `public/fonts/kai.css`、`kai-*.woff2` 与 `OFL-LXGWWenKai.txt`：网页楷体分片及其许可文本（OFL 要求随字体分发）
+- `public/fonts/kai.css`、`song.css`、`kai-*.woff2`、`song-*.woff2` 与 `OFL-*.txt`：网页楷体、宋体的分片及其许可文本（OFL 要求随字体分发）
 
-## 网页楷体
+## 网页字体
 
-安卓和不少手机没有系统楷体，`--font-kai` 在系统字体之后接了本站的 `"Maoxiang Kai"`（`app/globals.css`），`app/layout.tsx` 用 `<link>` 引 `public/fonts/kai.css`。装了系统楷体的设备不下载任何字体文件。
+安卓和不少手机没有系统楷体、宋体，`--font-kai`、`--font-song` 在系统字体之后接了本站的 `"Maoxiang Kai"`、`"Maoxiang Song"`（`app/theme.css`），`app/layout.tsx` 用 `<link>` 引 `public/fonts/song.css`、`kai.css`。装了系统字体的设备不下载任何字体文件。
 
-源字体与分享卡是同一份简体版霞鹜文楷（devDependency `@fontsource/lxgw-wenkai@5.3.1`，OFL-1.1）。
+| 面 | 字体 | 字重 | 用在 | 源包（devDependencies，OFL-1.1） |
+|---|---|---|---|---|
+| `kai`（Maoxiang Kai） | 霞鹜文楷简体版 | 400 | 古籍引文，将来承担正文 | `@fontsource/lxgw-wenkai@5.3.1`（与分享卡同一份） |
+| `song`（Maoxiang Song） | 思源宋体 SemiBold | 500 到 900（只此一个字重，600 与 700 都用它，浏览器不人工加粗） | 标题、按钮、干支、猫名 | `@expo-google-fonts/noto-serif-sc@0.4.4` |
 
-`scripts/fonts/web.mjs` 按 unicode-range 切片，浏览器只下页面上真出现的那几片：
+### 分片
 
-| 片 | 内容 | 大小（约） |
-|---|---|---|
-| `kai-title` | 短文案与页面里直接写的中文、干支五行、ASCII 与标点 | 140 KB |
-| `kai-lore` | 古籍引文与雅号另外用到的字 | 100 KB |
-| `kai-rest-0…23` | 其余常用字（猫名等用户输入） | 每片 60 到 90 KB |
+`scripts/fonts/web.mjs` 按 unicode-range 把每个面切片，浏览器只下页面上真出现的那几片。每个面有若干「常用字集」（`sets`）和 rest 兜底：
 
-同一个 family 里区间重叠时后声明的优先，所以 `kai.css` 里的顺序是 rest、lore、title，rest 片只写首尾区间。分片文件名带内容哈希、长期缓存；`kai.css` 每次核对。
+| 片 | 内容 | 宋体 | 楷体 |
+|---|---|---|---|
+| `title` | ASCII 与标点、干支五行、`copy.json` 等里 16 字以内的短文案、页面与组件源码里写死的短中文、`components/site.ts` 的全部字符串、旺相休囚死、「貌」 | 713 字，约 116 KB | 713 字，约 139 KB |
+| `lore` | 古籍引文、雅号、书名里另外用到的字（宋体的词条页 H1 没有雅号时取引文前 16 字，所以宋体也要有引文字） | 363 字，约 71 KB | 363 字，约 88 KB |
+| `rest-N` | 其余常用字（GB2312 一二级字）；猫名这类用户输入的字落到哪片下哪片 | 96 片，每片 9 到 20 KB | 24 片，每片约 65 KB（兜底，一般没有页面会请求） |
+
+同一个 family 里区间重叠时后声明的优先，所以 css 里的顺序是 rest、再按 `sets` 的声明顺序（lore、title），rest 片只写首尾区间。分片文件名带内容哈希、长期缓存。
+
+页面上写死的字不能落到 rest：`title` 的取字规则是（`web.mjs` 的 `CHAR_SOURCES.title`）
+
+- `copy.json`、`features.json`、`pack.json`、`card.json`、`care.json`（结果页「相处小建议」卡的标题与印章）里 16 字以内的字符串；
+- `app/`、`components/` 源码里 16 字以内的双引号字符串，和 16 字以内的 JSX 文本（可以跨行，上限别放大：放到 40 会把正文里的字白塞进标题片，正文用系统黑体，不需要）；
+- `components/site.ts` 里所有双引号字符串，不限长度（`SITE_CLOSING` 有 17 字）；
+- `lib/contracts/chart.ts` 的 `SEASON_STATES`（盘面「在月令中为「囚」」用宋体）；读不到那一行会直接报错；
+- `web.mjs` 里的 `BASE`：标点、干支五行，和代码里拼出来、扫描扫不到的字（「貌」：降级解读与 mock 的小节标题「相貌与毛色」，在 `lib/platform/fallback-reading.ts`）。
+
+`hepan.json`、`quiz.json` 不在 title 的扫描里：它们的字只在合盘页、测验页用，并进 title 会让所有页面多下（`quiz.json` 并进去 title 涨约 21 KB），这两页的生僻字走细 rest 片（每片 9 到 20 KB）。哪天要给某个页面单独一片，在 `config.mjs` 给面加一个 `sets` 项就行（见下面）。
+
+守卫：`tests/card/fonts.test.ts`（取字规则、分片、特性、哈希 css、配置驱动）与 `e2e/fonts.spec.ts`（真实页面只请求预期的分片：首页、`/cat`、关于、免责、账号、404、合盘页宋体只要 `song-title`；十二个生日的结果页没有 rest；生成解读后没有 rest；猫名只拉细 rest 片）。改了文案漏字，e2e 里会看到多出来的 `rest` 片。
+
+### 子集保留的排版特性
+
+每一片都用白名单 `WEB_KEEP_FEATURES`（`config.mjs`）：`kern ccmp locl liga clig calt rlig rclt mark mkmk vert vrt2 vkrn halt vhal chws vchw`。subset-font 默认保留全部 GSUB 特性的闭包，会把 `aalt`、`fwid`、`hwid`、`pwid`、`dlig` 等备用字形（ASCII 的全角、半角、比例宽度形）一起带进来，title 片多出约 30 KB，而站内没有用到它们。`vert`、`vrt2` 管竖排（首页与古籍词条页的竖排文字），`halt`、`vhal`、`chws`、`vchw` 管标点挤压，别删；不要用 `noLayoutClosure`，会丢竖排形。
+
+代价：`app/`、`components/` 的 css 与 tsx 里不能用 `font-variant-east-asian`、`font-feature-settings`（含驼峰写法），否则对应特性（`pwid`、`fwid`、`palt` 等）在网页字体里已经没有了。`tests/card/fonts.test.ts` 有守卫；真要用，先把特性加到白名单里。分享卡用的 TTF（satori）不受影响。
+
+### css 的内容哈希与缓存
+
+`song.css`、`kai.css` 是渲染阻塞的 `<link>`。文件名固定而内容会变，所以 `app/layout.tsx` 读 `public/fonts/<名>.css`，取内容 sha256 的前 8 位，href 写成 `/fonts/song.css?v=<哈希>`；`next.config.ts` 给带 `?v=` 的 `/fonts/(kai|song).css` 设 `public, max-age=31536000, immutable`，和 woff2 一个道理：内容变了地址就变。回访时不用再为它们等一个 304 往返。读不到文件时 href 退回不带参数的地址，这种请求不带 immutable，照旧每次核对。
+
+生产环境算一次留着；开发服务器每次渲染都重新读，字体重建后不用重启。新增 css 文件（`config.mjs` 里面的 `css` 路径换了）要把名字加进 `app/layout.tsx` 的 `FONT_CSS`，`tests/card/fonts.test.ts` 会核对 layout 与配置一一对应。
+
+### 配置驱动：怎么加一个字体面或字重
+
+`scripts/fonts/config.mjs` 的 `WEB_FACES` 是唯一的清单，每一项是一个面：
+
+```js
+{
+  id: 'kai-medium',            // 文件名前缀 <id>-<片名>.<哈希>.woff2，全局唯一
+  family: 'Maoxiang Kai',      // 同一个 family 可以有多个字重，写进同一个 css
+  weight: '500',
+  pkg: '@fontsource/lxgw-wenkai', file: 'files/…woff2', licenseFile: 'LICENSE',   // 字体源
+  css: path.join(WEB_DIR, 'kai.css'), license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
+  sets: [                      // 常用字集，声明靠后的优先；同一个字只留在最后一个含它的集里
+    { name: 'body', source: (ctx) => readMyCharList(ctx.root) },   // 来源可以是函数（ctx.root 是仓库根）
+    { name: 'title', source: 'title' },                           // 也可以是 web.mjs 的 CHAR_SOURCES 里的名字（title、lore）
+  ],
+  restBlocks: 24,              // 其余字平均切几片兜底；0 是不要兜底
+  // keepFeatures: [...],      // 可选，缺省用 WEB_KEEP_FEATURES
+}
+```
+
+加面、加字重、给某个面换常用字集，都只改 `config.mjs`，不改 `web.mjs`、`build.mjs`、`ensure.mjs`；常用字集的字、`restBlocks`、特性白名单都会进输入指纹，改了下次 `fonts:ensure` 自动重建。要点：
+
+- 每个字重都要自己覆盖全部字（常用字集加 rest）：浏览器通常是先按字重选中一个面，这个面里没有的字会落到 `font-family` 里后面的字体，而不是去别的字重里找。
+- 要加新的 css 文件，同时改 `app/layout.tsx` 的 `FONT_CSS`，以及 `next.config.ts` 里字体 css 那条缓存规则的 `source`（现在是 `/fonts/:name(kai|song).css`）。
+- `web.mjs` 的代码和取字规则（`BASE`、`SHORT`、扫描方式）改了，不会进输入指纹，要同时改 `PIPELINE_VERSION`，否则 `fonts:ensure` 会沿用旧产物。
+- `tests/card/fonts.test.ts` 里有一条用临时配置出两个字重的测试，证明加面不用改 `web.mjs`。
 
 ## 许可
 

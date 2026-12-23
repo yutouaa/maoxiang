@@ -14,8 +14,8 @@ export const TTF_DIR = path.join(ROOT, 'lib', 'card', 'fonts')
 export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
-// 改动本数字会让 ensure 重新构建
-export const PIPELINE_VERSION = 5
+// 改动本数字会让 ensure 重新构建。web.mjs 的代码与规则（取字规则、分片方式）不进输入指纹，改了它们要同时改这个数字
+export const PIPELINE_VERSION = 6
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -60,7 +60,7 @@ export const FONT_JOBS = [
     // 楷体只写古籍引文，用字和正文同一套
     id: 'quote',
     family: 'LXGW WenKai',
-    // 与网页楷体同一个简体版源（见下面 WEB_FONT）；它只有 woff2，subset-font 能读并输出 satori 要的 TTF
+    // 与网页楷体同一个简体版源（见下面 WEB_FACES 里的 kai）；它只有 woff2，subset-font 能读并输出 satori 要的 TTF
     pkg: '@fontsource/lxgw-wenkai',
     file: 'files/lxgw-wenkai-latin-500-normal.woff2',
     licenseFile: 'LICENSE',
@@ -71,36 +71,62 @@ export const FONT_JOBS = [
   },
 ]
 
-// 网页楷体：霞鹜文楷简体版切片输出（TC 版会把「黄」画成「黃」、标点居中，简体页面上不能用；
-// 引文要逐字，字形也不能看着像改了字）。family 名要和 app/globals.css 的 --font-kai 一致
-export const WEB_FONT = {
-  id: 'kai',
-  family: 'Maoxiang Kai',
-  weight: '400',
-  pkg: '@fontsource/lxgw-wenkai',
-  // 这个包把 Regular 记作 500，文件名里的 latin 是包的叫法，实际是整套字形
-  file: 'files/lxgw-wenkai-latin-500-normal.woff2',
-  licenseFile: 'LICENSE',
-  css: path.join(WEB_DIR, 'kai.css'),
-  license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
-  restBlocks: 24,
-}
+// 网页字体面（见 docs/card-fonts.md「网页字体」）。每一项是一组 @font-face：族名、字重、字体源、常用字集、rest 片数。
+// 同一个 family 可以有多个字重：各占一项、id 不同、css 写同一个文件，各自有自己的常用字集与 rest 兜底（每个字重要自己覆盖全部字）。
+// 加一个面（比如楷体再来一个 500）只需要在 WEB_FACES 里添一项，不用改 web.mjs、build.mjs、ensure.mjs。
+//   id            文件名前缀：<id>-<片名>.<哈希>.woff2，全局唯一
+//   family        CSS 的 font-family，要和 app/theme.css 的 --font-* 一致
+//   weight        @font-face 的 font-weight（单值或区间）
+//   pkg、file、licenseFile  字体源：devDependencies 里的包与包内文件、许可文件
+//   css、license  输出的声明文件与 OFL 文本；css 路径相同的几项写进同一个文件
+//   sets          常用字集，按声明顺序（CSS 里后声明的优先）。{ name: 片名, source: 来源 }；
+//                 来源是 web.mjs 里 CHAR_SOURCES 的名字（title、lore），或 (ctx) => Iterable<string> 的函数（ctx.root 是仓库根）。
+//                 同一个字出现在几个集里，只留在声明靠后的那个集
+//   restBlocks    不在任何常用字集里的字，按码位平均切成这么多片兜底（猫名这类用户输入落到哪片下哪片）；0 是不要兜底
+//   keepFeatures  可选。子集保留的排版特性，缺省用 WEB_KEEP_FEATURES
 
-// 网页标题宋体：思源宋体 SemiBold。Windows 没装思源宋体时，标题会落到老宋体（SimSun），笔画细、没有粗体，很难看。
-// 只用一个字重，声明成 500 到 900，600 与 700 都用它，浏览器不再人工加粗
-export const WEB_SONG = {
-  id: 'song',
-  family: 'Maoxiang Song',
-  weight: '500 900',
-  pkg: '@expo-google-fonts/noto-serif-sc',
-  file: '600SemiBold/NotoSerifSC_600SemiBold.ttf',
-  licenseFile: 'LICENSE_FONT',
-  css: path.join(WEB_DIR, 'song.css'),
-  license: path.join(WEB_DIR, 'OFL-NotoSerifSC.txt'),
-  restBlocks: 24,
-}
+// 子集保留的 OpenType 排版特性。默认保留全部会把 aalt、fwid、hwid、pwid 等备用字形的闭包一起带进来（title 片多出约 30 KB），
+// 而站内没有用到它们。vert、vrt2 管竖排（首页与古籍词条页的竖排文字），halt、vhal、chws、vchw 管标点挤压，别删。
+// 要用 font-variant-east-asian 或 font-feature-settings 之前，先把对应特性加到这里（tests/card/fonts.test.ts 有守卫）。
+export const WEB_KEEP_FEATURES = ['kern', 'ccmp', 'locl', 'liga', 'clig', 'calt', 'rlig', 'rclt', 'mark', 'mkmk', 'vert', 'vrt2', 'vkrn', 'halt', 'vhal', 'chws', 'vchw']
 
-export const WEB_FONTS = [WEB_FONT, WEB_SONG]
+// 常用字集：楷体将来承担正文，所以和宋体一样覆盖全部界面文案；lore 是古籍引文与雅号用字，title 是界面短句、标题、干支
+const COMMON_SETS = [
+  { name: 'lore', source: 'lore' },
+  { name: 'title', source: 'title' },
+]
+
+export const WEB_FACES = [
+  // 霞鹜文楷简体版切片输出（TC 版会把「黄」画成「黃」、标点居中，简体页面上不能用；引文要逐字，字形也不能看着像改了字）。
+  // 这个包把 Regular 记作 500，文件名里的 latin 是包的叫法，实际是整套字形。rest 只是兜底，一般没有页面会请求它
+  {
+    id: 'kai',
+    family: 'Maoxiang Kai',
+    weight: '400',
+    pkg: '@fontsource/lxgw-wenkai',
+    file: 'files/lxgw-wenkai-latin-500-normal.woff2',
+    licenseFile: 'LICENSE',
+    css: path.join(WEB_DIR, 'kai.css'),
+    license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
+    sets: COMMON_SETS,
+    restBlocks: 24,
+  },
+  // 网页标题宋体：思源宋体 SemiBold。Windows 没装思源宋体时，标题会落到老宋体（SimSun），笔画细、没有粗体，很难看。
+  // 只用一个字重，声明成 500 到 900，600 与 700 都用它，浏览器不再人工加粗。
+  // 猫名多半落在 rest：切成 96 片，每个生僻字只拉一片约 15 KB（24 片时每片约 55 KB）
+  {
+    id: 'song',
+    family: 'Maoxiang Song',
+    weight: '500 900',
+    pkg: '@expo-google-fonts/noto-serif-sc',
+    file: '600SemiBold/NotoSerifSC_600SemiBold.ttf',
+    licenseFile: 'LICENSE_FONT',
+    css: path.join(WEB_DIR, 'song.css'),
+    license: path.join(WEB_DIR, 'OFL-NotoSerifSC.txt'),
+    sets: COMMON_SETS,
+    restBlocks: 96,
+  },
+]
 
 // 字体支持不了、也不需要支持的字符：空白与不可见控制符
 export function isIgnorableChar(ch) {
