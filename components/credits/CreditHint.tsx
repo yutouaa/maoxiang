@@ -4,7 +4,7 @@ import Notice from "../ui/Notice";
 import type { Credits } from "./useCredits";
 
 /** 充值还没接：接上支付后，这一句换成充值入口（全站只有这一处）。 */
-export const TOP_UP_NOTE = `${TOP_UP.yuan} 元可得 ${TOP_UP.points} 点，充值还没开放，请再等等。`;
+export const TOP_UP_NOTE = `${TOP_UP.yuan} 元可得 ${TOP_UP.points} 点，充值还没开放。`;
 
 /** 登录了、开着点数、但不够一次解读 */
 export function isShort(credits: Credits): credits is { balance: number; pending: boolean } {
