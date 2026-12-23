@@ -61,6 +61,46 @@ describe("物种注册表（真实 species 目录）", () => {
     expect(() => cat.readJson("不存在.json")).toThrow();
   });
 
+  it("带 schema 的 readJson 只校验一次：同一个 schema、同一份文件拿到的是同一个对象，而且是深冻结的", () => {
+    const cat = getSpeciesPack("cat");
+    const first = cat.readJson("pack.json", packFileSchema);
+    expect(cat.readJson("pack.json", packFileSchema)).toBe(first);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.lifespan)).toBe(true);
+    expect(Object.isFrozen(first.lifeStages)).toBe(true);
+    expect(Object.isFrozen(first.lifeStages[0])).toBe(true);
+    // 谁想就地修改共用的结果，当场报错，而不是悄悄改到下一个请求
+    expect(() => (first.lifeStages as unknown[]).push({})).toThrow(TypeError);
+    expect(() => {
+      (first as { name: string }).name = "改了";
+    }).toThrow(TypeError);
+    expect(cat.readJson("pack.json", packFileSchema).name).toBe("猫");
+  });
+
+  it("不同的 schema 各有各的结果；不带 schema 拿的还是原始 JSON，不受冻结影响", () => {
+    const cat = getSpeciesPack("cat");
+    const loose = z.looseObject({ id: z.string() });
+    expect(cat.readJson("pack.json", loose)).not.toBe(cat.readJson("pack.json", packFileSchema));
+    expect(cat.readJson("pack.json", loose)).toBe(cat.readJson("pack.json", loose));
+    const raw = cat.readJson<{ lifeStages: unknown[] }>("pack.json");
+    expect(raw).toBe(cat.readJson("pack.json"));
+    expect(Object.isFrozen(raw)).toBe(false);
+  });
+
+  it("校验失败不缓存：每次都照样抛", () => {
+    const cat = getSpeciesPack("cat");
+    const bad = z.strictObject({ nope: z.string() });
+    expect(() => cat.readJson("pack.json", bad)).toThrow();
+    expect(() => cat.readJson("pack.json", bad)).toThrow();
+  });
+
+  it("hasFile：按包缓存文件有没有", () => {
+    const cat = getSpeciesPack("cat");
+    expect(cat.hasFile("quiz.json")).toBe(true);
+    expect(cat.hasFile("没有这个文件.json")).toBe(false);
+    expect(() => cat.hasFile("../_fixture-dog/pack.json")).toThrow(/越出/);
+  });
+
   it("resolve 拒绝跳出物种目录", () => {
     const cat = getSpeciesPack("cat");
     expect(cat.resolve("lore", "schema.json")).toBe(path.join(cat.dir, "lore", "schema.json"));
@@ -93,6 +133,21 @@ describe("物种注册表（临时目录：加物种只补数据）", () => {
     lifespan: { minYears: 5, maxYears: 10 },
     lifeStages: [{ key: "a", label: "甲", fromMonths: 0 }],
     ...extra,
+  });
+
+  it("校验结果的缓存跟着注册表走：同一个目录改了文件、重建注册表，读到的是新内容", () => {
+    const root = makeRoot({ alpha: pack("alpha") });
+    const schema = z.strictObject({ greeting: z.string() });
+    const write = (greeting: string) => writeFileSync(path.join(root, "alpha", "hello.json"), JSON.stringify({ greeting }));
+    write("你好");
+    const before = createSpeciesRegistry({ dir: root }).require("alpha");
+    expect(before.readJson("hello.json", schema).greeting).toBe("你好");
+    write("再见");
+    // 旧注册表里的包按设计不重读文件（与原始 JSON 的缓存一致）；新的注册表是干净的
+    expect(before.readJson("hello.json", schema).greeting).toBe("你好");
+    const after = createSpeciesRegistry({ dir: root }).require("alpha");
+    expect(after.readJson("hello.json", schema).greeting).toBe("再见");
+    expect(after.readJson("hello.json", schema)).not.toBe(before.readJson("hello.json", schema));
   });
 
   it("新增一个目录就多一个物种，不需要改任何代码", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import sharp from "sharp";
 import { renderCertificate, type CertificateModel } from "@/lib/card/cert";
-import { WindowLimiter } from "@/lib/card/limit";
+import { MAX_RENDER_QUEUE, Semaphore, WindowLimiter } from "@/lib/card/limit";
 import { createContentSafety } from "@/lib/platform/safety";
 import { certificateLimits, handleCertificateRequest, type CertificateDeps } from "@/lib/quiz/certificate-handler";
 import { chineseDate } from "@/lib/quiz/date";
@@ -95,6 +95,54 @@ describe("出认定书接口", () => {
     const res = await post({ answers }, "cat", d);
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBeTruthy();
+  });
+
+  test("渲染排队有界：等名额的已有一队就回 503 + Retry-After，不再排，也不占限流额度", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const limiter = new WindowLimiter(1000, 60_000);
+    const take = vi.spyOn(limiter, "take");
+    const d = deps({ limiter, semaphore: new Semaphore(1), render: vi.fn(async () => (await gate, png)) });
+    const accepted = Array.from({ length: MAX_RENDER_QUEUE + 1 }, () => post({ answers }, "cat", d));
+    await vi.waitFor(() => expect(d.semaphore.waiting).toBe(MAX_RENDER_QUEUE));
+    const refused = await post({ answers }, "cat", d);
+    expect(refused.status).toBe(503);
+    expect(refused.headers.get("retry-after")).toBeTruthy();
+    expect((await refused.json()).error.message).toContain("请稍后再试");
+    expect(take).toHaveBeenCalledTimes(MAX_RENDER_QUEUE + 1);
+    release();
+    expect((await Promise.all(accepted)).map((r) => r.status)).toEqual(Array(MAX_RENDER_QUEUE + 1).fill(200));
+  });
+
+  test("客户端断开：排队时断开的不出图；一来就断开的连限流额度都不扣", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const limiter = new WindowLimiter(1000, 60_000);
+    const take = vi.spyOn(limiter, "take");
+    const d = deps({ limiter, semaphore: new Semaphore(1), render: vi.fn(async () => (await gate, png)) });
+    const send = (ctl: AbortController) =>
+      handleCertificateRequest(
+        new Request("http://localhost:3000/api/cat/quiz/card", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }), signal: ctl.signal }),
+        "cat",
+        d,
+      );
+    const first = send(new AbortController());
+    await vi.waitFor(() => expect(d.render).toHaveBeenCalledTimes(1));
+    const ctl = new AbortController();
+    const queued = send(ctl);
+    await vi.waitFor(() => expect(d.semaphore.waiting).toBe(1));
+    ctl.abort();
+    release();
+    expect((await first).status).toBe(200);
+    expect((await queued).status).toBe(499);
+    expect(d.render).toHaveBeenCalledTimes(1);
+
+    const gone = new AbortController();
+    gone.abort();
+    const takes = take.mock.calls.length;
+    expect((await send(gone)).status).toBe(499);
+    expect(take.mock.calls.length).toBe(takes);
+    expect(d.render).toHaveBeenCalledTimes(1);
   });
 
   test("登录开关打开：没登录 401，登录了照常出图", async () => {

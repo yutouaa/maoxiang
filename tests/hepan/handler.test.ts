@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { createChartEngine } from "@/lib/chart";
 import { ContractError, type ReadingRecord } from "@/lib/contracts";
 import type { HepanModel } from "@/lib/card/hepan";
+import { MAX_RENDER_QUEUE, Semaphore, WindowLimiter } from "@/lib/card/limit";
 import { handleHepanRequest, hepanLimits, type HepanDeps } from "@/lib/hepan/handler";
 import { loadHepan } from "@/lib/hepan/load";
 
@@ -103,6 +104,56 @@ describe("合盘出图接口", () => {
 
   test("没有这项玩法的种类返回 404", async () => {
     expect((await setup().post(pair, "nothing")).status).toBe(404);
+  });
+
+  test("渲染排队有界：等名额的已有一队就回 503 + Retry-After，不再排，也不占限流额度", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const limiter = new WindowLimiter(1000, 60_000);
+    const take = vi.spyOn(limiter, "take");
+    const semaphore = new Semaphore(1);
+    const { post } = setup({ limiter, semaphore, render: vi.fn(async () => (await gate, { png: Buffer.from("png"), overflows: [] })) });
+    const accepted = Array.from({ length: MAX_RENDER_QUEUE + 1 }, () => post(pair));
+    await vi.waitFor(() => expect(semaphore.waiting).toBe(MAX_RENDER_QUEUE));
+    const refused = await post(pair);
+    expect(refused.status).toBe(503);
+    expect(refused.headers.get("retry-after")).toBeTruthy();
+    expect((await refused.json()).error.message).toContain("请稍后再试");
+    expect(take).toHaveBeenCalledTimes(MAX_RENDER_QUEUE + 1);
+    release();
+    expect((await Promise.all(accepted)).map((r) => r.status)).toEqual(Array(MAX_RENDER_QUEUE + 1).fill(200));
+  });
+
+  test("客户端断开：排队时断开的不出图；一来就断开的连限流额度都不扣", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const limiter = new WindowLimiter(1000, 60_000);
+    const take = vi.spyOn(limiter, "take");
+    const semaphore = new Semaphore(1);
+    const render = vi.fn(async () => (await gate, { png: Buffer.from("png"), overflows: [] }));
+    const send = (ctl: AbortController) =>
+      handleHepanRequest(
+        new Request("http://example.test/api", { method: "POST", headers: { "content-type": "application/json", host: "example.test" }, body: JSON.stringify(pair), signal: ctl.signal }),
+        "cat",
+        { loadHepan, getRecord: record, now: clock.now, env: {}, limiter, semaphore, render },
+      );
+    const first = send(new AbortController());
+    await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1));
+    const ctl = new AbortController();
+    const queued = send(ctl);
+    await vi.waitFor(() => expect(semaphore.waiting).toBe(1));
+    ctl.abort();
+    release();
+    expect((await first).status).toBe(200);
+    expect((await queued).status).toBe(499);
+    expect(render).toHaveBeenCalledTimes(1);
+
+    const gone = new AbortController();
+    gone.abort();
+    const takes = take.mock.calls.length;
+    expect((await send(gone)).status).toBe(499);
+    expect(take.mock.calls.length).toBe(takes);
+    expect(render).toHaveBeenCalledTimes(1);
   });
 
   test("限流", async () => {

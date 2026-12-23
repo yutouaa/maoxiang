@@ -17,6 +17,8 @@
 | 物种未知、编号不合法、结果不存在或已删除 | 404，中文纯文本 |
 | 带 `If-None-Match` 且与当前 ETag 相同 | 304，不渲染，不占限流额度 |
 | 同一 IP 一分钟内真渲染超过 30 次 | 429 + `Retry-After` |
+| 等名额的渲染已有 16 个（`MAX_RENDER_QUEUE`） | 503 + `Retry-After: 5`，中文纯文本；不占限流额度 |
+| 客户端已断开（`request.signal` 中止） | 499，没有响应体（没人读）；不渲染，不占限流额度 |
 | 渲染抛错 | 500，中文提示；日志只记错误类型，不记名字、引文 |
 
 ## 缓存键
@@ -47,12 +49,19 @@
 
 `lib/card/limit.ts`：按 IP 的滑动窗口（只统计缓存未命中的真渲染），外加全局同时最多 2 个渲染，防止一批冷请求把单核打满。这是出图路由自己的保护；站点级的 IP 日限与日预算由 T1-4 负责。
 
+**排队有界、感知断开**（认定书与合盘图的路由用同一个 `Semaphore`，同样适用，它们回的是 JSON 错误，`error.code` 为 `busy`）：
+
+- 等名额的渲染已有 `MAX_RENDER_QUEUE`（16）个时，新的冷请求直接回 503 + `Retry-After`，不再排。先看排队再扣限流额度，所以被拒的请求不占额度。命中缓存、304、加入已有渲染的请求不受影响。结果页的卡片加载失败时只显示加载失败文案，所以这个上限不要设得太小。
+- 每个进行中的渲染记着还有几个请求在等它（`Flight.wanted`：创建者算一个，后到的同指纹请求各算一个，请求的 `request.signal` 中止就减一）。`Semaphore.run(fn, stillWanted)`：排过队的任务拿到名额后，先让出一轮事件循环（客户端断开的事件这时才轮得到处理），再问一次 `stillWanted`，没人要了就抛 `SkippedError`、不渲，名额交给下一个。已经开渲的不会被打断（resvg 中途停不下来），渲完照常进缓存。不传 `stillWanted` 时 `run(fn)` 行为不变。
+- 竞态：创建者都断开、登记还没撤掉的这一刻加入的请求，会收到「被跳过」；它自己还在，就重新走一遍创建路径（最多 3 轮）。
+- `request.signal` 上的 abort 监听用 `once` 登记，离开时一定摘掉。
+
 **同一张图的并发冷请求共用一次渲染**：渲染中的图按指纹登记在 `deps.inflight`，后到的同指纹请求直接等它的结果，既不再排一次渲染，也不占限流额度；渲染失败时等着的请求一起得到 500，登记随即清掉，不缓存失败，下一次请求重新渲。
 
 限流用的 IP 与接口层同一套取法（`lib/platform/client-address.ts`：`X-Forwarded-For` 从右往左数 `TRUSTED_PROXY_HOPS` 项，不取最左一项），见 `docs/platform.md`。
 
 ## 首页品牌图与 robots
 
-首页 `app/page.tsx` 的 `generateMetadata` 用 `lib/card/brand-meta.ts` 给出 `og:image`（指向 `/api/brand/og.png`，绝对地址同样由 `resolveOrigin` 得出）。图由 `lib/card/brand.ts` 用与分享卡同一套字体、配色渲染（墨底、金色双框、金箔「毛相」、站点标语取自 `components/site.ts`、朱砂印章）。因为要读请求头拼绝对地址，首页从静态变成了按请求渲染（`ƒ`）；`generateMetadata` 里不能做 I/O，`next.config.ts` 里的 `htmlLimitedBots` 依赖这一点。
+首页 `app/page.tsx` 的 `generateMetadata` 用 `lib/card/brand-meta.ts` 给出 `og:image`（指向 `/api/brand/og.png`，绝对地址同样由 `resolveOrigin` 得出）。图由 `lib/card/brand.ts` 用与分享卡同一套字体、配色渲染，PNG 同样走 `lib/card/png.ts`（墨底、金色双框、金箔「毛相」、站点标语取自 `components/site.ts`、朱砂印章）。因为要读请求头拼绝对地址，首页从静态变成了按请求渲染（`ƒ`）；`generateMetadata` 里不能做 I/O，`next.config.ts` 里的 `htmlLimitedBots` 依赖这一点。
 
 `app/robots.ts`：页面都能抓，`/api/` 不让抓，只放行两类 og:image 目标（`/api/*/card/` 与 `/api/brand/og.png`），因为预览爬虫遵守 robots.txt。结果页**不**在 robots 里禁：它带 `noindex`，爬虫得抓得到页面才读得到这个标记。

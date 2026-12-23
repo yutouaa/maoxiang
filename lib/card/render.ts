@@ -4,6 +4,7 @@ import { CARD_HEIGHT, CARD_WIDTH, OG_HEIGHT, OG_WIDTH, QR_SIZE, REGIONS } from '
 import { loadCardArt, loadCoatScene } from './art'
 import { FONT_FAMILY_QUOTE, FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
 import { fitBlock, fitSingleLine } from './measure'
+import { encodePng } from './png'
 import { qrDataUri } from './qr'
 import { buildCardTree, buildOgTree, CITE_SIZE, QUOTE_LINE_HEIGHT, type CardLayoutInput } from './template'
 import { loadTheme, silhouetteDataUri } from './theme'
@@ -26,6 +27,7 @@ export interface RenderResult {
   overflows: Overflow[]
   /** 实际采用的引文；与 model.quote 不同说明引文放不下、退回了题词 */
   quoteUsed: 'model' | 'fallback' | 'none'
+  /** resvgMs 含光栅化与 PNG 编码两步 */
   timings: { layoutMs: number; satoriMs: number; resvgMs: number }
 }
 
@@ -88,12 +90,13 @@ export async function renderCard(model: CardModel, variant: CardVariant = 'card'
   const svg = await satori(tree as never, { width, height, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
   const t2 = performance.now()
   // 文字在 SVG 里已是路径，不需要系统字体；关掉系统字体扫描，冷启动快很多
-  // 异步出图：同步 render() 每张卡会堵住事件循环约 100 到 150 毫秒，流式解读的响应也跟着卡；输出的 PNG 字节不变
-  const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
+  // 异步出图：同步 render() 每张卡会堵住事件循环约 100 到 150 毫秒，流式解读的响应也跟着卡。
+  // PNG 编码也不用 asPng()（同步，约 90 毫秒压在主线程上），改走 sharp 的线程池编码，见 png.ts；解码后的像素与 asPng() 逐字节相同
+  const png = await encodePng(await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }))
   const t3 = performance.now()
 
   return {
-    png: Buffer.from(png),
+    png,
     width,
     height,
     variant,

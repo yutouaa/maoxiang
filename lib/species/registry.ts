@@ -33,8 +33,21 @@ export interface SpeciesRegistry {
   require(id: string): SpeciesPack;
 }
 
+/** 深冻结：缓存里的解析结果是各请求共用的同一个对象，谁想就地修改就让它当场报错，而不是悄悄污染下一个请求。 */
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
 function buildPack(dir: string, file: ReturnType<typeof packFileSchema.parse>): SpeciesPack {
   const jsonCache = new Map<string, unknown>();
+  // 校验后的结果：先按 schema、再按完整路径存。放在这里（与 jsonCache 同层）而不是模块级，
+  // 所以注册表一重建（测试里 resetSpeciesRegistry）就整个丢掉，不会读到上一轮同一目录的旧结果。
+  const parsedCache = new WeakMap<object, Map<string, unknown>>();
+  const fileCache = new Map<string, boolean>();
   const resolve = (...segments: string[]): string => {
     const full = path.resolve(dir, ...segments);
     const rel = path.relative(dir, full);
@@ -57,7 +70,23 @@ function buildPack(dir: string, file: ReturnType<typeof packFileSchema.parse>): 
         value = JSON.parse(readFileSync(/*turbopackIgnore: true*/ full, "utf8")) as unknown;
         jsonCache.set(full, value);
       }
-      return (schema ? schema.parse(value) : value) as T;
+      if (!schema) return value as T;
+      // 校验是纯计算，同一份数据同一个 schema 的结果不会变：只做一次，之后每次请求直接拿（失败不缓存，下次照样抛）
+      let byPath = parsedCache.get(schema);
+      if (!byPath) parsedCache.set(schema, (byPath = new Map()));
+      if (byPath.has(full)) return byPath.get(full) as T;
+      const parsed = deepFreeze(schema.parse(value));
+      byPath.set(full, parsed);
+      return parsed;
+    },
+    hasFile(relPath: string): boolean {
+      const full = resolve(relPath);
+      let found = fileCache.get(full);
+      if (found === undefined) {
+        found = existsSync(/*turbopackIgnore: true*/ full);
+        fileCache.set(full, found);
+      }
+      return found;
     },
     lifeStageForMonths(ageMonths: number) {
       let current = file.lifeStages[0];

@@ -16,6 +16,13 @@ export const el = (style: Style, children?: unknown, key?: string): El => ({ typ
 const img = (src: string, width: number, height: number, style: Style = {}): El => ({ type: 'img', props: { src, width, height, style: { display: 'flex', ...style } } })
 const text = (style: Style, s: string, key?: string): El => el(style, s, key)
 
+/**
+ * 整张画布的底图，写成根节点的背景而不是一个铺满的 <img>：satori 对每个 <img> 都加一道整幅的 clip-path 与 mask，
+ * 铺满画布时是空操作，却让 resvg 多分配两个整画布图层（每张约 35 到 45 毫秒）。背景图的像素与 <img> 逐位相同。
+ * 没有底图时不设背景。
+ */
+export const backdrop = (uri: string | null, width: number, height: number): Style => (uri ? { backgroundImage: `url(${uri})`, backgroundSize: `${width}px ${height}px` } : {})
+
 /** 渲染前量好的字号与资源，模板本身不再做任何异步或度量 */
 export interface CardLayoutInput {
   model: CardModel
@@ -53,11 +60,30 @@ function seal(theme: CardTheme, title: string, box: number, glyph: number, style
   )
 }
 
+/**
+ * 一道矩形线框，画成四条实心色带（上、下各一条通宽，左、右各一条夹在中间），不用 border。
+ * 外缘矩形是 left、top、width、height，线宽 line，坐标都是整数、颜色不透明，所以光栅化出来的像素与 border 版逐位相同。
+ * 为什么不用 border：satori 给每道 border 输出一条整幅大小的 clip-path，resvg 为它分配整张画布的图层，一道框约 25 毫秒；
+ * 四条实心色带就是四个 <rect>，没有 clip。带圆角的 border（照片窗口、画心边、三柱牌、印章）画法不同，不能这样换。
+ */
+function outline(box: { left: number; top: number; width: number; height: number }, line: number, color: string): El[] {
+  const { left, top, width, height } = box
+  const strip = (l: number, t: number, w: number, h: number) => el({ position: 'absolute', left: l, top: t, width: w, height: h, backgroundColor: color })
+  return [
+    strip(left, top, width, line),
+    strip(left, top + height - line, width, line),
+    strip(left, top + line, line, height - line * 2),
+    strip(left + width - line, top + line, line, height - line * 2),
+  ]
+}
+
+/** 双线金框：外一道 2px、内一道 1px，间隔 10px。 */
 export function frame(theme: { palette: Pick<CardTheme['palette'], 'gold' | 'goldDim'> }, w: number, h: number, inset: number): El[] {
   const { palette } = theme
+  const inner = inset + 10
   return [
-    el({ position: 'absolute', left: inset, top: inset, width: w - inset * 2 - 4, height: h - inset * 2 - 4, border: `2px solid ${palette.goldDim}` }),
-    el({ position: 'absolute', left: inset + 10, top: inset + 10, width: w - (inset + 10) * 2 - 2, height: h - (inset + 10) * 2 - 2, border: `1px solid ${palette.goldDim}` }),
+    ...outline({ left: inset, top: inset, width: w - inset * 2, height: h - inset * 2 }, 2, palette.goldDim),
+    ...outline({ left: inner, top: inner, width: w - inner * 2, height: h - inner * 2 }, 1, palette.goldDim),
   ]
 }
 
@@ -158,11 +184,11 @@ export function buildCardTree(input: CardLayoutInput): El {
       height: CARD_HEIGHT,
       position: 'relative',
       backgroundColor: palette.ink,
+      ...backdrop(input.backdropUri, CARD_WIDTH, CARD_HEIGHT),
       color: palette.paper,
       fontFamily: FONT_FAMILY_BODY,
     },
     [
-      input.backdropUri ? img(input.backdropUri, CARD_WIDTH, CARD_HEIGHT, { position: 'absolute', left: 0, top: 0 }) : null,
       ...frame(theme, CARD_WIDTH, CARD_HEIGHT, 30),
       // 页眉：站名与副题；右上角命格印
       el({ position: 'absolute', left: 100, top: 84, flexDirection: 'column' }, [
@@ -205,11 +231,11 @@ export function buildOgTree(input: CardLayoutInput): El {
       height: OG_HEIGHT,
       position: 'relative',
       backgroundColor: palette.ink,
+      ...backdrop(input.backdropUri, OG_WIDTH, OG_HEIGHT),
       color: palette.paper,
       fontFamily: FONT_FAMILY_BODY,
     },
     [
-      input.backdropUri ? img(input.backdropUri, OG_WIDTH, OG_HEIGHT, { position: 'absolute', left: 0, top: 0 }) : null,
       ...frame(theme, OG_WIDTH, OG_HEIGHT, 20),
       el({ position: 'absolute', left: 62, top: 62, width: 440, height: 506, boxSizing: 'border-box', border: `1px solid ${palette.goldDim}`, borderRadius: 16, backgroundColor: palette.paper }),
       el(

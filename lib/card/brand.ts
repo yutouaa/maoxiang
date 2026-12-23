@@ -8,8 +8,9 @@ import { SITE_NAME, SITE_SLOGAN } from '@/components/site'
 import { loadCardArt } from './art'
 import { OG_HEIGHT, OG_WIDTH } from './geometry'
 import { FONT_FAMILY_TITLE, loadCardFonts } from './fonts'
+import { encodePng } from './png'
 import { findOverflows, type Overflow } from './render'
-import { el, type El } from './template'
+import { backdrop, el, type El } from './template'
 
 /** 改了版式、字号、配色任何一项都要加一：它是 ETag 的一部分。与 CARD_TEMPLATE_VERSION 各自独立，互不牵连。 */
 export const BRAND_CARD_VERSION = '3'
@@ -86,8 +87,7 @@ function seal(char: string): El {
 
 export function buildBrandTree(model: BrandModel, backdropUri: string): El {
   const { ink, paper, gilt } = BRAND_PALETTE
-  return el({ width: OG_WIDTH, height: OG_HEIGHT, position: 'relative', backgroundColor: ink, color: paper }, [
-    { type: 'img', props: { src: backdropUri, width: OG_WIDTH, height: OG_HEIGHT, style: { display: 'flex', position: 'absolute', left: 0, top: 0 } } },
+  return el({ width: OG_WIDTH, height: OG_HEIGHT, position: 'relative', backgroundColor: ink, ...backdrop(backdropUri, OG_WIDTH, OG_HEIGHT), color: paper }, [
     el({ position: 'absolute', left: TEXT_LEFT, top: 96, width: TEXT_WIDTH, height: 440, flexDirection: 'column' }, [
       el({ fontFamily: FONT_FAMILY_TITLE, fontSize: TITLE_SIZE, lineHeight: 1.12, letterSpacing: TITLE_SPACING, color: 'transparent', backgroundImage: FOIL, backgroundClip: 'text' }, model.name),
       el({ marginTop: 18, marginLeft: 10, width: 480, height: 1, backgroundColor: gilt }),
@@ -119,9 +119,9 @@ const SAFE = 44 // 与结果卡的 OG 图同一条安全线
 
 /** 渲染品牌图。用异步的 renderAsync：同步 render() 会堵住事件循环。 */
 export async function renderBrandCard(model: BrandModel): Promise<BrandRender> {
-  const [fonts, backdrop] = await Promise.all([loadCardFonts(), loadCardArt('brand')])
+  const [fonts, backdropUri] = await Promise.all([loadCardFonts(), loadCardArt('brand')])
   const nodes: Parameters<typeof findOverflows>[0] = []
-  const svg = await satori(buildBrandTree(model, backdrop) as never, { width: OG_WIDTH, height: OG_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
-  const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
-  return { png: Buffer.from(png), width: OG_WIDTH, height: OG_HEIGHT, overflows: findOverflows(nodes, OG_WIDTH, OG_HEIGHT, true, SAFE) }
+  const svg = await satori(buildBrandTree(model, backdropUri) as never, { width: OG_WIDTH, height: OG_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
+  const png = await encodePng(await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }))
+  return { png, width: OG_WIDTH, height: OG_HEIGHT, overflows: findOverflows(nodes, OG_WIDTH, OG_HEIGHT, true, SAFE) }
 }
