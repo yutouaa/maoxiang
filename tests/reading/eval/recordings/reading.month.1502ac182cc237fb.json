@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月干支庚子，伤官之气当令，芝麻好奇心颇盛，东探西望，兴致比平日更足。宜把细小物件收妥，门窗处多留心照看，让它玩得尽兴又不至乱了方寸。流支与日支相合，心气相投，它易与人亲近，性情舒畅，正是陪它多说话、多逗弄的好时候。顺其兴致，温言相伴，便是相宜之道。以上是据五行生克推演。",
+  "text": "本月庚子，伤官当令，芝麻好奇心颇盛，宜把细小物件收好，门窗处多留心照看。流支与日支相合，心气相投，它易与人亲近，性情舒畅，可多陪它玩耍说话，顺着这份亲近劲儿相处。这是据五行生克推演。",
   "usage": {
     "promptTokens": 649,
-    "completionTokens": 106,
+    "completionTokens": 70,
     "reasoningTokens": 0,
-    "totalTokens": 755
+    "totalTokens": 719
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

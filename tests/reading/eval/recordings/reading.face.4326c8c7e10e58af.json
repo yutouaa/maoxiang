@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "阿福毛色纯貍，灰褐而带虎斑，身上有虎皮一样的条纹，头脸圆润，两颊饱满，望之温厚。这样的相貌，在古籍里也有可参之处。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条与阿福毛色纯貍相合，可作参照。平日相处，顺着它这份纯貍之相，温和相伴即可。\n\n《猫苑》云：〔引:maoyuan-maose-081〕此条所述斑纹虎纹、毛色纯貍，正与阿福身上的条纹与毛色相应。照料时可顺着它虎纹的性情，多留些余地，不必强求。",
+  "usage": {
+    "promptTokens": 801,
+    "completionTokens": 158,
+    "reasoningTokens": 0,
+    "totalTokens": 959
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

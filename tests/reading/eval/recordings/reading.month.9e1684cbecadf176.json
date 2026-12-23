@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月干支为庚子，于煤球对日主为正印。正印之气得助，煤球或显贴心黏人，宜多为其梳毛陪玩，借朝夕相处增进相知。流支与原盘年支、月支、日支皆无冲合刑害破，气息尚算平和，相处不必急切，随其性情亲近即可。此为据五行生克推演。",
+  "text": "本月流月干支为庚子，对煤球而言是正印得助之象，性情上贴近黏人，是相知渐深的一段时日。宜多梳毛、多陪玩，顺着它亲近的劲头回应，不必刻意拘着。流支与原盘年支、月支、日支均无冲合刑害破，气机平和，相处可从容些。此乃据五行生克推演。",
   "usage": {
     "promptTokens": 635,
-    "completionTokens": 89,
+    "completionTokens": 95,
     "reasoningTokens": 0,
-    "totalTokens": 724
+    "totalTokens": 730
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

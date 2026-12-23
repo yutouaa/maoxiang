@@ -22,6 +22,7 @@ import {
   type ReadingInputs,
   type ReadingSectionKey,
 } from "../../lib/reading";
+import { narratedHits } from "../../lib/reading/facts";
 import { createScriptedModel, type ScriptedHandler, type ScriptedResponse } from "../../lib/platform/model/scripted";
 import { ROOT, SPECIES } from "../lore/helpers";
 import { deps as composeDepsOf } from "./fixtures";
@@ -50,7 +51,8 @@ export function inputsOfCtx(ctx: ReadingContext): ReadingInputs {
     pet: { name: ctx.input.name, sex: ctx.input.sex },
     chart: ctx.chart,
     features: (ctx.features?.features ?? []).map((f) => ({ ...f })),
-    hits: describeHits(ctx.species, ctx.lore.hits, ctx.features, { root: ROOT }),
+    // 与写作器一致：解读里只讲挑出来的那一两条
+    hits: narratedHits(describeHits(ctx.species, ctx.lore.hits, ctx.features, { root: ROOT })),
   };
 }
 

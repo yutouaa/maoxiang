@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "咪咪通身纯黑，毛色匀净，不杂一丝他色，望去如墨染一般。一双眼睛是金黄色的，金光澄澈，与那身黑毛相映，格外分明。这样的相貌，在猫里是少见的。\n\n《猫苑》云：〔引:maoyuan-maose-050〕这条正合咪咪通身纯黑之相。平日里不妨顺着这份沉静，多给它安稳的角落，让它自在伏卧。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕这条对上了咪咪金黄色的眼睛。相处时宜温和相待，轻声唤它，它自会以那双眼静静看你。",
+  "usage": {
+    "promptTokens": 753,
+    "completionTokens": 151,
+    "reasoningTokens": 0,
+    "totalTokens": 904
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

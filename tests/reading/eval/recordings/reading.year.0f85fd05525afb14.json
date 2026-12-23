@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.year",
-  "text": "今年丙午，正财守位，年糕的作息会安稳些，衣食无忧，旧日习惯宜照旧，不必骤然更改。\n\n流支与月支、日支相破，居处布置或有变动，宜循序渐进，让它慢慢适应；性情偶有反复，平心相待便好，不必挂怀。\n\n这是据五行生克推演。",
+  "text": "今年丙午流年，正财守位，年糕的作息大体安稳，衣食无忧，宜守着旧有习惯，不必骤改。只是流支与月支相破，居处布置或有变动，宜循序渐进，让它慢慢适应；与日支相破，性情间偶有反复，平心相待即可，不必在意。陪伴上以温和为要，环境若有调整，先小步试探，留出余地。\n\n以上是据五行生克推演。",
   "usage": {
     "promptTokens": 696,
-    "completionTokens": 79,
+    "completionTokens": 104,
     "reasoningTokens": 0,
-    "totalTokens": 775
+    "totalTokens": 800
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

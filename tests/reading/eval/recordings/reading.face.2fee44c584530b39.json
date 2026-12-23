@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "嘟嘟通身以黄为主，间有白色，是黄白相间的毛色；额上又有一团黑，落在眉宇之间，望之分明。这是它最显眼的相貌，一眼便能认出。\n\n《猫乘》云：〔引:maocheng-minghao-003〕。此条所记与嘟嘟的黄白毛色相合，只是尾色如何，尚待细看，可作参照。平日照料，顺着这身黄白相间的毛色留意它的整洁便好，不必强求。\n\n额上的一团黑，古籍里没有相合的条文，这里只作描述，不妄加断语。相处时以温和为要，多看它的神情，顺着它的性子来。",
+  "usage": {
+    "promptTokens": 690,
+    "completionTokens": 155,
+    "reasoningTokens": 0,
+    "totalTokens": 845
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

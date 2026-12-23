@@ -104,6 +104,18 @@ function relationsText(relations: { type: string; with: "year" | "month" | "day"
   return `与${relations.map((r) => `${RELATION_WITH[r.with]}相${r.type}`).join("、")}。`;
 }
 
+/**
+ * 解读里引用并写评语的条文：强相合最多两条，第二条尽量讲另一个特征；一条强相合都没有时带一条弱相合。
+ * 其余命中不进解读（以前凑满六条，后几条只能写「可作参照」的空话），由结果页在面相一节下折叠列出原文。
+ */
+export function narratedHits(hits: readonly LoreHitDetail[]): LoreHitDetail[] {
+  const [first, ...rest] = hits.filter((h) => h.strength === "full");
+  if (!first) return hits.slice(0, 1);
+  const covered = new Set(first.matched.map((m) => m.feature));
+  const second = rest.find((h) => h.matched.some((m) => !covered.has(m.feature))) ?? rest[0];
+  return second ? [first, second] : [first];
+}
+
 /** 可引条文：编号到条文的映射。 */
 export function citationSources(hits: readonly LoreHitDetail[]): Map<string, CitationSource> {
   return new Map(

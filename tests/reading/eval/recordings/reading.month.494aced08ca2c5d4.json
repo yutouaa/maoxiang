@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月庚子，劫财之气微动，糖糖或与同伴争座争食，宜分开饮食，各安其位。流支与月支相冲，居处动静稍多，可留一隅安静，少挪陈设。日支相害，心思偶见敏感，温言软语最相宜，予其安稳便好。此据五行生克推演。",
+  "text": "本月庚子之气临身，于糖糖为劫财扰动，易与同伴争座争食，宜分开饮食，各安其位。流支与月支相冲，居处动静偏多，可留一隅安静之所，少挪动陈设。流支又与日支相害，心思偶有敏感，宜温言软语，多予安稳。此为据五行生克推演。",
   "usage": {
     "promptTokens": 699,
-    "completionTokens": 87,
+    "completionTokens": 91,
     "reasoningTokens": 0,
-    "totalTokens": 786
+    "totalTokens": 790
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

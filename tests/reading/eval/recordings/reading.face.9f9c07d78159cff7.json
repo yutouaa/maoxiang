@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "灰灰通体纯貍，毛色灰褐，身上带虎斑一样的条纹，是狸花纹一类；头脸圆润，两颊饱满，望之温厚。\n\n《猫苑》云：〔引:maoyuan-maose-052〕此条与灰灰纯貍的毛色相合，古来对此色颇称许。平日陪伴，不妨顺着它这份纯一安稳的性子，给个固定的窝、固定的食时，让它心里有底。\n\n《猫苑》云：〔引:maoyuan-maose-081〕此条于虎纹、纯貍二者皆合，正对灰灰身上的条纹与毛色。它既有狸色虎斑之姿，相处时宜多留些舒展的余地，让它自在踱步、伏卧，不必时时拘着。",
+  "usage": {
+    "promptTokens": 802,
+    "completionTokens": 178,
+    "reasoningTokens": 0,
+    "totalTokens": 980
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

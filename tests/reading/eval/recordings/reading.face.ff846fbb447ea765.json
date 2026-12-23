@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "小满一身黑白相间，身子以黑为主，背腹之间间有白色，四只爪子俱白，额上又有横纹。黑白相衬，白落于四蹄，额间横纹隐隐，是一副清朗的相貌。\n\n《猫苑》云：〔引:maoyuan-maose-080〕小满额上的横纹，正与这拦截纹相合，古人于此类纹路颇加称许。平日里不妨多顺着它额前这一道纹，轻轻抚过，它自会安然。\n\n《猫乘》云：〔引:maocheng-xingti-022〕小满毛色黑白相间，与这条所记相合。黑白相间的猫，性情多有其自得之处，照料时顺着它的性子来，不急着亲近，日子久了自然相熟。",
+  "usage": {
+    "promptTokens": 798,
+    "completionTokens": 179,
+    "reasoningTokens": 0,
+    "totalTokens": 977
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

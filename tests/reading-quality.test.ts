@@ -1,10 +1,29 @@
-// 解读质量：引文后补句号、用户改正识别结果的匿名计数。
+// 解读质量：解读里只讲最多两条、引文后补句号、用户改正识别结果的匿名计数。
 import { describe, expect, it } from "vitest";
+import type { LoreHitDetail } from "@/lib/lore";
 import { modelCorrections } from "@/lib/platform/feature-edits";
 import { createMemoryStore } from "@/lib/platform/store";
 import { createSqliteStore } from "@/lib/platform/sqlite-store";
 import { openDatabase } from "@/lib/platform/sqlite";
 import { assembleSection, punctuateAfterQuotes } from "@/lib/reading/citations";
+import { narratedHits } from "@/lib/reading/facts";
+
+const hit = (entryId: string, strength: "full" | "partial", feature = "毛色"): LoreHitDetail =>
+  ({ entryId, strength, matched: [{ feature, value: "x" }], unmatched: [] }) as unknown as LoreHitDetail;
+
+describe("解读里讲哪几条", () => {
+  it("强相合最多两条，第二条优先讲另一个特征", () => {
+    const hits = [hit("a", "full"), hit("b", "full"), hit("c", "full", "眼色"), hit("d", "partial")];
+    expect(narratedHits(hits).map((h) => h.entryId)).toEqual(["a", "c"]);
+    expect(narratedHits([hit("a", "full"), hit("b", "full")]).map((h) => h.entryId)).toEqual(["a", "b"]);
+    expect(narratedHits([hit("a", "full"), hit("d", "partial")]).map((h) => h.entryId)).toEqual(["a"]);
+  });
+
+  it("一条强相合都没有时带一条弱相合；什么都没有就是空", () => {
+    expect(narratedHits([hit("d", "partial"), hit("e", "partial")]).map((h) => h.entryId)).toEqual(["d"]);
+    expect(narratedHits([])).toEqual([]);
+  });
+});
 
 describe("引文后的标点", () => {
   const source = { id: "a", quote: "纯白而尾独黑者，名雪里拖枪，最吉", book: "猫苑", layer: "相猫经原文" };

@@ -138,6 +138,15 @@ test.describe("结果页：识别可改", () => {
     await expect(panel.getByTestId("lore-count")).toHaveText("已命中 3 条古籍条文。");
   });
 
+  test("相处小建议不用等解读就有：日主画像、五个场景、本月、时令，并写明不是古籍原文", async ({ page }) => {
+    await mockApi(page, exact);
+    await page.goto(`/cat/r/${exact.id}`);
+    const care = page.getByRole("region", { name: "相处小建议" });
+    await expect(care).toContainText(`日主${exact.record.chart.dayMaster.stem}${exact.record.chart.dayMaster.element}`);
+    for (const label of ["玩耍", "吃喝", "住处", "亲近", "日常", `本月${exact.record.chart.flow.month.tenGod}`]) await expect(care.getByText(label, { exact: true })).toBeVisible();
+    await expect(care).toContainText("不是古籍原文");
+  });
+
   test("照片被拒：写明原因，不挡手选与解读", async ({ page }) => {
     await mockApi(page, exact, { record: draftRecord({ features: featuresRejectedFixture }) });
     await page.goto(`/cat/r/${exact.id}`);
@@ -262,6 +271,18 @@ test.describe("结果页：解读", () => {
     await expect(details.getByTestId("citation-quote")).toHaveText(first.quote);
     await expect(details).toContainText(first.book);
     await expect(details).toContainText(first.layer);
+  });
+
+  test("解读没讲到的命中条文：面相一节下折叠列出原文与强弱，已引用的不重复", async ({ page }) => {
+    const extra = { ...exact.lore.hits[0], entryId: "extra-hit", strength: "partial" as const, quote: "另一条没有讲到的原文" };
+    await mockApi(page, exact, { record: { ...exact.record, lore: { ...exact.lore, hits: [...exact.lore.hits, extra] } } });
+    await page.goto(`/cat/r/${exact.id}`);
+    const more = page.getByTestId("more-hits");
+    await expect(more.getByText(extra.quote)).toBeHidden();
+    await more.getByText("另有 1 条相关条文").click();
+    await expect(more.getByText(extra.quote)).toBeVisible();
+    await expect(more.getByText(/^部分相合/)).toBeVisible();
+    await expect(more.locator("li")).toHaveCount(1);
   });
 
   test("降级：提示原因，并标明「由规则条文生成」", async ({ page }) => {

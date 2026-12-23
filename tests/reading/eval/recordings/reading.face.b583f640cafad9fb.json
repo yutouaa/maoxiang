@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "雪团通身纯白，毛色如雪，眼作银色，浅淡清亮，尾长而舒展。观其相貌，白毛银眼相映，长尾随身，气度安静端和。\n\n《猫苑》云：〔引:maoyuan-maose-053〕雪团毛色纯白，正合此条所记，可称雪猫。平日相处，宜顺着它喜洁的性情，为它留一处安静干净的角落，梳理时轻缓些，不必催促。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕雪团眼色银白，与此条所许相合。它眼神清亮，陪着时宜温和对视，动作放轻，让它自己靠近，不必强抱。",
+  "usage": {
+    "promptTokens": 761,
+    "completionTokens": 167,
+    "reasoningTokens": 0,
+    "totalTokens": 928
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

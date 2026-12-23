@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "白白通身纯白，毛色如雪，不见杂色；眼色呈银，是银白或浅蓝灰的色泽；尾巴偏长，舒展时更显修长。三处相貌合在一处，清朗而安静，是它给人的第一印象。\n\n《猫苑》云：〔引:maoyuan-maose-053〕此条与白白的毛色纯白相合，雅号雪猫，正可作它的称呼。平日相处，宜顺着这份素净，给它一处安定的居所，梳毛时轻缓些，让它自在。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕此条与白白的眼色银相合，可见银白之眼自有可称许处。陪伴时宜温和相待，不急于逗弄，多留些余地，它自会以舒展的姿态回应。",
+  "usage": {
+    "promptTokens": 760,
+    "completionTokens": 190,
+    "reasoningTokens": 0,
+    "totalTokens": 950
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { memo, useEffect, useRef } from "react";
-import type { ReadingJSON, SectionKey } from "@/lib/contracts";
+import type { LoreHit, ReadingJSON, SectionKey } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import Notice from "../ui/Notice";
@@ -81,9 +81,34 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
   );
 }
 
+/** 解读没讲到的其余命中：默认收起，只列原文与出处，不写评语。原文是服务端给的 quote，逐字 */
+function MoreHits({ hits, copy, entryHref }: { hits: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string }) {
+  return (
+    <details className="cite" data-testid="more-hits">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm text-gold">{fill(copy.more.summary, { count: hits.length })}</summary>
+      <ul className="space-y-3 pb-2">
+        {hits.map((h) => (
+          <li key={h.entryId} className="rounded-sm bg-ink-3 p-3 [overflow-wrap:anywhere]">
+            <blockquote className="font-kai border-l-2 border-cinnabar pl-3 leading-8 text-paper">{h.quote}</blockquote>
+            <p className="mt-2 text-xs leading-6 text-paper-dim">
+              {h.strength === "full" ? copy.more.full : copy.more.partial} · {h.citation.book} · {h.citation.layer}
+            </p>
+            {entryHref ? (
+              <Link href={entryHref(h.entryId)} className="mt-1 flex min-h-11 items-center text-sm text-gold underline underline-offset-4">
+                {copy.cite.entry}
+              </Link>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** 最终版解读：分节、每块的依据标签、引文可展开（书名、来源层级、逐字原文） */
-function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy: ReadingCopy; entryHref?: (id: string) => string }) {
+function FinalReading({ reading, hits, copy, entryHref }: { reading: ReadingJSON; hits: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   const byId = new Map(reading.citations.map((c) => [c.id, c]));
+  const more = hits.filter((h) => !byId.has(h.entryId));
   return (
     <div className="space-y-10">
       {reading.sections.map((section) => (
@@ -107,6 +132,7 @@ function FinalReading({ reading, copy, entryHref }: { reading: ReadingJSON; copy
                 })}
               </div>
             ))}
+            {section.key === "face" && more.length > 0 && <MoreHits hits={more} copy={copy} entryHref={entryHref} />}
           </div>
         </section>
       ))}
@@ -181,8 +207,11 @@ function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCo
   );
 }
 
-/** entryHref：给了就在每条引文里加「查看条目页」链接（古籍条目页的地址） */
-export default function ReadingView({ state, copy, entryHref }: { state: StreamState; copy: ReadingCopy; entryHref?: (id: string) => string }) {
+/**
+ * hits：本次命中的全部条文（记录里的 lore），解读没引到的在面相一节下折叠列出。
+ * entryHref：给了就在每条引文里加「查看条目页」链接（古籍条目页的地址）
+ */
+export default function ReadingView({ state, hits = [], copy, entryHref }: { state: StreamState; hits?: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   const { reading, degraded } = state;
   return (
     <div>
@@ -196,7 +225,8 @@ export default function ReadingView({ state, copy, entryHref }: { state: StreamS
           <p className="mb-5 text-xs tracking-[0.15em] text-paper-dim" data-testid="generated-by">
             {reading.generatedBy === "rules" ? copy.badge.rules : copy.badge.llm}
           </p>
-          <FinalReading reading={reading} copy={copy} entryHref={entryHref} />
+          {/* 生成时带来的 lore 事件优先：记录里还没有 lore 时（生成时才匹配）也列得全 */}
+          <FinalReading reading={reading} hits={state.lore?.hits ?? hits} copy={copy} entryHref={entryHref} />
         </>
       ) : (
         <StreamingReading state={state} copy={copy} />

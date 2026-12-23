@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "花卷通身黑白相间，背黑腹白，四爪皆白，额上横纹如带，是顶下横纹之相。\n\n《猫苑》云：〔引:maoyuan-maose-080〕此即花卷额上拦截纹之相，雅号正合。平日相处，可顺着这份沉稳，多与它安静相伴，不必过于逗弄。\n\n《猫乘》引书云：〔引:maocheng-xingti-022〕此与花卷黑白相间的毛色相合。照料时可留意它黑白毛色的整洁，顺着这份天性温和相待，不必强求。",
+  "usage": {
+    "promptTokens": 797,
+    "completionTokens": 138,
+    "reasoningTokens": 0,
+    "totalTokens": 935
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

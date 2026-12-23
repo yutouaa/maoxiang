@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "乌云这一只，通身毛色之外，最惹眼的是那双眼睛。眼色银，或近银白，或带浅蓝灰，静时如两丸清露，动时似一点寒星。看人时不急不躁，只把目光轻轻搁在你身上，像在等你先开口。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕此条正对乌云眼色银这一处。它眼里那份清亮，是它性情的底色，平日相处不必高声逗弄，只把话放缓些，它自会靠近。\n\n《猫乘》云：〔引:maocheng-xingti-019〕此条也与乌云眼色银相合。这样的眼睛看得细，家中动静它多半都记在心里，宜给它一处安稳的角落，让它先看清了，再慢慢亲近。",
+  "usage": {
+    "promptTokens": 712,
+    "completionTokens": 183,
+    "reasoningTokens": 0,
+    "totalTokens": 895
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

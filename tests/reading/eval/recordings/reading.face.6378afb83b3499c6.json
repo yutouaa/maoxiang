@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "阿橘通身纯黄，毛色匀净，像披了一层暖光。一双眼睛是金黄的，望人时金光流转。尾巴长，身子却短而紧凑，蹲坐起来圆圆一团。这样的相貌，在橘猫里也算齐整。\n\n《猫苑》云：〔引:maoyuan-maose-049〕阿橘的毛色纯黄，正与这条相合，雅号金丝，名副其实。平日顺着它爱暖的本性，给它一处向阳的软垫，它自会安安静静地待着。\n\n《猫苑》云：〔引:maoyuan-xingxiang-009〕阿橘眼色金黄，也与这条相应。这样的猫眼亮而神足，陪它玩耍时不妨慢些动作，让它先看清、再靠近，相处起来更为从容。",
+  "usage": {
+    "promptTokens": 792,
+    "completionTokens": 177,
+    "reasoningTokens": 0,
+    "totalTokens": 969
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,12 +1,12 @@
 {
   "kind": "complete",
   "purpose": "reading.month",
-  "text": "本月流月庚子，对绒绒为正财。正财之气稳当，日子平顺，宜照常饮食作息，细水长流为佳。流支与原盘诸支无冲合刑害破，气息安和，陪伴上不必刻意更张，按平日节律相待即可，留意它平日的喜好与作息便好。此为据五行生克推演。",
+  "text": "本月流月庚子，于绒绒日主为正财。正财主稳当，日子平顺，宜照常饮食作息，不必刻意添改，细水长流为佳。流支与年、月、日三支皆无冲合刑害破，气机平和，相处之道在于守常：陪伴如常，起居如常，不扰其安。此据五行生克推演。",
   "usage": {
     "promptTokens": 639,
-    "completionTokens": 85,
+    "completionTokens": 92,
     "reasoningTokens": 0,
-    "totalTokens": 724
+    "totalTokens": 731
   },
   "finishReason": "stop",
   "model": "deepseek-flash"

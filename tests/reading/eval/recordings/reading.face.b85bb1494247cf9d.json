@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "球球通身纯白，毛色匀净，一双银眼清亮，尾长而舒展，行止之间自有一段从容。\n\n《猫苑》云：〔引:maoyuan-maose-053〕此条正合球球毛色纯白之相，雅号雪猫，与它相称。平日梳理白毛宜轻缓，顺其毛流，让它安坐受用。\n\n《猫苑》云：〔引:maoyuan-xingxiang-008〕此条与球球银色眼色相合。银眼清亮，性情多喜静观，相处时不妨多留余地，待它自己亲近，不必急切。",
+  "usage": {
+    "promptTokens": 761,
+    "completionTokens": 145,
+    "reasoningTokens": 0,
+    "totalTokens": 906
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "complete",
+  "purpose": "reading.face",
+  "text": "奶茶通身毛色黄白相间，身子以黄为主，间有白色，显得温润而明净。额头上有一团黑，如墨点落于额心，是它相貌中最醒目的一处。\n\n《猫乘》云：〔引:maocheng-minghao-003〕这条所述，与奶茶黄白相间的毛色部分相合，可作参照；至于尾色如何，尚未确认，不必据此定论。平日相处，顺着它毛色温润、性情平和的一面，多些轻柔的陪伴与照料便好。",
+  "usage": {
+    "promptTokens": 690,
+    "completionTokens": 123,
+    "reasoningTokens": 0,
+    "totalTokens": 813
+  },
+  "finishReason": "stop",
+  "model": "deepseek-flash"
+}
