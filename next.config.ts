@@ -62,9 +62,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
       {
-        // 分片声明文件名固定、里面指向带哈希的文件：每次核对（未变回 304），免得指向已经换掉的旧文件。
+        // 分片声明（kai.css、song.css）：app/layout.tsx 的 href 带内容哈希（?v=），内容变了地址就变，和 woff2 一个道理。
+        // 只认带 ?v= 的请求：读不到哈希时退回的裸地址不缓存，照旧每次核对。
         source: "/fonts/:name(kai|song).css",
-        headers: [{ key: "Cache-Control", value: "public, no-cache" }],
+        has: [{ type: "query", key: "v", value: "[0-9a-f]{8}" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

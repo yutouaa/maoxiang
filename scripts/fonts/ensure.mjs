@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FONT_JOBS, MANIFEST, ROOT, WEB_DIR, WEB_FONTS } from './config.mjs'
+import { FONT_JOBS, MANIFEST, ROOT, WEB_DIR, WEB_FACES } from './config.mjs'
 import { buildFonts, inputFingerprint } from './build.mjs'
 import { checkCoverage } from './check.mjs'
 
@@ -12,7 +12,7 @@ export function isUpToDate(root = ROOT) {
   if (!FONT_JOBS.every((j) => fs.existsSync(j.out) && (!j.glyphList || fs.existsSync(j.glyphList)))) return false
   try {
     const m = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'))
-    const webFiles = [...WEB_FONTS.map((f) => f.css), ...(m.web ?? []).map((f) => path.join(WEB_DIR, f.file))]
+    const webFiles = [...WEB_FACES.map((f) => f.css), ...WEB_FACES.map((f) => f.license), ...(m.web ?? []).map((f) => path.join(WEB_DIR, f.file))]
     if (!m.web || !webFiles.every((f) => fs.existsSync(f))) return false
     return m.inputFingerprint === inputFingerprint(root)
   } catch {

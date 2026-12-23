@@ -1,11 +1,13 @@
-export function webCharsets(all: Set<string>, root?: string): { title: Set<string>; lore: Set<string>; rest: string[] }
+import type { WebFace } from './config.mjs'
+export const CHAR_SOURCES: Record<string, (ctx: { root: string }) => Iterable<string>>
+export function readSeasonStates(root?: string): string[]
+export function faceCharsets(face: WebFace, all: Iterable<string>, root?: string): { sets: { name: string; chars: string[] }[]; rest: string[] }
+export function faceFingerprintParts(face: WebFace, all: Iterable<string>, root?: string): string[]
 export function unicodeRange(chars: Iterable<string>): string
-import type { WebFont } from './config.mjs'
-export function buildWebFont(options: {
-  font: WebFont
-  data: Buffer
-  licenseFile: string
+export function buildWebFonts(options: {
+  faces: WebFace[]
+  loadSource: (face: WebFace) => { data: Buffer; license: string }
   all: Set<string>
   root?: string
   log?: (line: string) => void
-}): Promise<{ slice: string; file: string; bytes: number; chars: number }[]>
+}): Promise<{ face: string; slice: string; file: string; bytes: number; chars: number }[]>

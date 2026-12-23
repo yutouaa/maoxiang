@@ -1,18 +1,28 @@
-// 网页字体（T6-1 的延伸）：楷体给古籍引文，宋体给标题、按钮与干支。没装这两种系统字体的设备靠它们显示。
+// 网页字体（T6-1 的延伸）：楷体给古籍引文与正文，宋体给标题、按钮与干支。没装这两种系统字体的设备靠它们显示。
+// 配置驱动：config.mjs 的 WEB_FACES 列出每个字体面（族名、字重、字体源、常用字集、rest 片数），本文件按列表出片与 css，
+// 不认识具体的哪一个字体。加一个面、加一个字重，只改 config.mjs。
 // 按 unicode-range 切成几片，浏览器只下页面上真出现的那几片：
-//   title  界面里短句与标题用的字、干支五行，一般页面只要这一片
-//   lore   古籍引文与雅号用的字
-//   rest-N 其余常用字，猫名这类用户输入的字落到哪片下哪片
-// CSS 里同一个 font-family 范围重叠时，后声明的优先，所以顺序是 rest、lore、title。
+//   常用字集（sets，默认 lore 与 title） 界面短句、标题、干支五行、古籍引文用字，一般页面只要 title 这一片
+//   rest-N                               其余常用字，猫名这类用户输入的字落到哪片下哪片
+// CSS 里同一个 font-family 范围重叠时，后声明的优先，所以顺序是 rest、再按 sets 的声明顺序。
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import subsetFont from 'subset-font'
-import { ROOT, isIgnorableChar } from './config.mjs'
+import { ROOT, WEB_KEEP_FEATURES, isIgnorableChar } from './config.mjs'
 
-const BASE = '，。、；：？！“”‘’（）《》〈〉·—…〔〕「」『』〇×％%＋－' + '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无'
-/** 超过这个长度的文案是正文，正文用系统黑体，不算进标题那一片（万一用到，也会由 rest 片补上） */
+// 标题字集的固定部分：标点、干支五行，和代码里拼出来、扫描扫不到的字。
+// 「」『』：lib/reading/citations.ts 的 defaultRender 给引文套的括号，结果页用楷体显示（tests/card/fonts.test.ts 核对每个字都取得到）。
+// 貌：解读生成失败时的降级解读（lib/platform/fallback-reading.ts）与 mock 模式的小节标题「相貌与毛色」，用宋体显示。
+const BASE = '，。、；：？！“”‘’（）《》〈〉·—…〔〕「」『』〇×％%＋－' + '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无' + '貌'
+/** 超过这个长度的文案是正文，正文用系统黑体，不算进标题那一片（万一用到，也会由 rest 片补上）。多行 JSX 文本也按这个上限，别放大：放到 40 会把正文里的字白塞进标题片 */
 const SHORT = 16
+/** 这些文件里所有双引号字符串都算进标题片，不看长度：站名、口号、首页收尾句等跨页面共用的常量，其中有一句 17 字（SITE_CLOSING） */
+const WHOLE_FILE_LITERALS = ['components/site.ts']
+/** 每个物种目录下，里面 16 字以内的字符串都算进标题片的文件。新增一份页面用的文案/数据文件（如 care.json 的卡片标题、印章字）要加在这里，e2e/fonts.spec.ts 的页面请求表会兜底 */
+const TITLE_SPECIES_FILES = ['copy.json', 'features.json', 'pack.json', 'card.json', 'care.json']
+/** 旺相休囚死的出处：lib/contracts/chart.ts 的 SEASON_STATES，盘面「在月令中为「囚」」用宋体显示 */
+const SEASON_STATES_FILE = 'lib/contracts/chart.ts'
 
 function walkFiles(dir, match, out = []) {
   if (!fs.existsSync(dir)) return out
@@ -43,22 +53,60 @@ function speciesDirs(root) {
   return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name))
 }
 
+/** 读 SEASON_STATES（旺相休囚死）。文件在却找不到那一行就报错：悄悄漏字正是这里要防的事 */
+export function readSeasonStates(root = ROOT) {
+  const p = path.join(root, SEASON_STATES_FILE)
+  if (!fs.existsSync(p)) return []
+  const m = fs.readFileSync(p, 'utf8').match(/export const SEASON_STATES\s*=\s*\[([^\]]*)\]/)
+  if (!m) throw new Error(`${SEASON_STATES_FILE} 里找不到 SEASON_STATES，字体取字规则（scripts/fonts/web.mjs）要跟着改`)
+  return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])
+}
+
 /**
- * 三组字符。all 是网页字体要覆盖的全部字（标题字体的字符集）。
- * @returns {{ title: Set<string>, lore: Set<string>, rest: string[] }}
+ * 页面与组件源码里直接写的中文：
+ *  - 双引号字符串，16 字以内、写在一行里；
+ *  - JSX 文本 `>文字<`，16 字以内，可以跨行（缩进与换行折成一个空格再数字数）；
+ *  - WHOLE_FILE_LITERALS 里的文件，所有双引号字符串不限长度。
  */
-export function webCharsets(all, root = ROOT) {
+function sourceLiterals(root, out) {
+  for (const d of ['app', 'components']) {
+    for (const p of walkFiles(path.join(root, d), (n) => /\.tsx?$/.test(n))) {
+      const src = fs.readFileSync(p, 'utf8')
+      for (const m of src.matchAll(/"([^"\n]{1,16})"/g)) addChars(out, m[1])
+      for (const m of src.matchAll(/>([^<>{}]{1,400}?)</g)) {
+        const text = m[1].replace(/\s+/g, ' ').trim()
+        if ([...text].length <= SHORT) addChars(out, text)
+      }
+    }
+  }
+  for (const rel of WHOLE_FILE_LITERALS) {
+    const p = path.join(root, rel)
+    if (!fs.existsSync(p)) continue
+    for (const m of fs.readFileSync(p, 'utf8').matchAll(/"([^"\n]*)"/g)) addChars(out, m[1])
+  }
+}
+
+/** title：界面里短句与标题用的字、干支五行、ASCII 与标点 */
+function titleChars({ root }) {
   const title = new Set()
-  const lore = new Set()
   for (let cp = 0x21; cp <= 0x7e; cp++) title.add(String.fromCodePoint(cp))
   addChars(title, BASE)
-
+  addChars(title, readSeasonStates(root).join(''))
   for (const dir of speciesDirs(root)) {
-    for (const f of ['copy.json', 'features.json', 'pack.json', 'card.json']) {
+    for (const f of TITLE_SPECIES_FILES) {
       const p = path.join(dir, f)
       if (!fs.existsSync(p)) continue
       for (const s of strings(readJson(p), [])) if ([...s].length <= SHORT) addChars(title, s)
     }
+  }
+  sourceLiterals(root, title)
+  return title
+}
+
+/** lore：古籍引文、雅号与书名用的字（宋体的词条页 H1 没有雅号时取引文前 16 字，所以宋体也要有引文字） */
+function loreChars({ root }) {
+  const lore = new Set()
+  for (const dir of speciesDirs(root)) {
     for (const p of walkFiles(path.join(dir, 'lore'), (n) => /^03-.*\.json$/.test(n))) {
       const data = readJson(p)
       for (const e of Array.isArray(data) ? data : (data.entries ?? data.items ?? [])) {
@@ -66,16 +114,32 @@ export function webCharsets(all, root = ROOT) {
       }
     }
   }
-  // 页面与组件里直接写的中文（站名、404 标题等）
-  for (const d of ['app', 'components']) {
-    for (const p of walkFiles(path.join(root, d), (n) => /\.tsx?$/.test(n))) {
-      addChars(title, (fs.readFileSync(p, 'utf8').match(/"[^"\n]{1,16}"|>[^<>{}\n]{1,16}</g) ?? []).join('').replace(/[\x00-\x7f]/g, ''))
-    }
-  }
+  return lore
+}
 
-  for (const ch of title) lore.delete(ch)
-  const rest = [...all].filter((c) => !title.has(c) && !lore.has(c)).sort((a, b) => a.codePointAt(0) - b.codePointAt(0))
-  return { title, lore, rest }
+/** 命名字集来源。config.mjs 的 sets[].source 写名字；也可以直接写一个 (ctx) => Iterable<string> 的函数 */
+export const CHAR_SOURCES = { title: titleChars, lore: loreChars }
+
+const byCodepoint = (a, b) => a.codePointAt(0) - b.codePointAt(0)
+
+/**
+ * 一个字体面的字集：各常用字集（后声明的优先，同一个字只留在最后一个含它的集里；空集不出片）与 rest（all 里其余的字，按码位排）。
+ * @returns {{ sets: { name: string, chars: string[] }[], rest: string[] }}
+ */
+export function faceCharsets(face, all, root = ROOT) {
+  const ctx = { root }
+  const named = face.sets.map((s) => {
+    const fn = typeof s.source === 'function' ? s.source : CHAR_SOURCES[s.source]
+    if (!fn) throw new Error(`字体面 ${face.id}：字集 ${s.name} 的来源 ${String(s.source)} 不存在（已有：${Object.keys(CHAR_SOURCES).join('、')}，或写一个函数）`)
+    return { name: s.name, chars: new Set([...fn(ctx)].filter((c) => !isIgnorableChar(c))) }
+  })
+  const claimed = new Set()
+  for (let i = named.length - 1; i >= 0; i--) {
+    named[i].chars = new Set([...named[i].chars].filter((c) => !claimed.has(c)))
+    for (const c of named[i].chars) claimed.add(c)
+  }
+  const rest = [...all].filter((c) => !claimed.has(c)).sort(byCodepoint)
+  return { sets: named.filter((s) => s.chars.size > 0).map((s) => ({ name: s.name, chars: [...s.chars].sort(byCodepoint) })), rest }
 }
 
 const hex = (cp) => cp.toString(16).toUpperCase()
@@ -93,39 +157,78 @@ export function unicodeRange(chars) {
   return out.join(',')
 }
 
-export async function buildWebFont({ font, data, licenseFile, all, root = ROOT, log = console.log }) {
-  const dir = path.dirname(font.css)
-  fs.mkdirSync(dir, { recursive: true })
-  for (const n of fs.readdirSync(dir)) if (n.startsWith(`${font.id}-`) && n.endsWith('.woff2')) fs.rmSync(path.join(dir, n))
-
-  const { title, lore, rest } = webCharsets(all, root)
-  const size = Math.ceil(rest.length / font.restBlocks)
+/** 一个面要出的片，按 CSS 声明顺序：rest 在前，常用字集按配置顺序在后 */
+function planSlices(face, all, root) {
+  const { sets, rest } = faceCharsets(face, all, root)
   const slices = []
-  for (let i = 0; i < rest.length; i += size) {
-    const chars = rest.slice(i, i + size)
-    // rest 片只写首尾区间：中间夹着的 title、lore 字由后声明的那两片优先匹配
-    slices.push({ name: `rest-${slices.length}`, chars, range: `U+${hex(chars[0].codePointAt(0))}-${hex(chars.at(-1).codePointAt(0))}` })
+  if (face.restBlocks > 0 && rest.length) {
+    const size = Math.ceil(rest.length / face.restBlocks)
+    for (let i = 0; i < rest.length; i += size) {
+      const chars = rest.slice(i, i + size)
+      // rest 片只写首尾区间：中间夹着的常用字由后声明的那些片优先匹配
+      slices.push({ name: `rest-${slices.length}`, kind: 'rest', chars, range: `U+${hex(chars[0].codePointAt(0))}-${hex(chars.at(-1).codePointAt(0))}` })
+    }
   }
-  slices.push({ name: 'lore', chars: [...lore], range: unicodeRange(lore) })
-  slices.push({ name: 'title', chars: [...title], range: unicodeRange(title) })
+  for (const s of sets) slices.push({ name: s.name, kind: 'set', chars: s.chars, range: unicodeRange(s.chars) })
+  return slices
+}
 
+/** 给输入指纹用：每个面的每个常用字集的字，加上出片规则里会随配置变的部分 */
+export function faceFingerprintParts(face, all, root = ROOT) {
+  const { sets } = faceCharsets(face, all, root)
+  return [`web:${face.id}:${face.family}:${face.weight}:rest${face.restBlocks}:features=${(face.keepFeatures ?? WEB_KEEP_FEATURES).join(',')}:sets=${face.sets.map((s) => s.name).join(',')}`, ...sets.map((s) => `web-set:${face.id}:${s.name}:${s.chars.join('')}`)]
+}
+
+async function buildFace({ face, data, all, root, log, produced }) {
+  fs.mkdirSync(path.dirname(face.css), { recursive: true })
+  const slices = planSlices(face, all, root)
+  const keepFeatures = face.keepFeatures ?? WEB_KEEP_FEATURES
   const t0 = performance.now()
   // 先裁出全部要用的字、转成 TrueType，再从它切片：不必每片都把整套源字体解一遍
   const base = await subsetFont(data, slices.flatMap((s) => s.chars).join(''), { targetFormat: 'truetype' })
   const files = []
   const rules = []
   for (const s of slices) {
-    const buf = await subsetFont(base, s.chars.join(''), { targetFormat: 'woff2' })
+    const buf = await subsetFont(base, s.chars.join(''), { targetFormat: 'woff2', keepFeatures })
     // 文件名带内容哈希：可以长期缓存，换了字就换名
-    const file = `${font.id}-${s.name}.${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`
-    fs.writeFileSync(path.join(dir, file), buf)
-    files.push({ slice: s.name, file, bytes: buf.length, chars: s.chars.length })
-    rules.push(`@font-face{font-family:"${font.family}";src:url("/fonts/${file}") format("woff2");font-weight:${font.weight};font-display:swap;unicode-range:${s.range}}`)
+    const file = `${face.id}-${s.name}.${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`
+    fs.writeFileSync(path.join(path.dirname(face.css), file), buf)
+    produced.add(path.join(path.dirname(face.css), file))
+    files.push({ face: face.id, slice: s.name, file, bytes: buf.length, chars: s.chars.length })
+    rules.push(`@font-face{font-family:"${face.family}";src:url("/fonts/${file}") format("woff2");font-weight:${face.weight};font-display:swap;unicode-range:${s.range}}`)
   }
-  fs.writeFileSync(font.css, `${rules.join('\n')}\n`, 'utf8')
-  fs.copyFileSync(licenseFile, font.license)
-  const total = files.reduce((n, f) => n + f.bytes, 0)
-  const main = files.find((f) => f.slice === 'title')
-  log(`[fonts] web-${font.id.padEnd(5)} ${files.length} 片 共 ${(total / 1024).toFixed(0)} KB（标题片 ${(main.bytes / 1024).toFixed(0)} KB）  ${(performance.now() - t0).toFixed(0)} ms`)
-  return files
+  const kb = (n) => `${(n / 1024).toFixed(0)} KB`
+  const sets = files.filter((f, i) => slices[i].kind === 'set').map((f) => `${f.slice} ${kb(f.bytes)}`).join('、')
+  const restFiles = files.filter((f, i) => slices[i].kind === 'rest')
+  log(`[fonts] web-${face.id.padEnd(5)} ${files.length} 片 共 ${kb(files.reduce((n, f) => n + f.bytes, 0))}（${sets}；rest ${restFiles.length} 片，每片约 ${restFiles.length ? kb(restFiles.reduce((n, f) => n + f.bytes, 0) / restFiles.length) : '0 KB'}）  ${(performance.now() - t0).toFixed(0)} ms`)
+  return { files, rules }
+}
+
+/**
+ * 按 faces 列表出全部网页字体：每个面的分片 woff2，每个 css 路径一个声明文件，OFL 文本，清掉不再用的旧 woff2。
+ * @param {{ faces: object[], loadSource: (face: object) => { data: Buffer, license: string }, all: Set<string>, root?: string, log?: (line: string) => void }} options
+ * @returns {Promise<{ face: string, slice: string, file: string, bytes: number, chars: number }[]>}
+ */
+export async function buildWebFonts({ faces, loadSource, all, root = ROOT, log = console.log }) {
+  const ids = faces.map((f) => f.id)
+  if (new Set(ids).size !== ids.length) throw new Error(`字体面的 id 不能重复：${ids.join('、')}`)
+  const produced = new Set()
+  const manifest = []
+  const cssRules = new Map()
+  for (const face of faces) {
+    const { data, license } = loadSource(face)
+    const { files, rules } = await buildFace({ face, data, all, root, log, produced })
+    manifest.push(...files)
+    cssRules.set(face.css, [...(cssRules.get(face.css) ?? []), ...rules])
+    fs.mkdirSync(path.dirname(face.license), { recursive: true })
+    fs.copyFileSync(license, face.license)
+  }
+  for (const [css, rules] of cssRules) fs.writeFileSync(css, `${rules.join('\n')}\n`, 'utf8')
+  // 清掉不再用的旧分片（只动「名字.8 位哈希.woff2」这种本管线出的文件）
+  for (const dir of new Set(faces.map((f) => path.dirname(f.css)))) {
+    for (const n of fs.readdirSync(dir)) {
+      if (/\.[0-9a-f]{8}\.woff2$/.test(n) && !produced.has(path.join(dir, n))) fs.rmSync(path.join(dir, n))
+    }
+  }
+  return manifest
 }

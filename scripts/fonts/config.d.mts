@@ -14,7 +14,12 @@ export const FONT_JOBS: {
   out: string
   glyphList: string | null
 }[]
-export interface WebFont {
+export interface WebFaceSet {
+  name: string
+  /** CHAR_SOURCES（web.mjs）里的名字，或一个返回字符的函数 */
+  source: string | ((ctx: { root: string }) => Iterable<string>)
+}
+export interface WebFace {
   id: string
   family: string
   weight: string
@@ -23,9 +28,10 @@ export interface WebFont {
   licenseFile: string
   css: string
   license: string
+  sets: WebFaceSet[]
   restBlocks: number
+  keepFeatures?: string[]
 }
-export const WEB_FONT: WebFont
-export const WEB_SONG: WebFont
-export const WEB_FONTS: WebFont[]
+export const WEB_KEEP_FEATURES: string[]
+export const WEB_FACES: WebFace[]
 export function isIgnorableChar(ch: string): boolean
