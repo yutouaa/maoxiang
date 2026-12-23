@@ -50,9 +50,9 @@ describe("主题对比度（WCAG AA，普通文字 ≥ 4.5:1）", () => {
     for (const name of [...BACKGROUNDS, ...TEXT]) expect(token(SCOPES.纸面, `color-${name}`)).toBe(token(SCOPES.页面, `color-${name}`));
   });
 
-  it("主按钮、日柱牌：字在渐变的两端上", () => {
+  it("主按钮、日柱牌：字在平时与悬停、渐变的两端上", () => {
     for (const [ink, ends] of [
-      ["action-ink", ["action-from", "action-to"]],
+      ["action-ink", ["action", "action-hover"]],
       ["self-ink", ["self-from", "self-to"]],
     ] as const) {
       for (const bg of ends) expect(contrast(token(theme, ink), token(theme, bg)), `${ink} / ${bg}`).toBeGreaterThanOrEqual(4.5);

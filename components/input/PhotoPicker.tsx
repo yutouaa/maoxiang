@@ -120,7 +120,7 @@ export default memo(function PhotoPicker({
       <p className="field-label" id={labelId}>
         {copy.label}
       </p>
-      <p id={hintId} className="mb-3 text-sm leading-6 text-paper-dim">
+      <p id={hintId} className="mt-1.5 mb-3 text-sm leading-6 text-paper-dim empty:hidden">
         {copy.hint}
       </p>
 
@@ -136,7 +136,7 @@ export default memo(function PhotoPicker({
         onChange={pick}
       />
 
-      <div className={cx("rounded-[3px] border border-dashed border-(--color-line-strong) bg-ink-3/60 p-4", value && "flex items-start gap-4")}>
+      <div className={cx(value ? "flex items-center gap-4" : "mt-3")}>
         {value && (
           // eslint-disable-next-line @next/next/no-img-element -- blob: 预览，不走图片优化
           <img
@@ -145,7 +145,7 @@ export default memo(function PhotoPicker({
             width={value.width}
             height={value.height}
             decoding="async"
-            className="h-28 w-28 shrink-0 rounded-sm border border-(--color-line-strong) object-cover"
+            className="h-28 w-28 shrink-0 rounded-(--radius-control) object-cover"
           />
         )}
         <div className="min-w-0 flex-1">
@@ -160,11 +160,11 @@ export default memo(function PhotoPicker({
           )}
           <div
             ref={actionsRef}
-            className={cx("flex flex-wrap gap-x-3 gap-y-2", value && "mt-2")}
+            className={value ? "mt-2 flex flex-wrap gap-x-3 gap-y-2" : "btn-row"}
             onPointerEnter={preloadPrepare}
             onFocus={preloadPrepare}
           >
-            <Button variant="secondary" className={value ? "text-base! tracking-[0.15em]!" : undefined} onClick={() => open(chooseRef.current)}>
+            <Button variant="secondary" onClick={() => open(chooseRef.current)}>
               {copy.choose}
             </Button>
             {/* 「拍照」靠 capture 唤起相机，只有手机、平板这类触控设备上才有意义；电脑上它只会弹出和「选择照片」一样的文件框 */}

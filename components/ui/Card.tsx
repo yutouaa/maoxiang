@@ -4,11 +4,11 @@ import Seal from "./Seal";
 
 const TONES = {
   paper: "frame",
-  /** 深青底：一页里最要紧的那一块（盘面） */
-  deep: "on-deep damask frame frame-corners",
+  /** 红绫底：一页里最要紧的那一块（盘面） */
+  deep: "on-deep damask frame",
 } as const;
 
-/** 卡片：双线金框。传 title 时用 aria-labelledby 关联标题；seal 是标题前的朱印，一个字 */
+/** 卡片：一张信笺。传 title 时用 aria-labelledby 关联标题；seal 是标题前的朱印，一个字 */
 export default function Card({
   title,
   id,

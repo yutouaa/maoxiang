@@ -61,7 +61,7 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
         <span className="text-paper-dim">{fill(copy.summary, { book: citation.book, layer: citation.layer })}</span>
       </summary>
       <div className="pb-2">
-        <div className="bg-ink-3 p-4 [overflow-wrap:anywhere]">
+        <div className="rounded-(--radius-control) bg-ink-3 p-4 [overflow-wrap:anywhere]">
           <p className="text-xs tracking-[0.2em] text-paper-dim">{copy.quote}</p>
           <blockquote className="font-kai mt-1 border-l border-cinnabar pl-3 text-lg leading-8 text-paper" data-testid="citation-quote">
             {citation.quote}
@@ -88,7 +88,7 @@ function MoreHits({ hits, copy, entryHref }: { hits: LoreHit[]; copy: ReadingCop
       <summary className="flex min-h-11 cursor-pointer items-center gap-x-2 text-sm text-gold">{fill(copy.more.summary, { count: hits.length })}</summary>
       <ul className="space-y-3 pb-2">
         {hits.map((h) => (
-          <li key={h.entryId} className="rounded-sm bg-ink-3 p-3 [overflow-wrap:anywhere]">
+          <li key={h.entryId} className="rounded-(--radius-control) bg-ink-3 p-3 [overflow-wrap:anywhere]">
             <blockquote className="font-kai border-l-2 border-cinnabar pl-3 leading-8 text-paper">{h.quote}</blockquote>
             <p className="mt-2 text-xs leading-6 text-paper-dim">
               {h.strength === "full" ? copy.more.full : copy.more.partial} · {h.citation.book} · {h.citation.layer}

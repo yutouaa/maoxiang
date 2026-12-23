@@ -218,7 +218,7 @@ test.describe("结果页：识别可改", () => {
     test("点芯片改毛色：出现选项，保存后按全量清单 PUT，芯片更新为「已手选」", async ({ page }) => {
       const seen = await mockApi(page, exact, { record: draftRecord({ features: exact.features, lore: exact.lore }) });
       await page.goto(`/cat/r/${exact.id}`);
-      await page.getByRole("button", { name: "修改：毛色，纯白" }).click();
+      await page.getByRole("button", { name: /^毛色\s*：\s*纯白.*修改$/ }).click();
       const editor = page.getByRole("group", { name: /修改「毛色」/ });
       await expect(editor.locator("legend")).toBeFocused();
       await page.getByRole("radio", { name: /^纯黑/ }).check();
@@ -239,7 +239,7 @@ test.describe("结果页：识别可改", () => {
       await mockApi(page, exact, { record: draftRecord({ features: exact.features }) });
       await page.route("**/api/cat/readings/*/features", (r) => r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: { code: "invalid_features", message: "有特征不在词表里。" } }) }));
       await page.goto(`/cat/r/${exact.id}`);
-      await page.getByRole("button", { name: "修改：眼色，金" }).click();
+      await page.getByRole("button", { name: /^眼色\s*：\s*金.*修改$/ }).click();
       await page.getByRole("radio", { name: /^银/ }).check();
       await page.getByRole("button", { name: "保存" }).click();
       await expect(page.locator("#features").getByRole("alert")).toContainText("有特征不在词表里。");

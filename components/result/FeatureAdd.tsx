@@ -13,7 +13,6 @@ export function FeatureAddTrigger({ copy, onOpen }: { copy: Copy; onOpen: () => 
       variant="secondary"
       onClick={onOpen}
       data-focus="add"
-      className="text-base! tracking-[0.15em]!"
     >
       {copy.add}
     </Button>
@@ -54,34 +53,36 @@ export function FeatureAddPicker({
 
   return (
     <form
-      className="rounded-sm border border-(--color-line) p-3"
+      className="border-t border-(--color-line)"
       onKeyDown={onKeyDown}
       onSubmit={(e) => {
         e.preventDefault();
         if (picked) onPick(picked);
       }}
     >
-      <label className="field-label" htmlFor={selectId}>
-        {copy.addPick}
-      </label>
-      <select
-        id={selectId}
-        ref={selectRef}
-        className="field-input"
-        value={picked}
-        onChange={(e) => setPicked(e.target.value)}
-      >
-        <option value="" disabled>
-          —
-        </option>
-        {options.map((f) => (
-          <option key={f.id} value={f.id}>
-            {f.id}
+      <div className="border-b border-(--color-line) pt-3">
+        <label className="field-label" htmlFor={selectId}>
+          {copy.addPick}
+        </label>
+        <select
+          id={selectId}
+          ref={selectRef}
+          className="field-input"
+          value={picked}
+          onChange={(e) => setPicked(e.target.value)}
+        >
+          <option value="" disabled>
+            —
           </option>
-        ))}
-      </select>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <Button type="submit" disabled={!picked} className="px-6!">
+          {options.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.id}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button type="submit" disabled={!picked}>
           {copy.addConfirm}
         </Button>
         <Button variant="ghost" onClick={onCancel}>

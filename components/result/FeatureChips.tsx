@@ -1,7 +1,6 @@
-import { memo, useId, type CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import type { FeaturesJSON } from "@/lib/contracts";
 import type { SpeciesCopy } from "../copy/schema";
-import Chip from "../ui/Chip";
 import Swatch from "./Swatch";
 import { findAtom, type FeatureAtom, type FeatureVocab } from "./vocab";
 
@@ -12,38 +11,38 @@ type Item = FeaturesJSON["features"][number];
 const LOW_CONFIDENCE = 0.6;
 
 /**
- * 来源标记。三种来源都有文字，不靠颜色区分：已手选、待核对写在芯片上；
+ * 来源标记。三种来源都有文字，不靠颜色区分：已手选、待核对写在行里；
  * 普通的模型识别不占版面，只给读屏补一句「AI 识别」。
  */
-function SourceMark({ id, item, low, copy }: { id: string; item: Item; low: boolean; copy: Copy }) {
+function SourceMark({ item, low, copy }: { item: Item; low: boolean; copy: Copy }) {
   if (item.source === "user") {
     return (
-      <span id={id} className="text-xs text-paper-dim">
+      <span className="text-sm text-paper-dim">
         {copy.chip.user}
       </span>
     );
   }
   if (low) {
     return (
-      <span id={id} className="text-xs text-cinnabar-text">
+      <span className="text-sm text-cinnabar-text">
         {copy.chip.lowConfidence}
       </span>
     );
   }
   return (
-    <span id={id} className="sr-only">
+    <span className="sr-only">
       {copy.chip.model}
     </span>
   );
 }
 
 /**
- * 一枚芯片。可改的是展开按钮：名字沿用「修改：特征，取值」，来源标记经 aria-describedby 补在后面
- * （aria-label 会盖掉按钮里的文字，标记不挂上去读屏就听不到）；
- * 展开后的表单用 aria-controls 指过去。不可改的就是静态芯片，标记直接在文字里。
- * memo：改一枚芯片只动展开状态，不会让其余芯片重渲染（onEdit 要保持引用稳定）。
+ * 清单里的一行：项目、色样、取值（带白话叫法）、来源、「修改」。列宽固定，有没有色样、白话，各行的字都在同一条线上。
+ * 可改的整行是展开按钮，名字就是行里看得见的字，读作「毛色：纯白 通身白，已手选，修改」，语音控制照着念也点得到；
+ * 展开后的表单用 aria-controls 指过去。不可改的就是静态的一行，标记直接在文字里。
+ * memo：改一行只动展开状态，不会让其余行重渲染（onEdit 要保持引用稳定）。
  */
-const FeatureChip = memo(function FeatureChip({
+const FeatureRow = memo(function FeatureRow({
   item,
   index,
   editable,
@@ -64,41 +63,49 @@ const FeatureChip = memo(function FeatureChip({
   copy: Copy;
   onEdit: (feature: string) => void;
 }) {
-  const markId = useId();
   const low = item.source === "model" && item.confidence < LOW_CONFIDENCE;
-  const tone = low ? "cinnabar" : "gold";
-  const label = (
+  const cells = (
     <>
-      {atom?.swatch && <Swatch colors={atom.swatch} />}
-      {item.feature}：{item.value}
-      {/* 空格是给文字内容的：芯片是弹性布局，看不出它，但可及名称要和文字内容对得上 */}
-      {atom?.plain && " "}
-      {atom?.plain && <span className="text-xs text-paper-dim">{atom.plain}</span>}
-      <SourceMark id={markId} item={item} low={low} copy={copy} />
+      {/* 冒号、逗号是给读屏断句的，画面上靠列宽分开 */}
+      <span className="feature-row__name">
+        {item.feature}
+        <span className="sr-only">：</span>
+      </span>
+      <span className="feature-row__swatch">{atom?.swatch && <Swatch colors={atom.swatch} />}</span>
+      <span className="feature-row__value">
+        <strong>{item.value}</strong>
+        {atom?.plain && " "}
+        {atom?.plain && <span className="text-paper-dim">{atom.plain}</span>}
+        <span className="sr-only">，</span>
+      </span>
+      <SourceMark item={item} low={low} copy={copy} />
     </>
   );
   return (
-    // data-focus：保存或取消后，外层按它找回焦点该回到的芯片
+    // data-focus：保存或取消后，外层按它找回焦点该回到的那一行
     <li data-focus={`chip:${item.feature}`} className="ink-in" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
       {editable ? (
-        <Chip
-          tone={tone}
+        <button
+          type="button"
+          className="feature-row"
           onClick={() => onEdit(item.feature)}
           aria-expanded={expanded}
           aria-controls={expanded ? controls : undefined}
-          aria-label={`${copy.edit}：${item.feature}，${item.value}${atom?.plain ? ` ${atom.plain}` : ""}`}
-          aria-describedby={markId}
         >
-          {label}
-        </Chip>
+          {cells}
+          <span className="feature-row__edit">
+            <span className="sr-only">，</span>
+            {copy.edit}
+          </span>
+        </button>
       ) : (
-        <Chip tone={tone}>{label}</Chip>
+        <div className="feature-row">{cells}</div>
       )}
     </li>
   );
 });
 
-/** 识别出来的特征芯片。editable：哪些特征可以改（词表里「照片可观察」的）；editing：正在改的那一项 */
+/** 识别出来的面相清单。editable：哪些特征可以改（词表里「照片可观察」的）；editing：正在改的那一项 */
 export default function FeatureChips({
   items,
   editable,
@@ -117,9 +124,9 @@ export default function FeatureChips({
   onEdit: (feature: string) => void;
 }) {
   return (
-    <ul className="mt-4 flex flex-wrap gap-2" aria-label={copy.title}>
+    <ul className="feature-rows mt-4" aria-label={copy.title}>
       {items.map((item, index) => (
-        <FeatureChip
+        <FeatureRow
           key={`${item.feature}-${item.value}`}
           item={item}
           index={index}

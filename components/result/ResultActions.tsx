@@ -88,13 +88,13 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, byAc
           onKeyDown={(e) => {
             if (e.key === "Escape" && !deleting) setConfirming(false);
           }}
-          className="rounded-sm border border-cinnabar-text bg-ink-3 p-4"
+          className="rounded-(--radius-control) border border-cinnabar-text/45 bg-ink-3 p-4"
         >
           <p id={confirmId} className="leading-7">
             {copy.deleteConfirm}
           </p>
           <div className="mt-3 flex gap-3">
-            <Button loading={deleting} onClick={() => void remove()} className="px-6!">
+            <Button loading={deleting} onClick={() => void remove()}>
               {deleting ? copy.deleting : copy.deleteYes}
             </Button>
             <Button variant="ghost" data-action="cancel" onClick={() => setConfirming(false)} disabled={deleting}>

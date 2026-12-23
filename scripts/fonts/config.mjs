@@ -141,6 +141,10 @@ export const WEB_FACES = [
     css: path.join(WEB_DIR, 'song.css'),
     license: path.join(WEB_DIR, 'OFL-NotoSerifSC.txt'),
     sets: TITLE_SETS,
+    // 空格也由它出，总高与楷体相同：不写的话行高和基线落到系统字体上，按钮里的字会比框的正中高出近 2 px，
+    // 和同一行的楷体下拉、选项对不齐。宋体的字面比楷体略高，再放低约 0.04em，两种字都落在框的正中
+    spaceIn: 'title',
+    metrics: 'ascent-override:102%;descent-override:16.4%',
     restBlocks: 96,
   },
 ]

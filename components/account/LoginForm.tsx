@@ -116,7 +116,7 @@ export default function LoginForm({ onSignedIn }: { onSignedIn: (user: AccountUs
     <div className="space-y-5">
       {step === "phone" ? (
         <form onSubmit={onPhoneSubmit} noValidate className="space-y-5" aria-label="手机号登录">
-          <div>
+          <div className="slip-row [--slip-label-wide:5rem] [--slip-label:4.5rem]">
             <label className="field-label" htmlFor={phoneId}>
               手机号
             </label>
@@ -138,7 +138,7 @@ export default function LoginForm({ onSignedIn }: { onSignedIn: (user: AccountUs
               aria-invalid={error ? true : undefined}
               aria-describedby={`${phoneId}-hint`}
             />
-            <p id={`${phoneId}-hint`} className="mt-2 text-sm text-paper-dim">
+            <p id={`${phoneId}-hint`} className="slip-note">
               只支持中国大陆手机号。没有账号会自动创建；号码只用来收验证码，页面上只显示打码后的样子。
             </p>
           </div>
@@ -150,7 +150,7 @@ export default function LoginForm({ onSignedIn }: { onSignedIn: (user: AccountUs
       ) : (
         <form onSubmit={(ev) => void onCodeSubmit(ev)} noValidate className="space-y-5" aria-label="输入验证码">
           {sentNote && <Notice>{sentNote}</Notice>}
-          <div>
+          <div className="slip-row [--slip-label-wide:5rem] [--slip-label:4.5rem]">
             <label className="field-label" htmlFor={codeId}>
               验证码{phone ? `（${maskPhone(phone)}）` : ""}
             </label>

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Chip from "@/components/ui/Chip";
+import Choice from "@/components/ui/Choice";
 import Divider from "@/components/ui/Divider";
 import InkLoader from "@/components/ui/InkLoader";
 import Notice from "@/components/ui/Notice";
@@ -16,12 +17,12 @@ describe("基础组件", () => {
     expect(html(<Seal char="相" />)).toContain('aria-hidden="true"');
   });
 
-  it("芯片：无 onClick 是静态文字，有 onClick 是按钮并带按下状态", () => {
+  it("标签是静态文字；选项是按钮并带按下状态", () => {
     expect(html(<Chip>三色</Chip>)).toMatch(/^<span/);
     const btn = html(
-      <Chip onClick={() => {}} pressed>
-        可改
-      </Chip>,
+      <Choice onClick={() => {}} pressed>
+        可选
+      </Choice>,
     );
     expect(btn).toMatch(/^<button type="button"/);
     expect(btn).toContain('aria-pressed="true"');

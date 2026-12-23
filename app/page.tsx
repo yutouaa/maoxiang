@@ -108,7 +108,7 @@ export default async function Home() {
                 {start.label}
               </LinkButton>
               {only && sources.length > 0 && (
-                <LinkButton href={`/${only.id}/lore`} variant="secondary" className="min-w-[9.75rem] bg-ink-2! px-4! sm:min-w-44">
+                <LinkButton href={`/${only.id}/lore`} variant="secondary" className="min-w-[9.75rem] px-4! sm:min-w-44">
                   翻看古籍
                 </LinkButton>
               )}
@@ -128,7 +128,7 @@ export default async function Home() {
         </div>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {SITE_STEPS.map((s, i) => (
-            <li key={s.n} className="frame scroll-reveal p-[7px]">
+            <li key={s.n} className="frame scroll-reveal p-2">
               {pictures[i]}
               <div className="px-5 pt-6 pb-7">
                 <h3 className="flex items-baseline gap-3 text-xl tracking-[0.08em] text-paper">
@@ -173,7 +173,7 @@ export default async function Home() {
                   </Link>
                 )}
               </div>
-              <div className="on-paper frame frame-corners scroll-reveal min-w-0 px-5 py-6 sm:px-8 sm:py-8">
+              <div className="on-paper frame scroll-reveal min-w-0 px-5 py-6 sm:px-8 sm:py-8">
                 <ul className="ruled ruled--wide h-[21rem] text-xl sm:h-[25rem] sm:text-[1.375rem]">
                   {quotes.map((q) => (
                     <li key={q.quote}>

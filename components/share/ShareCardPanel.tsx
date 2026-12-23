@@ -200,7 +200,7 @@ export function ShareCardPanel({ species, id, photo = null, pet = null, labels, 
     <div ref={rootRef} onFocus={() => setNear(true)} role="group" className={className} aria-label={L.title} data-testid="share-card-panel">
       <div className="mx-auto w-full max-w-sm">
         {loadFailed ? (
-          <p role="alert" className="border border-line p-4 text-center text-paper-dim">
+          <p role="alert" className="rounded-(--radius-control) border border-line p-4 text-center text-paper-dim">
             {L.loadFailed}
           </p>
         ) : (

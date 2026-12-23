@@ -197,11 +197,11 @@ export default function FeaturePanel({
         {/* 锁定后不再提「请核对、请补选」这类状态 */}
         <FeatureStatus copy={copy} recognizing={recognizing} status={locked ? undefined : status} reasons={reasons} />
 
-        {/* 识别结果到了会长在这里：先占三枚芯片的位置，结果一到原地换成真芯片 */}
+        {/* 识别结果到了会长在这里：先占三行的位置，结果一到原地换成真的 */}
         {recognizing && (
-          <div aria-hidden="true" className="mt-4 flex flex-wrap gap-2">
-            {[7, 6, 8].map((w, i) => (
-              <span key={i} className="skeleton h-11" style={{ width: `${w}rem` }} />
+          <div aria-hidden="true" className="mt-4 space-y-3">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="skeleton block h-10" />
             ))}
           </div>
         )}

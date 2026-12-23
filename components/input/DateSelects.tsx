@@ -100,13 +100,14 @@ export default memo(function DateSelects({
   }
 
   const days = Array.from({ length: dayCount(value.year, value.month) }, (_, i) => i + 1);
-  const cols = parts === "ymd" ? "grid-cols-[1.3fr_1fr_1fr]" : "grid-cols-[1.3fr_1fr]";
+  // 窄屏给年份多留一点；够宽时三等分，和上面的选项对齐（只有年月时空出第三格）
+  const cols = parts === "ymd" ? "grid-cols-[1.25fr_1fr_1fr] sm:grid-cols-3" : "grid-cols-[1.25fr_1fr] sm:grid-cols-3";
   const common = { invalid: Boolean(error), describedBy };
 
   return (
-    <fieldset id={id} className="min-w-0 border-0 p-0" aria-describedby={describedBy}>
+    <fieldset id={id} className="slip-row slip-row--date" aria-describedby={describedBy}>
       <legend className="field-label">{legend}</legend>
-      <div className={`grid gap-3 ${cols}`}>
+      <div className={`field-group ${cols}`}>
         <DateSelect
           {...common}
           name={`${id}-year`}
@@ -141,12 +142,12 @@ export default memo(function DateSelects({
         )}
       </div>
       {hint && (
-        <p id={hintId} className="mt-2 text-sm leading-6 text-paper-dim">
+        <p id={hintId} className="slip-note">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-2 text-sm leading-6 text-cinnabar-text">
+        <p id={errorId} className="slip-note slip-note--error">
           {error}
         </p>
       )}

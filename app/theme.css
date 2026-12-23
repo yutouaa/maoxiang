@@ -13,8 +13,8 @@
  */
 @theme {
   --color-ink: #f7eee9;
-  --color-ink-2: #fffaf6;
-  --color-ink-3: #efe0d9;
+  --color-ink-2: #fffcf8;
+  --color-ink-3: #f9efe8;
   --color-paper: #3b171c;
   --color-paper-dim: #76565a;
   --color-cinnabar: #a3212f;
@@ -23,9 +23,10 @@
   --color-seal-ink: #fff1e2;
   --color-gold: #8a5a12;
   --color-gilt: #c39a4e;
-  --color-line: rgba(158, 104, 74, 0.3);
-  /* 控件边界：在三档底色上都 ≥ 3:1（WCAG 1.4.11） */
-  --color-line-strong: #a87c5c;
+  /* 信笺上的朱线：一行一项，靠它隔开 */
+  --color-line: rgba(163, 33, 47, 0.22);
+  /* 要认得出边界的地方用这条：在三档底色上都 ≥ 3:1（WCAG 1.4.11） */
+  --color-line-strong: #b06468;
 
   /* 绛红：大色块、选中态、页脚 */
   --color-deep: #5f1420;
@@ -47,7 +48,13 @@
   --text-base--line-height: 1.7;
 
   /* 摊在桌上的一张纸的影子：带一点绛红，不用纯黑 */
-  --shadow-sheet: 0 28px 60px -34px color-mix(in srgb, var(--color-deep) 65%, transparent);
+  --shadow-sheet: 0 24px 50px -36px color-mix(in srgb, var(--color-deep) 60%, transparent);
+
+  /* 控件：按钮、输入框、下拉、选项都是这一个高度；圆角三档，信笺、按钮、小标签 */
+  --control-h: 3.25rem;
+  --radius-sheet: 0.875rem;
+  --radius-control: 0.625rem;
+  --radius-tag: 0.375rem;
 
   --breakpoint-xs: 22rem;
 
@@ -69,19 +76,17 @@
   /* 画上绢地的颜色：图还没到时先垫着它，免得闪白 */
   --silk: #eedcd1;
 
-  /* 角花（自绘的双线折角） */
-  --corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(0 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(90 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(180 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
-  --corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cg transform='rotate(270 15 15)' fill='none' stroke='%23c39a4e'%3E%3Cpath d='M1.5 30V1.5H30' stroke-width='3'/%3E%3Cpath d='M7 28V7H28M7 16c5.5 0 9-3.5 9-9'/%3E%3C/g%3E%3C/svg%3E");
+  /* 朱笔圈：当遮罩用，颜色跟着底色走。一笔画成，起笔与收笔在左上角错开一点 */
+  --ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M22 4.5C44 1 78 1.5 91 9c10 6 8 18-6 23.5C68 38.5 30 39 13 33 0 28 0 14 12 8 26 1.5 55 1 76 4.5' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  /* 信笺里面的那圈细线 */
+  --sheet-line: rgba(163, 33, 47, 0.34);
 
   /* 绛红块上的大标题 */
   --title-on-deep: #f3d79b;
   /* 主按钮 */
-  --action-from: #a32635;
-  --action-to: #7f1624;
-  --action-edge: #5f0f1b;
-  --action-ink: #fdeccb;
+  --action: #a3212f;
+  --action-hover: #8c1a27;
+  --action-ink: #fff4e4;
   --action-glint: #ffd9b0;
   /* 干支牌的底；日柱（命主自己）那一块是实心金牌 */
   --plaque: rgba(58, 6, 16, 0.5);
@@ -114,19 +119,21 @@
   --color-cinnabar-text: #ffb8a6;
   --color-line: rgba(237, 201, 135, 0.28);
   --color-line-strong: rgba(237, 201, 135, 0.66);
+  --sheet-line: rgba(237, 201, 135, 0.42);
   background-color: var(--color-ink);
   color: var(--color-paper);
 }
 .on-paper {
   --color-ink: #f7eee9;
-  --color-ink-2: #fffaf6;
-  --color-ink-3: #efe0d9;
+  --color-ink-2: #fffcf8;
+  --color-ink-3: #f9efe8;
   --color-paper: #3b171c;
   --color-paper-dim: #76565a;
   --color-gold: #8a5a12;
   --color-cinnabar-text: #a02331;
-  --color-line: rgba(158, 104, 74, 0.3);
-  --color-line-strong: #a87c5c;
+  --color-line: rgba(163, 33, 47, 0.22);
+  --color-line-strong: #b06468;
+  --sheet-line: rgba(163, 33, 47, 0.34);
   background-color: var(--color-ink);
   color: var(--color-paper);
 }
