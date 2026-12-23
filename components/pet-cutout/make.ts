@@ -1,7 +1,8 @@
 // 照片 → 抠好的透明底图（或抠不好时的方形裁切）。只在浏览器里跑，按需加载。
 // 照片只在本机内存里读和画：这里没有任何网络调用；模型和运行时由 worker 从本站取。
-import { MODEL_SIZE, analyze, guidedFilter, isGoodMatte, keepLargest, normalize, resize, toTensor, writeForeground } from './matte'
+import { MODEL_SIZE, toTensor } from './matte'
 import { runModel } from './engine'
+import { startPost } from './post'
 
 export interface CutoutRecord {
   blob: Blob
@@ -59,30 +60,26 @@ async function decode(file: Blob): Promise<HTMLCanvasElement | null> {
   }
 }
 
-/** 抠图。模型跑不了或抠得不好返回 null。 */
+/** 抠图。模型跑不了或抠得不好返回 null。推理之后的计算在另一个线程里做（post.ts），这里只取像素、写像素。 */
 async function cut(photo: HTMLCanvasElement): Promise<CutoutRecord | null> {
   const { width: w, height: h } = photo
   const small = canvasOf(MODEL_SIZE, MODEL_SIZE)
   small.ctx.drawImage(photo, 0, 0, MODEL_SIZE, MODEL_SIZE)
-  const raw = await runModel(toTensor(small.ctx.getImageData(0, 0, MODEL_SIZE, MODEL_SIZE).data))
+  const input = toTensor(small.ctx.getImageData(0, 0, MODEL_SIZE, MODEL_SIZE).data)
 
-  const ctx = photo.getContext('2d')!
-  const pixels = ctx.getImageData(0, 0, w, h)
-  const luma = new Float32Array(w * h)
-  for (let i = 0; i < w * h; i++) luma[i] = (0.299 * pixels.data[i * 4] + 0.587 * pixels.data[i * 4 + 1] + 0.114 * pixels.data[i * 4 + 2]) / 255
-  const radius = Math.max(2, Math.round(Math.max(w, h) / 160))
-  const mask = guidedFilter(luma, resize(normalize(raw), MODEL_SIZE, MODEL_SIZE, w, h), w, h, radius, 1e-4)
-  // 两头压实，免得背景上蒙一层淡影
-  for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, Math.max(0, (mask[i] - 0.3) / 0.6))
-  const share = keepLargest(mask, w, h)
-  const stats = analyze(mask, w, h, share)
-  if (!isGoodMatte(stats)) return null
-
-  writeForeground(pixels.data, mask, w, h, radius * 2)
-  const { x, y, width, height } = stats.box!
-  const out = canvasOf(width, height)
-  out.ctx.putImageData(pixels, -x, -y, x, y, width, height)
-  return { blob: await toBlob(out.canvas, 'image/png'), width, height, kind: 'cutout' }
+  const post = startPost()
+  try {
+    const raw = await runModel(input)
+    // getImageData 取的是副本，photo 画布不会被改；线程失败要重取时也是原样的照片
+    const grab = () => photo.getContext('2d')!.getImageData(0, 0, w, h).data
+    const cutout = await post.run(grab, w, h, raw)
+    if (!cutout) return null
+    const out = canvasOf(cutout.width, cutout.height)
+    out.ctx.putImageData(new ImageData(cutout.rgba, cutout.width, cutout.height), 0, 0)
+    return { blob: await toBlob(out.canvas, 'image/png'), width: cutout.width, height: cutout.height, kind: 'cutout' }
+  } finally {
+    post.close()
+  }
 }
 
 /** 退路：方形裁切（脸一般偏上），给圆窗用。 */
@@ -98,11 +95,11 @@ async function square(photo: HTMLCanvasElement): Promise<CutoutRecord> {
 export async function buildCutout(file: Blob): Promise<CutoutRecord | null> {
   const photo = await decode(file)
   if (!photo) return null
-  // 先裁好方图：cut 会改画布里的像素
-  const fallback = await square(photo)
   try {
-    return (await cut(photo)) ?? fallback
+    const cutout = await cut(photo)
+    if (cutout) return cutout
   } catch {
-    return fallback
+    // 推理线程起不来、超时、后处理出错：都退回方形
   }
+  return square(photo)
 }
