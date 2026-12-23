@@ -164,7 +164,7 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 - **静态图的缓存头**：`/art/*`、`/pets/*`、`/icon.svg` 是 `public, max-age=86400, stale-while-revalidate=604800`（`next.config.ts`，只在生产构建里带，`next dev` 不缓存）。回访时不再逐张条件请求；同一张图被 `<img>`（no-cors）和 CSS `mask-image`（cors）各取一次，两份缓存条目都直接走磁盘。文件名不带哈希，所以**换图要换新文件名**（[art.md](art.md)「换照片」）。`/fonts/*.woff2`、`/pet-cutout/*`、`/_next/static` 本来就是 immutable。
 - **红绫预载**：内页题头（`components/ui/PageHead.tsx`）与输入页（`app/[species]/page.tsx`）在服务端渲染时调用 `react-dom` 的 `preload("/art/damask.webp", { as: "image", fetchPriority: "high" })`，输出 `<link rel="preload">`（动态页还有 `Link` 响应头）。这两处的最大内容绘制是 CSS 背景里的红绫，不预载就要等样式表下完才去发现它。同源不需要 preconnect，CSP 不用动。Next 会把 `app/not-found.tsx` 序列化进每页的 flight 数据，里面的 `PageHead` 也会执行 `preload`，所以首页响应头里也有这一条，无害。
-- **`/account` 的加载占位**：`AccountView` 的加载态把墨滴放在一个与未登录登录卡同高的盒子里（`min-h-[17.6rem] min-[25rem]:min-h-[16.1rem] sm:min-h-[15.6rem]`，360 到 390px 宽的手机约 281px，再宽一点的 257px，桌面 249px；改了登录卡的排版要重量一次），会话回来换成登录卡时页脚不再下移（CLS 0.06 -> 0）。**预留只加在加载分支**，不要加在 `app/account/page.tsx` 的 `section` 上：「账号功能暂未开放」「请求失败」两态比登录卡矮，会多出一截空白。已登录态的高度不同，不求吻合。代价是另外两态（账号功能未开放、请求失败）回来时页脚会从占位高度上移约 110～140px（CLS 约 0.04，低于 0.1 的「良好」线；默认的未登录首访是 0）。测手机 CLS 要带 Fast 3G 加 4 倍 CPU 降速：不降速时 Playwright 的手机仿真会把加载后几百毫秒内的偏移标成 `hadRecentInput`，不计入。
+- **`/account` 的加载占位**：`AccountView` 的加载态把墨滴放在一个与未登录登录卡同高的盒子里（`min-h-[17.9rem] min-[25rem]:min-h-[16.4rem] sm:min-h-[15.9rem]`，360 到 390px 宽的手机约 286px，再宽一点的 262px，桌面 254px；改了登录卡的排版要重量一次），会话回来换成登录卡时页脚不再下移（CLS 0.06 -> 0）。**预留只加在加载分支**，不要加在 `app/account/page.tsx` 的 `section` 上：「账号功能暂未开放」「请求失败」两态比登录卡矮，会多出一截空白。已登录态的高度不同，不求吻合。代价是另外两态（账号功能未开放、请求失败）回来时页脚会从占位高度上移约 110～140px（CLS 约 0.04，低于 0.1 的「良好」线；默认的未登录首访是 0）。测手机 CLS 要带 Fast 3G 加 4 倍 CPU 降速：不降速时 Playwright 的手机仿真会把加载后几百毫秒内的偏移标成 `hadRecentInput`，不计入。
 
 ## 结果页的两栏
 
@@ -172,20 +172,25 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 ## 控件：朱笔圈选（12-23）
 
-用户在三个方向里选定的控件样式：表单像一张信笺，一行一项，左边项目名、右边填的内容，行间一道朱线；选中的那个用朱笔圈起来。样式都在 `app/globals.css`，尺寸与颜色在 `app/theme.css`。写新页面照着用，不要另起一套边框和高度。
+用户在三个方向里选定的控件样式：表单像一张信笺，一行一项，左边项目名、右边填的内容；选中的那个用朱笔圈起来。当天又按「边框看起来太硬」把线条整体放软：**没有实线边框**，能靠留白和底色分开就不画线。样式都在 `app/globals.css`，尺寸与颜色在 `app/theme.css`。写新页面照着用，不要另起一套边框和高度。
 
 | 要做什么 | 用什么 |
 |---|---|
-| 一张纸 | `.frame`（`Card`）：圆角 `--radius-sheet`，里面一道细朱线。没有角花，没有双线金框 |
+| 一张纸 | `.frame`（`Card`）：圆角 `--radius-sheet`，没有边框，四周往里晕开一点颜色（`--sheet-glow`） |
+| 分隔线 | 先想能不能只留白。要画就用 `.rule-t`、`.rule-b`（单根）、`.fade-rows`（清单、表格的行间）、`.rule-l`（竖的），两头都化开。不要写 `border-t border-line` |
+| 小标题、引文前的记号 | `.brush-mark`，一点朱笔，不用竖条边框 |
+| 提示、标签、删除确认 | `Notice`、`Chip`，或 `bg-(--wash)`、`bg-(--wash-alert)`：用淡色托出来，不描边 |
 | 单选一组 | `ChoiceGroup`（radio）。选项字多时加 `long`，窄屏上项目名自己占一行；说明写进 `note`，读屏念组名时一并念到 |
 | 不提交的切换、挑选 | `Choice`（`aria-pressed`），外面套 `.choices.choices--free` 自己换行 |
 | 输入框、下拉 | `.slip-row` 里放 `.field-label` 与 `.field-input`；几个下拉并排套 `.field-group`；说明与报错用 `.slip-note`（报错加 `.slip-note--error`） |
-| 按钮 | `.btn-primary` 实心朱红、`.btn-secondary` 一道朱线、`.btn-ghost` 只有字；两个并排套 `.btn-row`（窄屏等分，宽屏按字宽） |
-| 识别结果 | `.feature-rows` 里一行一项：项目、色样、取值、来源、「修改」。整行是按钮，名字就是行里看得见的字，不另写 `aria-label` |
+| 按钮 | `.btn-primary` 实心朱红、`.btn-secondary` 淡朱晕染（在页面底色上时是白底加软影）、`.btn-ghost` 只有字；两个并排套 `.btn-row`（窄屏等分，宽屏按字宽） |
+| 识别结果 | `.fade-rows` 里一行一项：项目、色样、取值、来源、「修改」。整行是按钮，名字就是行里看得见的字，不另写 `aria-label` |
 
 - **只有一个高度**：输入框、下拉、按钮、选项行都是 `--control-h`（52px），圈本身 44px，够触控。
 - **窄手机**：384px 及以下，年月日三个下拉和 `long` 的选项移到项目名下面占满整行，否则「2022 年」「12 月」会被箭头盖住。
-- **选中不只靠颜色**：圈是形状，灰度下、色弱用户也分得出；圈是 `mask` 画的，减少动效时直接出现，Windows 高对比模式下换成系统的选中色。
+- **线只画在要填字的地方**：输入框和下拉下面一道淡线，右头化开；聚焦或填错时换成朱笔划的一道（`--brush-line`），填错另有文字说明。两道线都画在 `background-image` 里，因为输入框没有伪元素。
+- **笔触**：圈（`--ring`）、横划（`--brush-line`）、竖点（`--brush-dot`）都是有粗细变化的闭合形状，不是等宽的描边；换形状时改 `app/theme.css` 里的这三个。
+- **选中不只靠颜色**：圈是形状，灰度下、色弱用户也分得出；圈是 `mask` 画的，减少动效时直接出现，Windows 高对比模式下换成系统的选中色。没有边框的信笺、按钮在高对比模式和「增强对比度」下会补上轮廓线。
 - **字要落在框的正中**：按钮是宋体、下拉是楷体，两种字的基线靠 `@font-face` 的 `ascent-override` 对齐（[card-fonts.md](card-fonts.md)「网页字体」）。改字体后量一次，别用 `padding-top` 去凑。
 
 ## skill 审查后的约定（12-15）

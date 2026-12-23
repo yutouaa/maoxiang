@@ -201,7 +201,7 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
               <ul className="list-disc pl-5">
                 {errorList.map((e) => (
                   <li key={e.field}>
-                    <a href={`#${FIELD_ANCHOR[e.field]}`} onClick={(ev) => jumpTo(ev, e.field)} className="underline underline-offset-4">
+                    <a href={`#${FIELD_ANCHOR[e.field]}`} onClick={(ev) => jumpTo(ev, e.field)} className="underline decoration-cinnabar-text/45 underline-offset-[6px]">
                       {e.text}
                     </a>
                   </li>
@@ -308,7 +308,7 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
             )}
           </div>
 
-          <details className="cite border-b border-(--color-line) py-1 text-sm">
+          <details className="cite py-1 text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
             <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
           </details>

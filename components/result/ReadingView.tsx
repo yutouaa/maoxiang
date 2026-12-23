@@ -11,7 +11,7 @@ import { SECTION_ORDER, type StreamState } from "./state";
 type ReadingCopy = SpeciesCopy["result"]["reading"];
 
 /** 小节标题：比卡片标题（解读）低一档，左边一道朱线；不用金色——金色留给正文里的古籍原文，两者挨着时才不混 */
-const SECTION_TITLE = "border-l-[3px] border-cinnabar pl-3 text-xl leading-snug tracking-[0.08em] text-paper";
+const SECTION_TITLE = "brush-mark text-xl leading-snug tracking-[0.08em] text-paper";
 
 /** 日期里的连字符是换行点，「2027-01-」「05」会被拆在两行：整段日期不换行 */
 const DATE = /(\d{4}-\d{2}-\d{2})/;
@@ -63,7 +63,7 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
       <div className="pb-2">
         <div className="rounded-(--radius-control) bg-ink-3 p-4 [overflow-wrap:anywhere]">
           <p className="text-xs tracking-[0.2em] text-paper-dim">{copy.quote}</p>
-          <blockquote className="font-kai mt-1 border-l border-cinnabar pl-3 text-lg leading-8 text-paper" data-testid="citation-quote">
+          <blockquote className="font-kai mt-1 brush-mark text-lg leading-8 text-paper" data-testid="citation-quote">
             {citation.quote}
           </blockquote>
           <p className="mt-2 text-xs leading-6 text-paper-dim">
@@ -89,7 +89,7 @@ function MoreHits({ hits, copy, entryHref }: { hits: LoreHit[]; copy: ReadingCop
       <ul className="space-y-3 pb-2">
         {hits.map((h) => (
           <li key={h.entryId} className="rounded-(--radius-control) bg-ink-3 p-3 [overflow-wrap:anywhere]">
-            <blockquote className="font-kai border-l-2 border-cinnabar pl-3 leading-8 text-paper">{h.quote}</blockquote>
+            <blockquote className="font-kai brush-mark leading-8 text-paper">{h.quote}</blockquote>
             <p className="mt-2 text-xs leading-6 text-paper-dim">
               {h.strength === "full" ? copy.more.full : copy.more.partial} · {h.citation.book} · {h.citation.layer}
             </p>

@@ -29,7 +29,7 @@ export default function LoreList({ species, index, copy }: { species: string; in
                 <a
                   key={m.men}
                   href={`#${menAnchor(g.book, m.men)}`}
-                  className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline lg:border-t lg:border-(--color-line) lg:pl-3"
+                  className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline lg:pl-3"
                 >
                   {m.men}
                 </a>
@@ -49,12 +49,12 @@ export default function LoreList({ species, index, copy }: { species: string; in
             {g.men.map((m) => (
               <div key={m.men} id={menAnchor(g.book, m.men)} className="mt-7">
                 <h3 className="flex items-center gap-3 text-xl tracking-[0.08em] text-paper">
-                  <span className="border-l-[3px] border-cinnabar pl-3 leading-snug">{m.men}</span>
+                  <span className="brush-mark leading-snug">{m.men}</span>
                   <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
                 </h3>
-                <ul className="frame mt-4 p-2">
+                <ul className="frame fade-rows mt-4 p-2">
                   {m.entries.map((e) => (
-                    <li key={e.id} className="border-(--color-line) not-first:border-t">
+                    <li key={e.id}>
                       <Link href={`/${species}/lore/${e.id}`} prefetch={false} data-testid="lore-item" className="lore-row">
                         {e.entry_name && <span className="font-song mb-1 block text-lg font-semibold text-gold">{e.entry_name}</span>}
                         <span className="font-kai block text-lg leading-8 text-paper">{e.quote}</span>

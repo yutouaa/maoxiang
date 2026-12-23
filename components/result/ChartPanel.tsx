@@ -84,40 +84,40 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
               </span>
             </td>
           </tr>
-          <tr>
-            <th scope="row" className="border-t border-(--color-line) py-2 text-left text-xs font-normal text-paper-dim">
+          <tr className="rule-t">
+            <th scope="row" className="py-2 text-left text-xs font-normal text-paper-dim">
               {copy.rows.element}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
+              <td key={k} className="py-2 text-xs xs:text-sm">
                 {pillars[k].stemElement}
                 <span className="text-paper-dim"> · </span>
                 {pillars[k].branchElement}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
-          <tr>
-            <th scope="row" className="border-t border-(--color-line) py-2 text-left text-xs font-normal text-paper-dim">
+          <tr className="rule-t">
+            <th scope="row" className="py-2 text-left text-xs font-normal text-paper-dim">
               {copy.rows.tenGod}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
+              <td key={k} className="py-2 text-xs xs:text-sm">
                 {pillars[k].tenGod ?? <span className="text-gold">{copy.dayIsSelf}</span>}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
-          <tr>
-            <th scope="row" className="border-t border-(--color-line) py-2 text-left text-xs font-normal text-paper-dim">
+          <tr className="rule-t">
+            <th scope="row" className="py-2 text-left text-xs font-normal text-paper-dim">
               {copy.rows.nayin}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
+              <td key={k} className="py-2 text-xs xs:text-sm">
                 {pillars[k].nayin}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           {anySource && (
             <tr>
@@ -151,7 +151,7 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
         </div>
       </details>
 
-      <p className="font-song mt-5 border-y border-(--color-line) py-4 text-lg leading-8 font-semibold text-gold">
+      <p className="font-song mt-5 rule-t pt-4 text-lg leading-8 font-semibold text-gold">
         {fill(copy.dayMaster.summary, {
           stem: dm.stem,
           element: dm.element,

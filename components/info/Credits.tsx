@@ -13,7 +13,7 @@ export default function Credits({ photos }: { photos: Portrait[] }) {
   const works = [...new Map(photos.map((p) => [p.credit.source, p.credit])).values()];
   return (
     <section id="credits" aria-labelledby="credits-title" className="scroll-mt-6">
-      <h2 id="credits-title" className="border-l-[3px] border-cinnabar pl-4 text-2xl leading-snug tracking-[0.08em] text-paper">
+      <h2 id="credits-title" className="brush-mark text-2xl leading-snug tracking-[0.08em] text-paper">
         画面与照片的出处
       </h2>
       <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.95] text-paper">

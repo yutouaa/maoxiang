@@ -103,7 +103,7 @@ export default function PetSetting({
   return (
     <fieldset className="frame mt-6 px-5 py-6" data-testid="hepan-pet">
       {/* 浮起来的 legend 才会排进框里，不骑在框的上沿上 */}
-      <legend className="font-song float-left mb-5 w-full border-b border-(--color-line) pb-3 text-xl font-semibold tracking-[0.08em] text-paper">{fill(copy.petSection, { name })}</legend>
+      <legend className="font-song float-left mb-5 w-full rule-b pb-3 text-xl font-semibold tracking-[0.08em] text-paper">{fill(copy.petSection, { name })}</legend>
       <div className="clear-both flex flex-col items-center gap-3">
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- 本机或本站的小图，不走图片优化

@@ -34,7 +34,7 @@ export default function SiteHeader({ species, speciesLabel }: { species?: string
             <Link href="/" className="group flex min-h-11 items-center gap-3">
               <Seal char="相" size="sm" className="transition-transform duration-300 ease-ink group-hover:-rotate-6 group-hover:scale-105" />
               <span className="font-song text-xl font-semibold tracking-[0.2em] text-paper">{SITE_NAME}</span>
-              {speciesLabel ? <span className="font-song border-l border-(--color-line-strong) pl-3 text-sm text-paper-dim">{speciesLabel}</span> : null}
+              {speciesLabel ? <span className="font-song rule-l pl-3 text-sm text-paper-dim">{speciesLabel}</span> : null}
             </Link>
             <div className="-mr-2 flex items-center sm:gap-4">
               {species

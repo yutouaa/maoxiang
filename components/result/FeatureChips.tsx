@@ -124,7 +124,7 @@ export default function FeatureChips({
   onEdit: (feature: string) => void;
 }) {
   return (
-    <ul className="feature-rows mt-4" aria-label={copy.title}>
+    <ul className="fade-rows mt-4" aria-label={copy.title}>
       {items.map((item, index) => (
         <FeatureRow
           key={`${item.feature}-${item.value}`}

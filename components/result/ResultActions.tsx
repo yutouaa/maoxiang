@@ -62,14 +62,14 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, byAc
   // 访客没有可删的东西：只给一个「测测你家的」入口
   if (visitorCta) {
     return (
-      <div className={`border-t border-(--color-line) pt-6 ${className ?? ""}`}>
+      <div className={`rule-t pt-6 ${className ?? ""}`}>
         <LinkButton href={`/${species}`}>{visitorCta}</LinkButton>
       </div>
     );
   }
 
   return (
-    <div ref={root} className={`flex flex-col gap-3 border-t border-(--color-line) pt-6 ${className ?? ""}`}>
+    <div ref={root} className={`flex flex-col gap-3 rule-t pt-6 ${className ?? ""}`}>
       <div className="flex flex-wrap items-center gap-3">
         <Link href={`/${species}`} className="btn btn-secondary">
           {copy.again}
@@ -88,7 +88,7 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, byAc
           onKeyDown={(e) => {
             if (e.key === "Escape" && !deleting) setConfirming(false);
           }}
-          className="rounded-(--radius-control) border border-cinnabar-text/45 bg-ink-3 p-4"
+          className="rounded-(--radius-control) bg-(--wash-alert) p-4"
         >
           <p id={confirmId} className="leading-7">
             {copy.deleteConfirm}

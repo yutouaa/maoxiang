@@ -128,7 +128,7 @@ export default async function Home() {
         </div>
         <ol className="mt-10 grid gap-6 md:grid-cols-3">
           {SITE_STEPS.map((s, i) => (
-            <li key={s.n} className="frame scroll-reveal p-2">
+            <li key={s.n} className="frame scroll-reveal overflow-hidden pb-2">
               {pictures[i]}
               <div className="px-5 pt-6 pb-7">
                 <h3 className="flex items-baseline gap-3 text-xl tracking-[0.08em] text-paper">
