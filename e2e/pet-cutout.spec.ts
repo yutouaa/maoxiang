@@ -101,37 +101,27 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
     }
     stamp("抠完");
 
-    // 画面上先换成新猫、再往本机存（慢的浏览器里差一小会儿），所以读盘要等到记录落下
-    const readSaved = () =>
-      page.evaluate(
-        () =>
-          new Promise<{ kind: string; width: number; height: number; hash: string } | null>((resolve, reject) => {
-            const open = indexedDB.open("pet-cutout", 1);
-            open.onerror = () => reject(open.error);
-            open.onsuccess = () => {
-              const get = open.result.transaction("cutouts").objectStore("cutouts").get("cat");
-              get.onsuccess = async () => {
-                const row = get.result as { blob: Blob; kind: string; width: number; height: number } | undefined;
-                if (!row) {
-                  open.result.close();
-                  resolve(null);
-                  return;
-                }
-                const digest = await crypto.subtle.digest("SHA-256", await row.blob.arrayBuffer());
-                open.result.close();
-                resolve({ kind: row.kind, width: row.width, height: row.height, hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") });
-              };
-            };
-          }),
-      );
-    await expect.poll(readSaved, { message: "抠好的猫存进了本机", timeout: 20_000 }).not.toBeNull();
-    const saved = (await readSaved())!;
-    stamp("已存进本机");
+    // 读画面上那张换进去的猫（blob: 地址的 <img>）的像素，不读 IndexedDB：Playwright 的 WebKit 里存不进 Blob，
+    // 而这条要比的是抠出来的图本身；存进本机的那一段由 e2e/own-pet.spec.ts 在 Chromium 里覆盖
+    const figure = page.locator(".pet[data-own]").first();
+    const kind = (await figure.getAttribute("data-own"))!;
+    const saved = await figure.locator("img").evaluate(async (img: HTMLImageElement) => {
+      // 页面的内容安全策略不让 fetch(blob:)，所以画到画布上比解码后的像素（PNG 字节相同，解码出的像素一定相同）
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      const digest = await crypto.subtle.digest("SHA-256", ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+      return { width: img.naturalWidth, height: img.naturalHeight, hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") };
+    });
+    stamp(`读到换进画里的猫（${kind}，${saved.width}×${saved.height}）`);
     const { attempts, blocked } = await page.evaluate(() => {
       const w = window as unknown as { __attempts: string[]; __blocked: number };
       return { attempts: w.__attempts, blocked: w.__blocked };
     });
-    return { ...saved, attempts, blocked, scripts, outside };
+    return { ...saved, kind, attempts, blocked, scripts, outside };
   } finally {
     await context.close();
   }
