@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { matchCoat } from "@/lib/card/coat";
+import type { CareData } from "@/lib/care/types";
 import type { FeaturesJSON, LoreResult, PhotoReason, ReadingRecord } from "@/lib/contracts";
 import type { CoatPortraits } from "@/lib/portraits";
 import LoginDialog from "../account/LoginDialog";
@@ -21,6 +22,7 @@ import Card from "../ui/Card";
 import InkLoader from "../ui/InkLoader";
 import Notice from "../ui/Notice";
 import PageHead from "../ui/PageHead";
+import CareTips from "./CareTips";
 import ChartPanel from "./ChartPanel";
 import FeaturePanel, { type Selection } from "./FeaturePanel";
 import FlowCards from "./FlowCards";
@@ -61,7 +63,7 @@ function defaultPortrait(coats: CoatPortraits | null, features: FeaturesJSON | n
  * 结果页的编排，分两层：这一层只管取记录（取回中、找不到、取失败、就绪）；
  * 就绪后交给 ResultBody，它的状态（识别、特征、解读流）都以记录为初值，不用挂载后再补一次 dispatch。
  */
-export default function ResultView({ species, id, copy, vocab, coats = null }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null; coats?: CoatPortraits | null }) {
+export default function ResultView({ species, id, copy, vocab, coats = null, care = null }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null; coats?: CoatPortraits | null; care?: CareData | null }) {
   const t = copy.result;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
@@ -112,7 +114,7 @@ export default function ResultView({ species, id, copy, vocab, coats = null }: {
         </Button>
       </div>
     );
-  } else content = <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} coats={coats} />;
+  } else content = <ResultBody species={species} id={id} record={load.record} copy={copy} vocab={vocab} coats={coats} care={care} />;
 
   return (
     <>
@@ -131,7 +133,7 @@ const needsLogin = (err: unknown) => err instanceof ApiError && err.code === "un
  * 记录到手之后：盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
  * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
  */
-function ResultBody({ species, id, record, copy, vocab, coats }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null; coats: CoatPortraits | null }) {
+function ResultBody({ species, id, record, copy, vocab, coats, care }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null; coats: CoatPortraits | null; care: CareData | null }) {
   const t = copy.result;
   // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致。
   // 本机没有凭证时再问一次账号：换设备登录打开自己的结果，仍是主人
@@ -318,6 +320,8 @@ function ResultBody({ species, id, record, copy, vocab, coats }: { species: stri
               <ShareCardPanel species={species} id={id} pet={ownPet} photo={peekPhoto(id)?.blob ?? null} labels={t.share} />
             ) : null}
           </ShareSlot>
+
+          {care && <CareTips data={care} chart={record.chart} features={features} />}
         </div>
 
         <ResultActions species={species} id={id} copy={t.actions} visitorCta={mine ? undefined : t.visitor.cta} byAccount={owner === "account"} className="lg:col-span-2" />

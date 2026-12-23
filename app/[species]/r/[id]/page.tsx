@@ -7,6 +7,7 @@ import { parseVocab } from "@/components/result/vocab";
 import { SITE_NAME } from "@/components/site";
 import { buildShareMetadata } from "@/lib/card/meta";
 import { resolveOrigin } from "@/lib/card/origin";
+import { loadCare } from "@/lib/care/load";
 import { loadCoatPortraits } from "@/lib/portraits";
 import { tryGetSpeciesPack } from "@/lib/species";
 
@@ -38,5 +39,5 @@ export default async function ResultPage({ params }: Props) {
   const vocab = pack.parts.features ? parseVocab(pack.readJson("features.json")) : null;
   const coats = await loadCoatPortraits(species);
   // key={id}：站内从一条结果跳到另一条时整棵客户端状态重来，不会拿着旧记录的状态去对新编号操作
-  return <ResultView key={id} species={species} id={id} copy={copy} vocab={vocab} coats={coats} />;
+  return <ResultView key={id} species={species} id={id} copy={copy} vocab={vocab} coats={coats} care={loadCare(species)} />;
 }

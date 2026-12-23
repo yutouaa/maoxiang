@@ -42,6 +42,7 @@ fixtures/  scripts/  docs/  tests/  e2e/  .env.example
 | `vision.json` | 目标物种检测类别、质检提示词、可抽取特征子集 | T4 |
 | `prompts/` | 系统提示、分节模板、校验词表 | T5 |
 | `card.json`、`assets/` | 分享卡主题、剪影、印章文案 | T6 |
+| `care.json` | 相处小建议：人工短库，`lib/care` 按盘面与面相挑，不调模型；没有这个文件就没有这一块 | T5 |
 
 业务代码只通过 `getSpeciesPack(species)` 取这些数据。
 
