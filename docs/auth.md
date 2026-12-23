@@ -33,7 +33,7 @@
 | `POST /api/{species}/readings/{id}/photo` | 照片识别 |
 | `POST /api/{species}/readings/{id}/reading` | 生成解读 |
 
-余额不够一次解读时，这三个接口返回 402，见 [credits.md](credits.md)。
+余额不够一次解读时，起盘和生成解读返回 402，见 [credits.md](credits.md)。
 
 读记录（分享链接）、分享卡、手改面相、凭删除凭证删除都不要求登录。`AUTH_REQUIRE_LOGIN=0` 关掉这道闸（冒烟、截图与大部分 e2e 这样跑）。
 

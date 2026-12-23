@@ -125,6 +125,11 @@ body::before {
   box-shadow: var(--sheet-rule), var(--shadow-sheet);
 }
 
+/* 弹框要跟着屏幕走：上面的 relative 会盖掉浏览器给 dialog 的 fixed，页面滚下去之后弹框就跑到最上面那一屏去了 */
+dialog.frame {
+  position: fixed;
+}
+
 /* 分隔线：一根淡线，两头化开。画在背景里，不占高度。少用，能靠留白分开就不画 */
 .rule-t,
 .rule-b,
@@ -1127,6 +1132,41 @@ body:has(.wide-page) main {
 @keyframes header-edge {
   to {
     box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--color-deep) 60%, transparent);
+  }
+}
+
+/* 页头右上角的点数余额：第一次露面时把左边的入口轻轻推开，不是一下子跳过去；数目变了，新数字从下面浮上来 */
+.credit-arrive {
+  animation: credit-arrive 0.6s var(--ease-ink) backwards;
+}
+@keyframes credit-arrive {
+  from {
+    min-width: 0;
+    max-width: 0;
+    padding-inline: 0;
+    opacity: 0;
+  }
+  to {
+    max-width: 6rem;
+  }
+}
+.credit-tick {
+  animation: credit-tick 0.5s var(--ease-ink);
+}
+@keyframes credit-tick {
+  from {
+    transform: translateY(0.5em);
+    opacity: 0;
+  }
+}
+.credit-panel {
+  box-shadow: var(--sheet-rule), var(--shadow-soft), var(--shadow-sheet);
+  animation: credit-panel 0.2s var(--ease-ink);
+}
+@keyframes credit-panel {
+  from {
+    transform: translateY(-0.25rem);
+    opacity: 0;
   }
 }
 

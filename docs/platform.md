@@ -164,7 +164,7 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 | 同一条记录并发生成 | 后来者 409 `conflict`；锁 3 分钟后视为陈旧 |
 | 解读生成中改面相、换照片 | 409 `conflict`（写出来的解读要和页面上的面相一致） |
 | 准入被拒（限流） | 429 加 `Retry-After` |
-| 点数不够 | 起盘、照片识别、生成解读返回 402 `insufficient_credits` |
+| 点数不够 | 起盘、生成解读返回 402 `insufficient_credits` |
 | 收点数时，上面任何一种没拿到完整 AI 解读的结局 | 扣的 10 点自动退回 |
 | 排盘引擎抛异常 | 500 `internal`（确定性代码的缺陷，不是外部故障），不泄露细节 |
 

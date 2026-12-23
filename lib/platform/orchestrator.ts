@@ -209,7 +209,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
   async function createReading(species: string, body: unknown, ctx: RequestContext): Promise<CreateReadingResponse> {
     requireSpecies(species);
-    credits.requireEnough(ctx.ownerId ?? null); // 不够一次解读就别让人填完、等完才知道
+    credits.requireEnough(ctx.ownerId ?? null); // 填好交上来时看一次够不够，页面据此弹提醒；传照片不再看
     const admission = admit("create", ctx);
     try {
       const parsed = petInputSchema.safeParse(body);
@@ -277,7 +277,6 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       throw new ContractError("photo_unreadable", "这张照片打不开，请换一张 JPG、PNG 或 WebP 图片");
     }
 
-    credits.requireEnough(ctx.ownerId ?? null, id);
     const admission = admit("photo", ctx);
     try {
       const photo: PhotoInput = { bytes: upload.bytes, mimeType: upload.mimeType };

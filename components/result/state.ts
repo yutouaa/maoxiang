@@ -29,12 +29,15 @@ export const INITIAL_STREAM: StreamState = {
   shareUrl: null,
 };
 
-export type StreamAction = StreamEvent | { type: "start" } | { type: "fail"; code: string; message: string } | { type: "restore"; reading: ReadingJSON };
+export type StreamAction = StreamEvent | { type: "start" } | { type: "cancel" } | { type: "fail"; code: string; message: string } | { type: "restore"; reading: ReadingJSON };
 
 export function reduceStream(state: StreamState, action: StreamAction): StreamState {
   switch (action.type) {
     case "start":
       return { ...INITIAL_STREAM, phase: "streaming" };
+    case "cancel":
+      // 还没开始写就退回来了（点数不够）：回到没点过的样子
+      return INITIAL_STREAM;
     case "restore":
       // 刷新后从记录恢复：解读已经完成，直接是最终版
       return { ...INITIAL_STREAM, phase: "done", reading: action.reading, degraded: action.reading.degradedReason };

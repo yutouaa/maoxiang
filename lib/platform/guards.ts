@@ -27,7 +27,7 @@ export interface BudgetBreaker {
 /** 点数。不够时抛 CreditError（lib/credits），路由外壳翻成 402。 */
 export interface CreditGate {
   /**
-   * 起盘、识别照片之前问一次：余额够不够一次解读，不够就抛，不扣。
+   * 起盘、生成解读之前问一次：余额够不够一次解读，不够就抛，不扣。
    * 给了 readingId 时，这份结果已经扣过、还没写完的也算够。
    */
   requireEnough(userId: string | null, readingId?: string): void;

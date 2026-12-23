@@ -1,7 +1,7 @@
 import { READING_COST } from "./rules";
 
 /**
- * 点数不够。响应体与其他接口同形（{ error: { code, message } }），HTTP 402；码与账号接口的错误一样不进 lib/contracts。
+ * 点数不够。message 原样写进「点数不够了」弹框里。响应体与其他接口同形（{ error: { code, message } }），HTTP 402；码与账号接口的错误一样不进 lib/contracts。
  * 不用 instanceof 判断（打包后同一个类可能有多份），用 isCreditError，与 isContractError 同理。
  */
 export const INSUFFICIENT_CREDITS = "insufficient_credits";
@@ -12,7 +12,7 @@ export class CreditError extends Error {
   readonly code = INSUFFICIENT_CREDITS;
   readonly status = 402;
   constructor(public readonly balance: number) {
-    super(`点数不够：解读一次要 ${READING_COST} 点，现在还有 ${balance} 点。`);
+    super(`解读一次用 ${READING_COST} 点，现在还有 ${balance} 点。`);
     this.name = "CreditError";
   }
 }
