@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ContractError, ModelError, isContractError, isModelError } from "@/lib/contracts";
+import { CreditError, isCreditError } from "@/lib/credits/errors";
 import { errorResponse } from "@/lib/platform/http";
 import { RateLimitedError } from "@/lib/platform/errors";
 import { toModelError } from "@/lib/platform/model/errors";
@@ -59,6 +60,15 @@ describe("跨 chunk 的错误类判断（不依赖 instanceof）", () => {
     const unknown = errorResponse(new Error("内部细节 /srv/secret"));
     expect(unknown.status).toBe(500);
     expect(JSON.stringify(await unknown.json())).not.toContain("secret");
+  });
+
+  it("isCreditError：另一份类的点数不足也是 402，不会变成 500", async () => {
+    const other = Object.assign(new Error("点数不够"), { isCreditError: true, code: "insufficient_credits", status: 402, balance: 3 });
+    expect([other, new CreditError(3)].map(isCreditError)).toEqual([true, true]);
+    expect([new Error("x"), null, { code: "insufficient_credits" }].map(isCreditError)).toEqual([false, false, false]);
+    const res = errorResponse(other);
+    expect(res.status).toBe(402);
+    expect((await res.json()).error).toEqual({ code: "insufficient_credits", message: "点数不够" });
   });
 
   it("isModelError 与 toModelError：另一份类的模型错误原样保留", () => {

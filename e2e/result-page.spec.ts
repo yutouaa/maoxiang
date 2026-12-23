@@ -507,7 +507,7 @@ test.describe("结果页：点开分享链接的访客", () => {
   test("换了设备但登录着、结果在自己名下：按主人显示，删除走账号接口", async ({ page }) => {
     await mockApi(page, exact, { record: exact.record, visitor: true });
     const user = { id: "u1", phoneMasked: "138****8000", createdAt: "2026-12-10T00:00:00Z" };
-    await page.route("**/api/auth/session", (r) => r.fulfill({ json: { enabled: true, methods: ["phone"], user } }));
+    await page.route("**/api/auth/session", (r) => r.fulfill({ json: { enabled: true, methods: ["phone"], user, credits: null } }));
     await page.route("**/api/account/readings", (r) => r.fulfill({ json: { items: [{ id: exact.id, species: "cat", status: "ready", name: "雪团", createdAt: user.createdAt, expiresAt: "2027-06-01T00:00:00Z" }] } }));
     const deleted: string[] = [];
     await page.route("**/api/account/readings/**", (r) => {

@@ -4,7 +4,8 @@ import { makeJpeg } from "./support/photos";
 import { waitForCode } from "./support/sms-outbox";
 
 // 「起盘和照片识别要先登录」：跑在开着这道闸的第二台服务器上（playwright.config.ts）。
-// 其余 e2e 都在免登录的那台上，这里只管闸本身：原地弹框、登录后接着做、填过的东西不丢、分享链接不用登录。
+// 其余 e2e 都在免登录的那台上，这里只管闸本身：原地弹框、登录后接着做、填过的东西不丢、分享链接不用登录；
+// 以及只有登录后才有的点数：送 15 点、解读扣 10 点、不够时怎么说。
 test.use({ baseURL: `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 3100) + 1}` });
 
 /** 同一个号码两次发码有冷却：每个项目、每个用例各用各的号码 */
@@ -114,4 +115,33 @@ test("开了测试登录开关：结果页原地弹框，登录后出认定书�
   await expect(page.getByTestId("quiz-certificate")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("团子");
   await expect(page).toHaveURL(/\/cat\/quiz$/);
+});
+
+test("点数：起盘前就有 15 点，解读用掉 10 点，剩 5 点时起盘前就提示，账号页能看明细", async ({ page }, info) => {
+  await page.goto("/cat");
+  await expect(page.getByTestId("credit-hint")).toHaveText("解读一次用 10 点，第一次登录送 15 点。");
+  await fillForm(page, "豆花");
+  await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
+  await loginInDialog(page, phoneFor(info, 4));
+  await expect(page).toHaveURL(/\/cat\/r\//);
+  await expect(page.getByTestId("credit-hint")).toHaveText("解读一次用 10 点，你有 15 点。没写成会自动退回。");
+
+  await page.getByRole("button", { name: "生成解读" }).filter({ visible: true }).first().click();
+  await expect(page.getByTestId("credit-receipt")).toHaveText("这篇解读用了 10 点，你还有 5 点。", { timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator("#reading [data-basis]").first()).toBeVisible();
+
+  await page.goto("/cat");
+  const form = page.getByRole("form");
+  await expect(form.getByRole("status").filter({ hasText: "点数不够了" })).toContainText("你还有 5 点");
+  await fillForm(page, "豆花");
+  await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
+  await expect(form.getByRole("alert")).toContainText("点数不够：解读一次要 10 点，现在还有 5 点。");
+  await expect(page).toHaveURL(/\/cat$/);
+  await expect(page.getByLabel("猫名")).toHaveValue("豆花");
+
+  await page.getByRole("link", { name: "看点数明细" }).click();
+  await expect(page.getByTestId("credit-balance")).toHaveText("5 点");
+  await page.getByText("最近的明细").click();
+  await expect(page.getByTestId("credit-entries").getByRole("listitem")).toHaveText([/「豆花」生成解读.*−10余 5/, /新账号赠送.*\+15余 15/]);
 });

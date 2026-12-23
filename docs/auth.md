@@ -33,6 +33,8 @@
 | `POST /api/{species}/readings/{id}/photo` | 照片识别 |
 | `POST /api/{species}/readings/{id}/reading` | 生成解读 |
 
+余额不够一次解读时，这三个接口返回 402，见 [credits.md](credits.md)。
+
 读记录（分享链接）、分享卡、手改面相、凭删除凭证删除都不要求登录。`AUTH_REQUIRE_LOGIN=0` 关掉这道闸（冒烟、截图与大部分 e2e 这样跑）。
 
 页面上不跳转：输入页与结果页收到 `unauthorized` 就在原地弹出登录框（`components/account/LoginDialog.tsx`），登录完接着做刚才那件事，填过的内容与选好的照片都还在。别的页面要用同一个框：收到 `ApiError.code === "unauthorized"` 时渲染 `<LoginDialog onSignedIn={重试} onClose={收起} />`，注意放在 `<form>` 外面（框里自己有表单）。
@@ -54,7 +56,7 @@
 
 不变的部分：结果页与分享链接仍然凭编号就能看，不要求登录；原来的「凭删除凭证删除」照旧可用；结果的保留期（`RETENTION_DAYS`，缺省 180 天）对名下的结果同样生效，到期自动清理，列表里也不再出现。**账号名下的结果要不要保留更久，是产品决定，这里没有改。**
 
-注销账号时 `user` 行被删，名下的结果随外键级联一并删除（`readings.owner_id … ON DELETE CASCADE`，迁移 5）。
+注销账号时 `user` 行被删，名下的结果随外键级联一并删除（`readings.owner_id … ON DELETE CASCADE`，迁移 5），点数流水也一样；只留下领过新账号赠送的手机号哈希。
 
 ## 账号页（`/account`）
 
@@ -66,7 +68,7 @@
 | 问失败（断网、服务出错） | 错误提示加「重试」 |
 | 账号功能关闭（`AUTH_METHODS` 为空） | 说明「暂未开放，不登录也可以照常使用」，并给各物种的入口 |
 | 未登录 | `LoginForm`：先填手机号拿验证码，再填验证码；没有账号会顺带创建，页面不区分登录与注册 |
-| 已登录 | `SignedIn`：打码后的手机号、退出登录、注销账号（两步确认，写明「名下所有结果一并删除，无法恢复」），下面是「我的结果」 |
+| 已登录 | `SignedIn`：打码后的手机号、退出登录、注销账号（两步确认，写明「名下所有结果一并删除，无法恢复」），下面是点数（开着时，见 [credits.md](credits.md)）与「我的结果」 |
 
 登录表单的细节：号码在浏览器里先校验格式（与服务端同一个 `normalizePhone`）；验证码框 `autocomplete="one-time-code"`、只留数字、粘贴带空格的「123 456」也行；「重新获取」按服务端给的 `resendAfterSec` 倒计时，倒计时中按钮是 `aria-disabled`（保留键盘焦点）；服务端回冷却类的 429（`Retry-After` ≤ 60 秒）时，页面直接带用户去填验证码，而不是停在第一步对着一个不动的按钮；验证码错了或失效，输入框清空并保持焦点，次数用完或过期要重新获取。号码只在内存里，页面上只出现打码形态。
 
@@ -81,14 +83,14 @@
 - 会话不记 IP 与 UA（`session.create` 钩子清空，`disableIpTracking` 打开）；验证码的标识在库里存哈希；验证码本身 5 分钟过期、输错 3 次作废、用过即删。
 - 日志里只有打码的号码（138****8000），没有验证码、令牌、cookie（脱敏键表加了 phone、otp、secret、cookie 等）。
 - 响应体不含会话令牌：它只在 `maoxiang.session_token` cookie 里，`HttpOnly`、`SameSite=Lax`；`SITE_URL` 是 https 开头、或请求经 https 进来（`X-Forwarded-Proto`）时带 `Secure`。
-- 站内的「免责声明与隐私说明」（`species/<id>/copy.json` 的 `info.legal`，`retention` 与 `local` 两节）已写明：起盘与照片识别要先登录、保存手机号只用来登录与发验证码、登录后的结果记在账号名下、注销连同名下结果一并删除、登录后浏览器多一个登录 cookie。**接入真实短信通道时要再补一句「验证码经短信服务商发送」**（现在是假发送器，不出站）。
+- 站内的「免责声明与隐私说明」（`species/<id>/copy.json` 的 `info.legal`，`retention` 与 `local` 两节）已写明：起盘与照片识别要先登录、保存手机号用来登录与发验证码、登录后的结果记在账号名下、注销连同名下结果一并删除（只留领过点数赠送的标记）、登录后浏览器多一个登录 cookie。**接入真实短信通道时要再补一句「验证码经短信服务商发送」**（现在是假发送器，不出站）。
 - 会话令牌在 `session.token` 里是明文（Better Auth 的设计）；拿到库文件就等于拿到所有登录态，库文件的保护与结果记录同级。
 
 ## 安全约定
 
 - 写操作（发码、校验、退出）要求 `Content-Type: application/json`、请求体不超过 2 KB，并检查来源：`Origin` 的主机必须是站点自己（`SITE_URL`，或请求头里的 `Host` / `X-Forwarded-Host`；不拿 Next 拼出的请求地址比，`next start -H 127.0.0.1` 时它是 localhost），没有 `Origin` 时 `Sec-Fetch-Site: cross-site` 也拒绝（`lib/platform/auth-http.ts`）。
 - Better Auth 自带的限流关掉了：限流用我们自己的同一套可信代理地址（`TRUSTED_PROXY_HOPS`）与同一个库，不另开一套。发验证码的防刷见下一节。
-- `AUTH_SECRET` 显式配置时优先；换了密钥，旧 cookie 全部失效。不设时密钥自动生成并和账号数据同库，只适合本机：`SITE_URL` 是 https 时必须显式设置，否则启动失败。
+- `AUTH_SECRET` 显式配置时优先；换了密钥，旧 cookie 全部失效，领过点数赠送的手机号哈希也对不上了（见 [credits.md](credits.md)）。不设时密钥自动生成并和账号数据同库，只适合本机：`SITE_URL` 是 https 时必须显式设置，否则启动失败。
 
 ## 短信防刷（`lib/auth/sms-guard.ts`）
 
@@ -139,5 +141,5 @@
 - `tests/auth/same-origin.test.ts`：来源检查（Origin 对 Host、SITE_URL、X-Forwarded-Host，不看请求地址）。
 - `tests/auth/account-ui.test.tsx`：账号页的展示小函数与服务端骨架、路由占位（没有物种 id 与站点级路由同名）。
 - `tests/auth/login-gate.test.ts`、`e2e/login-gate.spec.ts`：先登录的那道闸——三个接口的 401 与 403、原地弹框、登录后接着起盘与生成、取消后内容还在、分享链接不用登录。e2e 起两台服务器，只有这个文件跑在开着闸的那台（端口加 1）。
-- `e2e/account.spec.ts`：浏览器里的真实流程——登录、刷新、退出、错误提示、冷却倒计时、收进账号并逐条删除、登录后新建自动归属、注销；手机排版与 axe 扫描走 `e2e/support/walkthrough.ts` 里的 5 个账号页状态。
+- `e2e/account.spec.ts`：浏览器里的真实流程——登录、刷新、退出、错误提示、冷却倒计时、收进账号并逐条删除、登录后新建自动归属、注销；手机排版与 axe 扫描走 `e2e/support/walkthrough.ts` 里的账号页状态。
 - `e2e/auth-api.spec.ts`：生产构建上走真实 HTTP，守着「错误不会变 500」「冷却的 429 带 Retry-After」「别的路径不存在」。

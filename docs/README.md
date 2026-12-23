@@ -16,6 +16,7 @@
 | [vision-model-selection.md](vision-model-selection.md) | 看图模型与 JSON 方式选型：数据表与结论 | T4 |
 | [vision-eval.md](vision-eval.md) | 照片面相评测台：测试集、运行器、质检与抽取的实测 | T4 |
 | [auth.md](auth.md) | 账号：手机号验证码登录（Better Auth）、假短信、数据与隐私、安全约定、环境变量 | 账号线程 |
+| [credits.md](credits.md) | 点数：免费次数、扣点与自动退回、账本、接支付时怎么到账、本机补点 | 点数线程 |
 | [photo-safety.md](photo-safety.md) | 照片安全处理：解码再编码去元数据、限像素、不落盘、不宜内容自检 | T4 |
 | [quiz.md](quiz.md) | 趣味人格测试与认定书：题库格式、出图接口、登录开关 | 趣味玩法线程 |
 

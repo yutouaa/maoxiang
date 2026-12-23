@@ -10,7 +10,7 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
   return handle(req, async (rt) => {
     const { species, id } = await params;
-    await userIdForAction(rt, req); // 默认要先登录；放在读请求体之前
+    const ownerId = await userIdForAction(rt, req); // 默认要先登录；放在读请求体之前
     // 超大的请求不读进内存：声明的长度超限直接拒绝，分块传输（没有 Content-Length）读到上限就停
     const body = await readBodyCapped(req, MAX_PHOTO_BYTES + MULTIPART_OVERHEAD_BYTES);
     if (!body.ok) {
@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ species
     }
     if (!(file instanceof File)) return jsonResponse(errorBody("invalid_input", "请求里没有照片"), 400);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const features = await rt.orchestrator.uploadPhoto(species, id, { bytes, mimeType: file.type }, { client: clientKey(req), signal: req.signal });
+    const features = await rt.orchestrator.uploadPhoto(species, id, { bytes, mimeType: file.type }, { client: clientKey(req), signal: req.signal, ownerId });
     return jsonResponse(features);
   });
 }

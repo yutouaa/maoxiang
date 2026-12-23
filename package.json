@@ -36,6 +36,7 @@
     "fonts:ensure": "node scripts/fonts/ensure.mjs",
     "cutout:ensure": "node scripts/pet-cutout/assets.mjs",
     "smoke:model": "tsx scripts/model-smoke.ts",
+    "credits": "tsx scripts/credits.ts",
     "acceptance": "tsx scripts/acceptance.ts",
     "chart:crosscheck": "tsx scripts/chart/crosscheck.ts"
   },

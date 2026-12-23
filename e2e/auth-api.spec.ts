@@ -11,7 +11,7 @@ test.describe("手机号验证码登录走真实 HTTP", () => {
 
     const anon = await request.get("/api/auth/session");
     expect(anon.status()).toBe(200);
-    expect(await anon.json()).toEqual({ enabled: true, methods: ["phone"], user: null });
+    expect(await anon.json()).toEqual({ enabled: true, methods: ["phone"], user: null, credits: null });
 
     const sent = await request.post("/api/auth/send-code", { headers: json, data: { phone } });
     expect(sent.status()).toBe(200);

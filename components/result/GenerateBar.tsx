@@ -16,12 +16,15 @@ export default function GenerateBar({
   vocab,
   recognizing,
   copy,
+  cost,
   onGenerate,
 }: {
   features: FeaturesJSON | null;
   vocab: FeatureVocab | null;
   recognizing: boolean;
   copy: ReadingCopy;
+  /** 这次要用多少点；不收点数时不传 */
+  cost?: number;
   onGenerate: () => void;
 }) {
   const values = features?.features.map((f) => findAtom(vocab, f.feature, f.value)?.plain ?? f.value) ?? [];
@@ -38,6 +41,7 @@ export default function GenerateBar({
       </div>
       <Button className="w-full" disabled={recognizing} onClick={onGenerate}>
         {copy.generate}
+        {cost !== undefined && `（${cost} 点）`}
       </Button>
     </div>
   );

@@ -17,7 +17,7 @@ type State =
   | { kind: "failed"; message: string }
   | { kind: "disabled" }
   | { kind: "out"; note?: string }
-  | { kind: "in"; user: AccountUser };
+  | { kind: "in"; user: AccountUser; balance: number | null };
 
 /**
  * 账号页的主体：进来先问一次当前登录状态，再分四种画面——还在取、取失败（可重试）、账号功能没开、未登录（登录表单）、已登录。
@@ -26,13 +26,16 @@ type State =
 export default function AccountView({ species }: { species: SpeciesEntry[] }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
+  /** 开没开点数：没登录时服务端也会说，登录后不用再问 */
+  const [creditsOn, setCreditsOn] = useState(false);
 
   useEffect(() => {
     const ctl = new AbortController();
     getSession(ctl.signal)
       .then((s) => {
+        setCreditsOn(!!s.credits);
         if (!s.enabled) setState({ kind: "disabled" });
-        else setState(s.user ? { kind: "in", user: s.user } : { kind: "out" });
+        else setState(s.user ? { kind: "in", user: s.user, balance: s.credits?.balance ?? null } : { kind: "out" });
       })
       .catch((err) => {
         if (ctl.signal.aborted) return;
@@ -82,10 +85,10 @@ export default function AccountView({ species }: { species: SpeciesEntry[] }) {
       return (
         <Card as="div" className="space-y-6">
           {state.note && <Notice>{state.note}</Notice>}
-          <LoginForm onSignedIn={(user) => setState({ kind: "in", user })} />
+          <LoginForm onSignedIn={(user) => setState({ kind: "in", user, balance: null })} />
         </Card>
       );
     case "in":
-      return <SignedIn user={state.user} species={species} onSignedOut={(note) => setState({ kind: "out", note })} />;
+      return <SignedIn user={state.user} species={species} creditsOn={creditsOn} balance={state.balance} onSignedOut={(note) => setState({ kind: "out", note })} />;
   }
 }

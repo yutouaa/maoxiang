@@ -139,7 +139,7 @@ export default function LoginForm({ onSignedIn }: { onSignedIn: (user: AccountUs
               aria-describedby={`${phoneId}-hint`}
             />
             <p id={`${phoneId}-hint`} className="slip-note">
-              只支持中国大陆手机号。没有账号会自动创建；号码只用来收验证码，页面上只显示打码后的样子。
+              只支持中国大陆手机号。没有账号会自动创建；号码用来登录和收验证码，页面上只显示打码后的样子。
             </p>
           </div>
           {error && <Notice tone="error">{error}</Notice>}

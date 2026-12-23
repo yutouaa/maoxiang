@@ -108,7 +108,11 @@ describe("输入页的客户端代码不带 zod", () => {
       "components/account/LoginDialog.tsx",
       "components/account/SignedIn.tsx",
       "components/account/MyReadings.tsx",
+      "components/account/CreditsCard.tsx",
       "components/account/client.ts",
+      "components/credits/CreditHint.tsx",
+      "components/credits/useCredits.ts",
+      "lib/credits/rules.ts",
     ];
     for (const entry of entries) {
       expect(findPathToZod(entry), `${entry}：账号页只从 lib/auth/api-paths、phone 取常量与类型，别引 lib/auth 的总入口`).toBeNull();
