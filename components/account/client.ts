@@ -15,6 +15,7 @@ import {
   type VerifyResponse,
 } from "@/lib/auth/api-paths";
 import { request } from "../api/client";
+import { askingCredits, forgetBalance, type Credits } from "../credits/store";
 
 const post = (body: unknown): RequestInit => ({
   method: "POST",
@@ -22,9 +23,18 @@ const post = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
+/** 当前登录状态。余额跟着一起回来，顺手记下，页头右上角就跟着变 */
 export async function getSession(signal?: AbortSignal): Promise<SessionResponse> {
-  const res = await request(AUTH_PATHS.session, { signal, cache: "no-store" });
-  return (await res.json()) as SessionResponse;
+  const answered = askingCredits();
+  let credits: Credits | undefined;
+  try {
+    const res = await request(AUTH_PATHS.session, { signal, cache: "no-store" });
+    const session = (await res.json()) as SessionResponse;
+    credits = session.credits;
+    return session;
+  } finally {
+    answered(credits);
+  }
 }
 
 export async function sendCode(phone: string, signal?: AbortSignal): Promise<SendCodeResponse> {
@@ -39,10 +49,12 @@ export async function verifyCode(phone: string, code: string, signal?: AbortSign
 
 export async function signOut(): Promise<void> {
   await request(AUTH_PATHS.signOut, post({}));
+  forgetBalance();
 }
 
 export async function deleteAccount(): Promise<void> {
   await request(AUTH_PATHS.deleteAccount, post({ confirm: true }));
+  forgetBalance();
 }
 
 export async function listMine(signal?: AbortSignal): Promise<ReadingSummary[]> {

@@ -10,8 +10,8 @@ import { createReading } from "../api/client";
 import { rememberReading } from "../api/local";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
-import CreditHint, { CreditShortage, isShort, TOP_UP_NOTE } from "../credits/CreditHint";
-import { useCredits } from "../credits/useCredits";
+import { refreshCredits } from "../credits/refresh";
+import ShortageDialog from "../credits/ShortageDialog";
 import { stashPhoto } from "../photo/store";
 import type { PreparedPhoto } from "../photo/prepare";
 import { Button } from "../ui/Button";
@@ -72,14 +72,8 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
   const [submitError, setSubmitError] = useState<string | null>(null);
   /** 服务端说要先登录：在原页面弹出登录框 */
   const [needLogin, setNeedLogin] = useState(false);
-  /**
-   * 点数不够一次解读时，在填表之前就说，放在表单最上面。余额回来得晚、人已经动手填了，就改放在提交按钮上面，
-   * 不把正要点的那一项顶下去。交上去才发现不够的，由提交的报错来说（alert），不再另放一条。
-   */
-  const { credits, refresh: refreshCredits } = useCredits();
-  const [touched, setTouched] = useState(false);
-  const [shortAt, setShortAt] = useState<"top" | "button" | "alert" | null>(null);
-  if (shortAt === null && isShort(credits)) setShortAt(touched ? "button" : "top");
+  /** 服务端说点数不够（它的原话）：填好了点提交才弹一次，填表时不提 */
+  const [short, setShort] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const submitErrorRef = useRef<HTMLDivElement>(null);
   /** 同步的防重复提交锁：state 要等重渲染才变，两次点击挤在同一帧里它拦不住 */
@@ -117,7 +111,6 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
       if (sex && sex !== EMPTY_DRAFT.sex) typed.sex = sex;
       if (mode && mode !== EMPTY_DRAFT.mode) typed.mode = mode;
       if (Object.keys(typed).length > 0) patch(typed);
-      if (form.contains(document.activeElement)) setTouched(true);
     },
     [patch],
   );
@@ -183,13 +176,10 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
       setSubmitting(false);
       // 要先登录：弹框登录，登录完接着提交
       if (err instanceof ApiError && err.code === "unauthorized") setNeedLogin(true);
-      else {
-        if (err instanceof ApiError && err.code === "insufficient_credits") {
-          setSubmitError(`${err.message}${TOP_UP_NOTE}`);
-          setShortAt((at) => at ?? "alert");
-        } else setSubmitError(fill(copy.submitFailed, { message: err instanceof ApiError ? err.message : "请稍后再试。" }));
-        void refreshCredits(); // 刚登录的、别处刚用掉的：按钮下面那句跟着更新
-      }
+      else if (err instanceof ApiError && err.code === "insufficient_credits") {
+        setShort(err.message);
+        void refreshCredits(); // 别处刚用掉的：页头的余额跟着更新
+      } else setSubmitError(fill(copy.submitFailed, { message: err instanceof ApiError ? err.message : "请稍后再试。" }));
     }
   }
 
@@ -211,8 +201,7 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
 
   return (
     <>
-      <form ref={adoptTyped} onSubmit={onSubmit} onFocus={() => setTouched(true)} onPointerDown={() => setTouched(true)} noValidate aria-label={copy.title}>
-        {isShort(credits) && shortAt === "top" && <CreditShortage balance={credits.balance} className="mt-3 mb-2" />}
+      <form ref={adoptTyped} onSubmit={onSubmit} noValidate aria-label={copy.title}>
         {errorList.length > 0 && (
           <div ref={summaryRef} tabIndex={-1} className="mt-3 mb-2 outline-none">
             <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>
@@ -343,13 +332,10 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
           </div>
         )}
 
-        {isShort(credits) && shortAt === "button" && <CreditShortage balance={credits.balance} className="mt-5" />}
-
         {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
         <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="mt-7 w-full">
           {submitting ? copy.submitting : copy.submit}
         </Button>
-        <CreditHint credits={credits} className="mt-3 text-center text-sm leading-7 text-paper-dim" />
       </form>
       {/* 放在表单外面：登录框里自己有表单，表单不能套表单 */}
       {needLogin && (
@@ -360,6 +346,11 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
             void submit();
           }}
         />
+      )}
+      {short && (
+        <ShortageDialog message={short} onClose={() => setShort(null)}>
+          {photo ? "填好的内容和选好的照片都还留着。" : "填好的内容都还留着。"}
+        </ShortageDialog>
       )}
     </>
   );

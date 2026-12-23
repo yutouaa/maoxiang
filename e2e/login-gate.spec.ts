@@ -117,31 +117,34 @@ test("开了测试登录开关：结果页原地弹框，登录后出认定书�
   await expect(page).toHaveURL(/\/cat\/quiz$/);
 });
 
-test("点数：起盘前就有 15 点，解读用掉 10 点，剩 5 点时起盘前就提示，账号页能看明细", async ({ page }, info) => {
+test("点数：登录后右上角有 15 点，解读用掉 10 点；剩 5 点再起盘，填好点提交才弹提醒，账号页能看明细", async ({ page }, info) => {
+  const balance = page.getByRole("banner").getByRole("button", { name: /^点数余额/ });
   await page.goto("/cat");
-  await expect(page.getByTestId("credit-hint")).toHaveText("解读一次用 10 点，第一次登录送 15 点。");
   await fillForm(page, "豆花");
+  await expect(balance).toHaveCount(0);
   await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
   await loginInDialog(page, phoneFor(info, 4));
   await expect(page).toHaveURL(/\/cat\/r\//);
-  await expect(page.getByTestId("credit-hint")).toHaveText("解读一次用 10 点，你有 15 点。没写成会自动退回。");
+  await expect(balance).toHaveText("点数余额15 点");
 
   await page.getByRole("button", { name: "生成解读" }).filter({ visible: true }).first().click();
-  await expect(page.getByTestId("credit-receipt")).toHaveText("这篇解读用了 10 点，你还有 5 点。", { timeout: 15_000 });
+  await expect(balance).toHaveText("点数余额5 点", { timeout: 15_000 });
   await page.reload();
   await expect(page.locator("#reading [data-basis]").first()).toBeVisible();
 
   await page.goto("/cat");
-  const form = page.getByRole("form");
-  await expect(form.getByRole("status").filter({ hasText: "点数不够了" })).toContainText("你还有 5 点");
+  await expect(balance).toHaveText("点数余额5 点");
   await fillForm(page, "豆花");
+  const dialog = page.getByRole("dialog", { name: "点数不够了" });
+  await expect(dialog).toHaveCount(0);
   await page.getByRole("button", { name: "起盘 · 立三柱" }).click();
-  await expect(form.getByRole("alert")).toContainText("点数不够：解读一次要 10 点，现在还有 5 点。");
+  await expect(dialog).toContainText("解读一次用 10 点，现在还有 5 点。");
+  await page.getByRole("button", { name: "知道了" }).click();
   await expect(page).toHaveURL(/\/cat$/);
   await expect(page.getByLabel("猫名")).toHaveValue("豆花");
 
-  await page.getByRole("link", { name: "看点数明细" }).click();
+  await balance.click();
+  await page.getByRole("link", { name: "看明细" }).click();
   await expect(page.getByTestId("credit-balance")).toHaveText("5 点");
-  await page.getByText("最近的明细").click();
   await expect(page.getByTestId("credit-entries").getByRole("listitem")).toHaveText([/「豆花」生成解读.*−10余 5/, /新账号赠送.*\+15余 15/]);
 });

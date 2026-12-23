@@ -110,8 +110,9 @@ describe("输入页的客户端代码不带 zod", () => {
       "components/account/MyReadings.tsx",
       "components/account/CreditsCard.tsx",
       "components/account/client.ts",
-      "components/credits/CreditHint.tsx",
-      "components/credits/useCredits.ts",
+      "components/credits/CreditBalance.tsx",
+      "components/credits/ShortageDialog.tsx",
+      "components/ui/SiteHeader.tsx",
       "lib/credits/rules.ts",
     ];
     for (const entry of entries) {

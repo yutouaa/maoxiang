@@ -17,7 +17,7 @@
 | `components/photo/` | 照片前处理（`prepare.ts`、`exif.ts`）和内存暂存（`store.ts`） |
 | `components/result/` | 结果页各块：盘面、流年流月、识别芯片、解读、依据标签、引文、分享位。`vocab.ts` 只有词表类型与 `findAtom`（浏览器里用），解析词表的 `vocab-parse.ts` 要用 zod、只给服务端页面用；`result-copy.ts` 是结果页用到的那几块文案（`pickResultCopy`） |
 | `components/api/` | 编排接口客户端（`client.ts`，不依赖 zod）、解读事件流（`stream.ts`，只有结果页用，点「生成解读」时才动态加载）、错误翻译、本机结果记录 |
-| `components/credits/` | 点数的提示：输入页、结果页共用，说明见 `docs/credits.md` |
+| `components/credits/` | 点数：页头右上角的余额、「点数不够了」弹框；流程里不写点数字样，说明见 `docs/credits.md` |
 | `components/account/` | 账号页：登录表单、已登录视图、点数、我的结果；浏览器端不带 zod 与 Better Auth |
 | `components/copy/` | `copy.json` 的 schema、占位符替换、服务端加载 |
 | `species/<id>/copy.json` | 页面文案（含 `result` 与 `info` 两块） |

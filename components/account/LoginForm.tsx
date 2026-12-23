@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { CODE_LENGTH, type AccountUser } from "@/lib/auth/api-paths";
 import { maskPhone, normalizePhone } from "@/lib/auth/phone";
 import { ApiError } from "../api/errors";
+import { refreshCredits } from "../credits/refresh";
 import { Button } from "../ui/Button";
 import Notice from "../ui/Notice";
 import { sendCode, verifyCode } from "./client";
@@ -89,6 +90,7 @@ export default function LoginForm({ onSignedIn }: { onSignedIn: (user: AccountUs
     setError(null);
     try {
       const res = await verifyCode(phone, code);
+      void refreshCredits(); // 登录了：页头右上角的余额出来
       onSignedIn(res.user);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "请稍后再试。");
