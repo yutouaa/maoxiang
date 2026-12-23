@@ -59,8 +59,13 @@ export interface SpeciesPack extends PackFile {
   readonly parts: Readonly<Record<PackPartName, boolean>>;
   /** 物种目录内的绝对路径；拒绝跳出目录的相对路径。 */
   resolve(...segments: string[]): string;
-  /** 读取并缓存物种目录内的 JSON 文件；不存在时抛错。传 schema 则同时校验。 */
+  /**
+   * 读取并缓存物种目录内的 JSON 文件；不存在时抛错。传 schema 则同时校验。
+   * 带 schema 时校验结果也按（schema、路径）缓存，返回的是各调用方共用的同一个**深冻结**对象：只读，要改请先复制。
+   */
   readJson<T = unknown>(relPath: string, schema?: z.ZodType<T>): T;
+  /** 物种目录内有没有这个文件；结果按包缓存，和 parts 一样，启动之后新增的文件要重启才看得见。 */
+  hasFile(relPath: string): boolean;
   /** 按月龄取年龄阶段。 */
   lifeStageForMonths(ageMonths: number): PackFile["lifeStages"][number];
 }

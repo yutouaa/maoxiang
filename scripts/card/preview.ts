@@ -12,6 +12,6 @@ for (const [key, model] of Object.entries(BASELINE)) {
     const r = await renderCard(model, variant)
     const file = path.join(out, `${key}-${variant}.png`)
     writeFileSync(file, r.png)
-    console.log(`${key}-${variant}: ${(r.png.length / 1024).toFixed(0)} KB, 布局 ${r.timings.layoutMs.toFixed(0)}ms + satori ${r.timings.satoriMs.toFixed(0)}ms + resvg ${r.timings.resvgMs.toFixed(0)}ms${r.overflows.length ? '，溢出：' + JSON.stringify(r.overflows) : ''}`)
+    console.log(`${key}-${variant}: ${(r.png.length / 1024).toFixed(0)} KB, 布局 ${r.timings.layoutMs.toFixed(0)}ms + satori ${r.timings.satoriMs.toFixed(0)}ms + resvg+PNG ${r.timings.resvgMs.toFixed(0)}ms${r.overflows.length ? '，溢出：' + JSON.stringify(r.overflows) : ''}`)
   }
 }

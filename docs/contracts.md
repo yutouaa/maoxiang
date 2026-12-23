@@ -132,7 +132,7 @@
 
 - `lib/species` 读文件系统，只能在服务端（路由处理器、服务端组件）使用，客户端组件不要 import；`lib/contracts` 是纯代码，两端都能用。
 - `getSpeciesPack(species)` 取物种包，未知或未启用抛 `UnknownSpeciesError`（`unknown_species`，404）；`tryGetSpeciesPack`、`isKnownSpecies`、`listSpecies` 同理。
-- `pack.readJson(relPath, schema?)` 读取并缓存物种目录里的 JSON；`pack.resolve(...)` 取目录内路径（拒绝跳出目录）；`pack.parts` 标出各部分是否存在（`copy`、`features`、`lore`、`rules`、`vision`、`prompts`、`card`、`assets`），缺失的部分要能降级（古籍为空时解读退化成只有推演）。
+- `pack.readJson(relPath, schema?)` 读取并缓存物种目录里的 JSON；传了 `schema` 时校验结果也按（schema、路径）缓存，返回的是各请求共用的同一个**深冻结**对象，只读，要改请先复制（就地修改会当场抛 `TypeError`）；缓存跟着注册表走，`resetSpeciesRegistry` 之后重建；`pack.hasFile(relPath)` 问目录里有没有某个文件，结果同样按包缓存；`pack.resolve(...)` 取目录内路径（拒绝跳出目录）；`pack.parts` 标出各部分是否存在（`copy`、`features`、`lore`、`rules`、`vision`、`prompts`、`card`、`assets`），缺失的部分要能降级（古籍为空时解读退化成只有推演）。
 - 目录名以 `_` 开头的是测试桩，生产不加载；测试里（`SPECIES_INCLUDE_FIXTURES=1`，vitest 已默认设置）可见。`species/_fixture-dog` 是狗桩：2 个特征、2 条假古籍，各线程在自己的 PR 里按各自格式补齐对应部分，保持 `tests/dog-stub.test.ts` 与（T1-3 起）整条流水线测试通过。
 - 守卫：`npm run check:species` 扫描 `lib/`、`app/`、`components/`，按标识符单词匹配 `cat`、`dog`、`猫`、`狗`（`catch`、`concat`、`category` 不误伤，`catId`、`isCat`、`cat_id` 会命中），注释不查。`npm run check:species-isolation`（PR 上跑）：改 `species/dog/` 的 PR 不得同时改 `lib/`、`app/`、`components/`。
 

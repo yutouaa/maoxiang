@@ -7,9 +7,10 @@ import { brandMark, CERT_COLORS, cardFooter, cardHeading, sealStamp, TITLE_TEXT 
 import { avatarCenters, CARD_HEIGHT, CARD_WIDTH, HEPAN_SCENE } from './geometry'
 import { FONT_FAMILY_BODY, FONT_FAMILY_QUOTE, loadCardFonts, type CardFonts } from './fonts'
 import { fitSingleLine } from './measure'
+import { encodePng } from './png'
 import { qrDataUri } from './qr'
 import { findOverflows, type Overflow } from './render'
-import { el, type El, type Style } from './template'
+import { backdrop, el, type El, type Style } from './template'
 
 interface Shared {
   brand: string
@@ -111,8 +112,7 @@ async function seatsBody(model: SeatsModel, fonts: CardFonts): Promise<El[]> {
 export async function renderHepan(model: HepanModel): Promise<{ png: Buffer; overflows: Overflow[] }> {
   const [fonts, background] = await Promise.all([loadCardFonts(), loadCardArt(model.kind === 'pair' ? 'certificate' : 'seats')])
   const body = model.kind === 'pair' ? await pairBody(model, fonts) : await seatsBody(model, fonts)
-  const tree = el({ width: CARD_WIDTH, height: CARD_HEIGHT, position: 'relative', backgroundColor: C.page, color: C.ink, fontFamily: FONT_FAMILY_BODY }, [
-    abs({ left: 0, top: 0 }, { type: 'img', props: { src: background, width: CARD_WIDTH, height: CARD_HEIGHT, style: { display: 'flex' } } }),
+  const tree = el({ width: CARD_WIDTH, height: CARD_HEIGHT, position: 'relative', backgroundColor: C.page, ...backdrop(background, CARD_WIDTH, CARD_HEIGHT), color: C.ink, fontFamily: FONT_FAMILY_BODY }, [
     brandMark(model.brand),
     cardHeading(model.heading),
     ...body,
@@ -120,6 +120,6 @@ export async function renderHepan(model: HepanModel): Promise<{ png: Buffer; ove
   ])
   const nodes: Parameters<typeof findOverflows>[0] = []
   const svg = await satori(tree as never, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
-  const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
-  return { png: Buffer.from(png), overflows: findOverflows(nodes, CARD_WIDTH, CARD_HEIGHT, true, SAFE_EDGE) }
+  const png = await encodePng(await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }))
+  return { png, overflows: findOverflows(nodes, CARD_WIDTH, CARD_HEIGHT, true, SAFE_EDGE) }
 }

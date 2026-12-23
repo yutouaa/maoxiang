@@ -15,4 +15,4 @@
 
 ## 出图
 
-`POST /api/{species}/hepan/card`，body `{ mode: "pair" | "seats", pets: [{ id, socialSide?, answers? }] }`，返回 1080×1440 PNG。盘面和名字由服务端按编号从记录里取；记录不在返回 404。限流：每个来源每分钟 20 张，全局同时 2 张。版式在 `lib/card/hepan.ts`，和认定书用同一套页眉、方印与页脚；底图 `lib/card/art/cert-bg.jpg`（合盘）与 `seats-bg.jpg`（座次），由 `node scripts/art/card.mjs` 拼成。接口出的图里没有照片，照片由 `lib/card/compose.ts` 的 `composePair`、`composeSeats` 在浏览器里贴上去，摆法在 `lib/card/geometry.ts` 的 `HEPAN_SCENE`。
+`POST /api/{species}/hepan/card`，body `{ mode: "pair" | "seats", pets: [{ id, socialSide?, answers? }] }`，返回 1080×1440 PNG。盘面和名字由服务端按编号从记录里取；记录不在返回 404。限流：每个来源每分钟 20 张，全局同时 2 张；等名额的已有 16 个时回 503（`error.code` 为 `busy`，带 `Retry-After`），客户端中途断开的排队请求不再出图（回 499，没人读）。版式在 `lib/card/hepan.ts`，和认定书用同一套页眉、方印与页脚；底图 `lib/card/art/cert-bg.jpg`（合盘）与 `seats-bg.jpg`（座次），由 `node scripts/art/card.mjs` 拼成。接口出的图里没有照片，照片由 `lib/card/compose.ts` 的 `composePair`、`composeSeats` 在浏览器里贴上去，摆法在 `lib/card/geometry.ts` 的 `HEPAN_SCENE`。

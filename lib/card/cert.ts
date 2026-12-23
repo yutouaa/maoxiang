@@ -7,8 +7,9 @@ import { loadCardArt } from './art'
 import { CARD_HEIGHT, CARD_WIDTH, CERT_SCENE } from './geometry'
 import { FONT_FAMILY_BODY, FONT_FAMILY_QUOTE, loadCardFonts } from './fonts'
 import { fitSingleLine } from './measure'
+import { encodePng } from './png'
 import { qrDataUri } from './qr'
-import { el, type El, type Style } from './template'
+import { backdrop, el, type El, type Style } from './template'
 import { findOverflows, type Overflow } from './render'
 
 export interface CertificateModel {
@@ -115,8 +116,7 @@ export function buildCertificateTree(model: CertificateModel, assets: { backgrou
   const C = CERT_COLORS
   const rule = (top: number) => abs({ left: 80, top, width: 920, height: 1, backgroundColor: alpha(C.gilt, 0.6) })
   const lead = (text: string) => el({ fontSize: 30, lineHeight: 1.3, color: alpha(C.cream, 0.78) }, text)
-  return el({ width: CARD_WIDTH, height: CARD_HEIGHT, position: 'relative', backgroundColor: C.page, color: C.ink, fontFamily: FONT_FAMILY_BODY }, [
-    abs({ left: 0, top: 0 }, img(assets.backgroundUri, CARD_WIDTH, CARD_HEIGHT)),
+  return el({ width: CARD_WIDTH, height: CARD_HEIGHT, position: 'relative', backgroundColor: C.page, ...backdrop(assets.backgroundUri, CARD_WIDTH, CARD_HEIGHT), color: C.ink, fontFamily: FONT_FAMILY_BODY }, [
     brandMark(model.brand),
     cardHeading(model.heading),
 
@@ -166,6 +166,6 @@ export async function renderCertificate(model: CertificateModel): Promise<Certif
   })
   const nodes: Parameters<typeof findOverflows>[0] = []
   const svg = await satori(tree as never, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts: fonts.satoriFonts, onNodeDetected: (n) => nodes.push(n) })
-  const png = (await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } })).asPng()
-  return { png: Buffer.from(png), overflows: findOverflows(nodes, CARD_WIDTH, CARD_HEIGHT, name.fits && comment.fits, SAFE_EDGE) }
+  const png = await encodePng(await renderAsync(svg, { fitTo: { mode: 'original' }, font: { loadSystemFonts: false } }))
+  return { png, overflows: findOverflows(nodes, CARD_WIDTH, CARD_HEIGHT, name.fits && comment.fits, SAFE_EDGE) }
 }

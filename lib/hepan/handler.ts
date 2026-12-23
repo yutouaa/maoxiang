@@ -2,7 +2,7 @@
 // 请求里只有结果编号和座次题的答案，盘面和名字从已存的记录里取，客户端给不了假结果；照片永远不经过这里。
 import { renderHepan, shorten, type HepanModel } from '@/lib/card/hepan'
 import { loadCardFonts } from '@/lib/card/fonts'
-import { Semaphore, WindowLimiter } from '@/lib/card/limit'
+import { BUSY_RETRY_AFTER_SECONDS, isSkipped, MAX_RENDER_QUEUE, Semaphore, WindowLimiter } from '@/lib/card/limit'
 import { resolveOrigin } from '@/lib/card/origin'
 import { sanitizeName } from '@/lib/card/text'
 import { isContractError, todayInShanghai, type ReadingRecord } from '@/lib/contracts'
@@ -61,6 +61,9 @@ function parsePets(data: HepanData, mode: Mode, raw: unknown): PetRequest[] | nu
 const error = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
   Response.json({ error: { code, message } }, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
 
+/** 客户端已走，响应没人读；状态码只为日志好认（nginx 的 499 约定） */
+const gone = () => new Response(null, { status: 499, headers: { 'Cache-Control': 'no-store' } })
+
 export async function handleHepanRequest(request: Request, species: string, deps: HepanDeps): Promise<Response> {
   const data = deps.loadHepan(species)
   if (!data) return error(404, 'not_found', '没有这项玩法。')
@@ -80,6 +83,10 @@ export async function handleHepanRequest(request: Request, species: string, deps
   const requested = parsePets(data, mode, rawPets)
   if (!requested) return bad()
 
+  // 客户端已经断开就不必出图了（Next 在连接关闭时会让 request.signal 中止）
+  if (request.signal.aborted) return gone()
+  // 排队有界：先看队再扣限流额度，被拒的请求不占额度
+  if (deps.semaphore.waiting >= MAX_RENDER_QUEUE) return error(503, 'busy', '现在要出图的人太多了，请稍后再试。', { 'Retry-After': String(BUSY_RETRY_AFTER_SECONDS) })
   const wait = deps.limiter.take(clientAddress(request.headers) ?? 'local')
   if (wait !== null) return error(429, 'rate_limited', '请求太频繁了，请稍后再试。', { 'Retry-After': String(wait) })
 
@@ -100,7 +107,14 @@ export async function handleHepanRequest(request: Request, species: string, deps
     url: `${resolveOrigin(request.headers, deps.env)}/${species}/hepan`,
   })
   const render = deps.render ?? renderHepan
-  const rendered = await deps.semaphore.run(() => render(model))
+  let rendered: Awaited<ReturnType<typeof render>>
+  try {
+    // 排到之后客户端已经走了就不渲（见 Semaphore.run）
+    rendered = await deps.semaphore.run(() => render(model), () => !request.signal.aborted)
+  } catch (e) {
+    if (isSkipped(e)) return gone()
+    throw e
+  }
   if (rendered.overflows.length > 0) console.warn(`[hepan] 版面溢出 ${rendered.overflows.map((o) => o.region).join(',')}（species=${species}）`)
   return new Response(new Uint8Array(rendered.png), {
     status: 200,
