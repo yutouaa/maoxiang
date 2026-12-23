@@ -3,12 +3,13 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { AUTH_GUARD_SCHEMA_SQL, AUTH_SCHEMA_SQL, OWNERSHIP_SCHEMA_SQL } from "@/lib/auth/schema";
 import { todayInShanghai } from "@/lib/contracts";
+import { CREDITS_SCHEMA_SQL } from "@/lib/credits/schema";
 
 /**
  * 落库用 Node 内置的 node:sqlite（无原生依赖，Windows 上不需要编译工具；Node 22.13 起无需开关）。
  *
  * 表里只有：结果记录（盘面、特征、古籍命中、解读、删除令牌哈希）、每日请求计数、每日模型用量，
- * 以及账号表（登录用的手机号、会话，见 lib/auth/schema.ts）。
+ * 账号表（登录用的手机号、会话，见 lib/auth/schema.ts），以及点数账本（见 lib/credits/schema.ts）。
  * 没有生日、没有照片、没有 IP 原文——表结构由测试扫描，出现 photo、image、birth 之类的列名会失败（账号表有自己的一份规则）。
  */
 
@@ -86,6 +87,11 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 7,
+    description: "点数账本",
+    sql: CREDITS_SCHEMA_SQL,
+  },
 ];
 
 /** 打开数据库并应用迁移。迁移可重复执行：已应用的版本跳过。 */
@@ -111,6 +117,32 @@ export function withDurableWrites<T>(db: DatabaseSync, fn: () => T): T {
     return fn();
   } finally {
     db.exec("PRAGMA synchronous = NORMAL;");
+  }
+}
+
+/**
+ * 把 fn 里的读写放进一个写事务：要么都成，要么都不成。fn 必须是同步的。
+ * 一开始就拿写锁（IMMEDIATE），另一个进程（如 scripts/ 里的维护脚本）同时在写时按 busy_timeout 排队，不会读完再写才发现冲突。
+ * Better Auth 在同一条连接上有跨 await 的事务，正好撞上时不能再开一层，改用保存点嵌在它里面。
+ */
+export function atomic<T>(db: DatabaseSync, fn: () => T): T {
+  let commit = "COMMIT";
+  let rollback = "ROLLBACK";
+  try {
+    db.exec("BEGIN IMMEDIATE");
+  } catch (e) {
+    if (!(e instanceof Error && e.message.includes("within a transaction"))) throw e;
+    db.exec("SAVEPOINT atomic");
+    commit = "RELEASE atomic";
+    rollback = "ROLLBACK TO atomic; RELEASE atomic";
+  }
+  try {
+    const result = fn();
+    db.exec(commit);
+    return result;
+  } catch (e) {
+    db.exec(rollback);
+    throw e;
   }
 }
 

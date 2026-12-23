@@ -7,22 +7,28 @@ import { Button } from "../ui/Button";
 import Card from "../ui/Card";
 import Notice from "../ui/Notice";
 import { deleteAccount, signOut } from "./client";
+import CreditsCard from "./CreditsCard";
 import { formatLocalDate } from "./format";
 import MyReadings, { type SpeciesEntry } from "./MyReadings";
 
 const errText = (err: unknown) => (err instanceof ApiError ? err.message : "请稍后再试。");
 
 /**
- * 已登录：账号信息、退出登录、注销账号（两步确认），下面是「我的结果」。
+ * 已登录：账号信息、退出登录、注销账号（两步确认），下面是点数与「我的结果」。
  * 注销会连名下所有结果一起删，确认框里写明；焦点跟着确认框走，与结果页删除同一套做法。
  */
 export default function SignedIn({
   user,
   species,
+  creditsOn,
+  balance,
   onSignedOut,
 }: {
   user: AccountUser;
   species: SpeciesEntry[];
+  creditsOn: boolean;
+  /** 问登录状态时顺带知道的余额；刚登录的还不知道，为 null */
+  balance: number | null;
   onSignedOut: (note: string) => void;
 }) {
   const [busy, setBusy] = useState<"out" | "delete" | null>(null);
@@ -95,7 +101,9 @@ export default function SignedIn({
               className="rounded-(--radius-control) bg-(--wash-alert) p-4"
             >
               <p id={confirmId} className="leading-7">
-                注销后，这个账号和名下所有结果都会被删除，无法恢复。确定要注销吗？
+                {creditsOn
+                  ? "注销后，这个账号、名下所有结果和剩下的点数都会被删除，无法恢复；同一个手机号再登录不会再送点数。确定要注销吗？"
+                  : "注销后，这个账号和名下所有结果都会被删除，无法恢复。确定要注销吗？"}
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 <Button loading={busy === "delete"} onClick={() => void removeAccount()} className="shrink-0 px-6! whitespace-nowrap">
@@ -110,6 +118,7 @@ export default function SignedIn({
           {error && <Notice tone="error">{error}</Notice>}
         </Card>
       </div>
+      {creditsOn && <CreditsCard initial={balance} />}
       <MyReadings species={species} />
     </div>
   );

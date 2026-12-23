@@ -46,6 +46,8 @@ export interface SessionResponse {
   /** 已开启的登录方式。 */
   methods: string[];
   user: AccountUser | null;
+  /** 点数：没开为 null；开着但没登录时 balance 为 null。pending 与规则见 lib/credits/rules。 */
+  credits: { balance: number | null; pending: boolean } | null;
 }
 
 export interface SendCodeResponse {

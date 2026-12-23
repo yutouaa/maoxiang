@@ -88,6 +88,7 @@ npm run dev
 | `npm run smoke -- --mode=start` | 同上，用生产构建（先 `npm run build`） |
 | `npm run e2e` | 浏览器端到端测试（先 `npm run build`） |
 | `npm run docs:screenshots` | mock 模式走一遍主流程并截图到 `docs/screenshots/`（先 `npm run build`） |
+| `npm run credits -- 手机号 27` | 给登录过的账号加 27 点；不写数字就只看余额。解读一次用 10 点，新账号有 15 点 |
 | `npm run check:env` | 检查 `.env.example` 与代码读取的环境变量是否一致 |
 | `npm run fonts:build` | 手动重建分享卡字体（日常不用，启动时会自动检查） |
 
@@ -106,6 +107,7 @@ npm run dev
 | --- | --- |
 | `当前 Node 是 …，需要 22.13 及以上的 22.x` | 安装 Node 22 LTS，重新打开终端 |
 | `端口 3000 已被占用` | 换端口：`npm run dev:mock -- -p 3100` |
+| 起盘时提示「点数不够」 | `npm run credits -- 手机号 27` 补点；或在 `.env.local` 里写 `CREDITS_ENABLED=0` 关掉 |
 | `还没安装依赖` | 先运行 `npm ci` |
 | 分享卡里有字显示成空白、提示字体缺字 | `npm run fonts:build`；仍然缺字说明新增了字符集之外的文案，把缺的字报给负责分享卡的线程 |
 | `npm ci` 报 sharp 或 resvg 装不上 | 确认是 64 位 Node 22，网络能访问 npm 官方源；不要用 `--ignore-scripts` |

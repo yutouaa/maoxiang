@@ -1,6 +1,6 @@
 /**
- * 请求准入与成本控制的接口。编排层只依赖这两个接口；真实实现（SQLite 计数、预算熔断）在 T1-4，
- * 这里给不限流的空实现，供单元测试与未配置时使用。
+ * 请求准入、成本控制与点数的接口。编排层只依赖这三个接口；真实实现在 limits.ts、budget.ts 与 lib/credits，
+ * 这里给不限流、不收点数的空实现，供单元测试与未配置时使用。
  */
 
 export type AdmitKind = "create" | "photo" | "reading";
@@ -24,5 +24,19 @@ export interface BudgetBreaker {
   record(tokens: number, now: Date): void;
 }
 
+/** 点数。不够时抛 CreditError（lib/credits），路由外壳翻成 402。 */
+export interface CreditGate {
+  /**
+   * 起盘、识别照片之前问一次：余额够不够一次解读，不够就抛，不扣。
+   * 给了 readingId 时，这份结果已经扣过、还没写完的也算够。
+   */
+  requireEnough(userId: string | null, readingId?: string): void;
+  /** 生成解读之前扣一次；这份结果上次扣了没写完的，接着用、不再扣。 */
+  charge(userId: string | null, readingId: string): void;
+  /** 结账：delivered 为真（拿到完整的 AI 解读）算用掉，否则退回。没扣过、已经结过的什么都不做，可以重复调。 */
+  settle(readingId: string, delivered: boolean): void;
+}
+
+export const openCredits: CreditGate = { requireEnough() {}, charge() {}, settle() {} };
 export const openGuard: RequestGuard = { admit: () => ({ ok: true, release() {} }) };
 export const openBudget: BudgetBreaker = { tripped: () => false, record() {} };

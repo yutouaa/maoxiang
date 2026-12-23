@@ -21,6 +21,10 @@
 /lib/auth/              @yutouaa
 /docs/auth.md           @yutouaa
 
+# 点数账本
+/lib/credits/           @yutouaa
+/docs/credits.md        @yutouaa
+
 # T2 站点前端
 /app/[[]species]/       @yutouaa
 /components/            @yutouaa

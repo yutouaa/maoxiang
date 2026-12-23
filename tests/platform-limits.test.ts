@@ -163,7 +163,13 @@ describe("平台配置", () => {
       dailyLimits: { create: 30, photo: 30, reading: 20 },
       concurrency: { photo: 4, reading: 8 },
       dailyTokenBudget: 2_000_000,
+      credits: true,
     });
+  });
+
+  it("CREDITS_ENABLED：0 关、1 或空开，别的值启动就报错", () => {
+    expect([undefined, "", "1", "0"].map((v) => loadPlatformConfig({ CREDITS_ENABLED: v }).credits)).toEqual([true, true, true, false]);
+    expect(() => loadPlatformConfig({ CREDITS_ENABLED: "off" })).toThrow(/CREDITS_ENABLED/);
   });
 
   it("可覆盖；0 表示不限", () => {

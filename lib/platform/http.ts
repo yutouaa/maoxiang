@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { isAuthError } from "@/lib/auth/errors";
+import { isCreditError } from "@/lib/credits/errors";
 import { ContractError, ERROR_HTTP_STATUS, encodeEvent, isContractError, type ErrorCode, type StreamEvent } from "@/lib/contracts";
 import { clientAddress } from "./client-address";
 import { retryAfterOf } from "./errors";
@@ -40,18 +41,26 @@ export function errorResponse(err: unknown, log: Logger = nullLogger, onUnexpect
     if (err.retryAfterSec !== undefined) headers["retry-after"] = String(Math.max(1, Math.ceil(err.retryAfterSec)));
     return jsonResponse({ error: { code: err.code, message: err.message } }, err.status, headers);
   }
+  if (isCreditError(err)) return jsonResponse({ error: { code: err.code, message: err.message } }, err.status);
   if (onUnexpected) onUnexpected(err);
   else log.error("route.unhandled", { message: err instanceof Error ? err.message : String(err) });
   return jsonResponse(errorBody("internal", "服务出了点问题，请稍后再试"), 500);
 }
 
 /**
- * 把事件流包成 NDJSON 响应。客户端断开（cancel）时先中止上游、再收尾，保证锁与名额被释放。
+ * 把事件流包成 NDJSON 响应。客户端断开时先中止上游、再收尾，保证锁、名额与点数都放开。
  * abort 由路由传入：中止后编排层与写作器、模型调用都会收到取消信号。
+ * 收尾挂在这个信号上，不只靠 cancel：连接在响应开始发送之前就断了的，Next 直接丢下响应体，既不读也不 cancel，
+ * 流会一直停在第一个事件上（名额和扣的点数都回不来）。
  */
 export function ndjsonResponse(opened: OpenedReading, abort: AbortController): Response {
   const encoder = new TextEncoder();
   const iterator = opened.events;
+  let stopped: Promise<void> | undefined;
+  // 先等生成器自己停下再 dispose：提早放锁，旧的写作器还没停、同一份就能再开一个
+  const stop = bindRequestContext(() => (stopped ??= iterator.return(undefined).then(opened.dispose, opened.dispose)));
+  if (abort.signal.aborted) void stop();
+  else abort.signal.addEventListener("abort", () => void stop(), { once: true });
   // pull、cancel 由读取方（HTTP 服务器）驱动，不在请求的调用栈里：绑上请求上下文，流里的日志才带请求 id
   const body = new ReadableStream<Uint8Array>({
     pull: bindRequestContext(async (controller: ReadableStreamDefaultController<Uint8Array>) => {
@@ -70,11 +79,7 @@ export function ndjsonResponse(opened: OpenedReading, abort: AbortController): R
     }),
     cancel: bindRequestContext(async () => {
       abort.abort();
-      try {
-        await iterator.return(undefined);
-      } finally {
-        opened.dispose();
-      }
+      await stop();
     }),
   });
   return new Response(body, {

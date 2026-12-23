@@ -7,8 +7,9 @@ import {
   type ReadingWriter,
   type VisionAdapter,
 } from "@/lib/contracts";
-import { createAuthService, createFakeSmsSender, loadAuthConfig, type AuthService, type SmsSender } from "@/lib/auth";
+import { createAuthService, createFakeSmsSender, loadAuthConfig, resolveSecret, type AuthService, type SmsSender } from "@/lib/auth";
 import { createChartEngine } from "@/lib/chart";
+import { createCreditLedger, type CreditLedger } from "@/lib/credits";
 import { createLoreMatcher } from "@/lib/lore";
 import { createReadingWriter } from "@/lib/reading";
 import { createVisionAdapter } from "@/lib/vision";
@@ -73,6 +74,8 @@ export interface Runtime {
   auth: AuthService;
   /** 起盘、照片识别、生成解读是否要先登录（账号功能开着且没设 AUTH_REQUIRE_LOGIN=0）。 */
   loginRequired: boolean;
+  /** 点数账本；没开（CREDITS_ENABLED=0，或起盘不要求登录）为 null，一切照旧不收点数。 */
+  credits: CreditLedger | null;
   /** 站点地址（SITE_URL），账号接口检查请求来源用；没配为 null。 */
   siteUrl: string | null;
   log: Logger;
@@ -132,6 +135,10 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     createFakeSmsSender({ echo: authConfig.sms.fakeEcho, outboxFile: authConfig.sms.fakeOutbox });
   const auth = overrides.auth ?? createAuthService({ db: authDb, config: authConfig, sms, log, clock });
 
+  const loginRequired = auth.enabled && authConfig.requireLogin;
+  // 点数记在账号上，所以只在起盘要先登录时才收；账本与账号表在同一个库里
+  const credits = platform.credits && loginRequired ? createCreditLedger({ db: authDb, secret: resolveSecret(authDb, authConfig), clock, log }) : null;
+
   const rawModels = overrides.models ?? createModelAdapters(config, { log, fetch: overrides.fetch });
   // 模型调用计入每日预算；live 以外的模式没有真实花费，不计量
   const models: ModelAdapters =
@@ -147,6 +154,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     dailyTokenBudget: platform.dailyTokenBudget,
     authMethods: authConfig.methods,
     smsProvider: authConfig.methods.length > 0 ? authConfig.sms.provider : null,
+    credits: credits !== null,
     // 只记接收端的主机名：完整地址可能带令牌
     errorReportHost: platform.errorReportUrl ? new URL(platform.errorReportUrl).host : null,
   });
@@ -179,6 +187,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     log,
     guard,
     budget,
+    credits: credits ?? undefined,
     generationLockMs: overrides.generationLockMs,
     retentionDays: platform.retentionDays,
   });
@@ -188,7 +197,8 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
       const n = orchestrator.purgeExpired();
       // 账号侧：过期的验证码与会话、两天前的防刷事件（不计入返回值：返回值是过期的结果记录数）
       const authRows = auth.housekeep(clock.now());
-      if (n > 0 || authRows > 0) log.info("housekeeping.purged", { removed: n, authRows });
+      const releasedHolds = credits?.releaseStale() ?? 0;
+      if (n > 0 || authRows > 0 || releasedHolds > 0) log.info("housekeeping.purged", { removed: n, authRows, releasedHolds });
       return n;
     } catch (e) {
       log.error("housekeeping.failed", { message: e instanceof Error ? e.message : String(e) });
@@ -214,8 +224,7 @@ export function createRuntime(overrides: RuntimeOverrides = {}): Runtime {
     clearInterval(timer);
     store.close();
   };
-  const loginRequired = auth.enabled && authConfig.requireLogin;
-  return { config, platform, orchestrator, models, store, guard, budget, auth, loginRequired, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
+  return { config, platform, orchestrator, models, store, guard, budget, auth, loginRequired, credits, siteUrl: authConfig.siteUrl, log, errors, clock, housekeep, health, close };
 }
 
 const GLOBAL_KEY = Symbol.for("maoxiang.runtime");

@@ -18,6 +18,7 @@
 | `lib/platform/store.ts`、`guards.ts` | 存储、准入与预算的接口；`store.ts` 里有内存实现（单元测试用） |
 | `lib/platform/sqlite.ts`、`sqlite-store.ts` | SQLite（`node:sqlite`）：打开、迁移（可重复执行，失败回滚）、结果存储 |
 | `lib/platform/auth-http.ts` | 账号路由的 HTTP 辅助：带 Set-Cookie 的响应、请求体读取、来源检查。账号本身在 `lib/auth`，见 [auth.md](auth.md) |
+| `lib/credits/` | 点数账本：扣、退、赠送、到账。编排层只依赖 `guards.ts` 里的 `CreditGate`，见 [credits.md](credits.md) |
 | `lib/platform/limits.ts` | 请求准入：每个请求方每天各类请求的上限（落库）、照片与解读的全局并发上限（内存） |
 | `lib/platform/budget.ts` | 每日 token 预算熔断（落库）与模型用量计量包装 |
 | `instrumentation.ts` | 服务启动时装配运行时：配置不合法就直接失败，不等到第一个请求；另导出 `onRequestError`（Next 捕获到服务端错误时调用，转给错误上报）|
@@ -65,6 +66,7 @@
 | `RATE_DAILY_CREATE`、`RATE_DAILY_PHOTO`、`RATE_DAILY_READING` | 30、30、20 | 每个请求方每天（Asia/Shanghai 日历日）各类请求的上限，0 为不限 |
 | `MAX_CONCURRENT_PHOTOS`、`MAX_CONCURRENT_READINGS` | 4、8 | 照片、解读的全局并发上限，0 为不限 |
 | `DAILY_TOKEN_BUDGET` | 2000000 | 每日模型 token 预算，0 为不限；用尽后解读走规则版、照片质检失败即关闭，次日零点恢复 |
+| `CREDITS_ENABLED` | 1 | 生成解读收点数；0 为不收。只在起盘要先登录时有效，见 [credits.md](credits.md) |
 | `SAFETY_EXTRA_WORDS` | - | 追加的拦截词，逗号分隔 |
 | `CLIENT_KEY_SALT` | `maoxiang` | 请求方标识的盐 |
 | `TRUSTED_PROXY_HOPS` | 1 | 前面有几层会追加 `X-Forwarded-For` 的代理；限流取从右数第几项地址。0 表示不信任代理头，所有请求共用一个计数 |
@@ -74,7 +76,7 @@
 
 ## 存储、限流与预算
 
-- 库里有三类业务表：结果记录（盘面、特征、古籍命中、解读、删除令牌**哈希**）、每日请求计数、每日模型用量；没有生日、照片、IP 原文，表结构由测试扫描列名。另有账号表（登录用的手机号与会话，见 [auth.md](auth.md)），它们的列名规则单独一份；`readings.owner_id` 记结果归属的账号（匿名为空）。删除用 `secure_delete`，不在文件里留残片。
+- 库里有三类业务表：结果记录（盘面、特征、古籍命中、解读、删除令牌**哈希**）、每日请求计数、每日模型用量；没有生日、照片、IP 原文，表结构由测试扫描列名。另有账号表（登录用的手机号与会话，见 [auth.md](auth.md)），它们的列名规则单独一份；点数账本三张表见 [credits.md](credits.md)；`readings.owner_id` 记结果归属的账号（匿名为空）。删除用 `secure_delete`，不在文件里留残片。
 - `feature_edits` 表只记次数：用户把识别出的某个取值改成另一个时，按「物种、特征、原来认成什么、改成什么」累加。不带结果编号、设备或账号，所以删除结果不会减它。照片识别没跑过（全部手选）时不记。查看：`npx tsx scripts/feature-edits.ts <物种> [库文件]`。
 - 请求方标识是「盐加代理头地址」的 SHA-256 前 16 位，只用于计数，不进日志。地址取 `X-Forwarded-For` **从右往左数** `TRUSTED_PROXY_HOPS` 项（默认最右一项，即最近一层代理追加的），不取最左一项：最左是客户端自己写的，换着写就能换出新的计数桶。链比跳数短时退回最左一项；没有该头时用 `X-Real-IP`。实现在 `lib/platform/client-address.ts`，分享卡出图的限流用同一套。没有代理、客户端直连时这个头完全由客户端写，限流只能防误用，防不了对抗。
 - 日限被拒：429，`Retry-After` 是到上海次日零点的秒数；并发限被拒：429，建议 5 秒后重试。两道闸都先查、都过了才记一次：被日限拒绝的请求不占并发名额，被并发限拒绝的请求也不烧日配额；已完成记录的重放不占名额。
@@ -162,6 +164,8 @@ MODEL_MODE=replay MODEL_REPLAY_DIR=fixtures/recordings npm test
 | 同一条记录并发生成 | 后来者 409 `conflict`；锁 3 分钟后视为陈旧 |
 | 解读生成中改面相、换照片 | 409 `conflict`（写出来的解读要和页面上的面相一致） |
 | 准入被拒（限流） | 429 加 `Retry-After` |
+| 点数不够 | 起盘、照片识别、生成解读返回 402 `insufficient_credits` |
+| 收点数时，上面任何一种没拿到完整 AI 解读的结局 | 扣的 10 点自动退回 |
 | 排盘引擎抛异常 | 500 `internal`（确定性代码的缺陷，不是外部故障），不泄露细节 |
 
 ## 流年流月按读取时间给

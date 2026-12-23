@@ -210,14 +210,16 @@ function StreamingReading({ state, copy }: { state: StreamState; copy: ReadingCo
 /**
  * hits：本次命中的全部条文（记录里的 lore），解读没引到的在面相一节下折叠列出。
  * entryHref：给了就在每条引文里加「查看条目页」链接（古籍条目页的地址）
+ * degradedNote：接在降级说明后面的一句（点数已退回）
  */
-export default function ReadingView({ state, hits = [], copy, entryHref }: { state: StreamState; hits?: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string }) {
+export default function ReadingView({ state, hits = [], copy, entryHref, degradedNote }: { state: StreamState; hits?: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string; degradedNote?: string }) {
   const { reading, degraded } = state;
   return (
     <div>
       {degraded ? (
         <Notice tone="warn" className="mb-5">
           {copy.degraded[degraded] ?? copy.degraded.default}
+          {degradedNote}
         </Notice>
       ) : null}
       {reading ? (

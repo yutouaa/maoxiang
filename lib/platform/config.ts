@@ -192,6 +192,8 @@ export interface PlatformConfig {
   concurrency: { photo: number; reading: number };
   /** 每日模型 token 预算，0 为不限。用尽后解读走规则版、照片质检失败即关闭。 */
   dailyTokenBudget: number;
+  /** 生成解读是否收点数；只在起盘要先登录时有效（没有账号就没处扣）。 */
+  credits: boolean;
   /** 过期记录清理的间隔（毫秒）。 */
   housekeepingIntervalMs: number;
   /** 错误上报的接收地址（可选）。设置后，未预期的服务端错误会以 JSON POST 过去；不设置则只写日志。 */
@@ -200,6 +202,8 @@ export interface PlatformConfig {
 
 export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
   const problems: string[] = [];
+  const creditsRaw = str(env.CREDITS_ENABLED);
+  if (creditsRaw !== undefined && !["0", "1"].includes(creditsRaw)) problems.push("CREDITS_ENABLED 只能是 0 或 1");
   const config: PlatformConfig = {
     databasePath: str(env.DATABASE_PATH) ?? ".data/maoxiang.db",
     retentionDays: intVar(env, "RETENTION_DAYS", 180, problems, 1, 365),
@@ -213,6 +217,7 @@ export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
       reading: intVar(env, "MAX_CONCURRENT_READINGS", 8, problems, 0, 1000),
     },
     dailyTokenBudget: intVar(env, "DAILY_TOKEN_BUDGET", 2_000_000, problems, 0, 2_000_000_000),
+    credits: creditsRaw !== "0",
     housekeepingIntervalMs: intVar(env, "HOUSEKEEPING_INTERVAL_MS", 3_600_000, problems, 1000, 86_400_000),
     errorReportUrl: urlVar(env, "ERROR_REPORT_URL", problems) ?? null,
   };

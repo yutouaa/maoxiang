@@ -48,10 +48,18 @@ const accountReadings = [
   { id: "walkAaaaaaaaaaaaaaaa1", species: "cat", status: "ready", name: "阿墨", createdAt: "2026-12-08T03:00:00.000Z", expiresAt: "2027-06-06T03:00:00.000Z" },
   { id: "walkBbbbbbbbbbbbbbbb2", species: "cat", status: "draft", name: "名字特别长的一只小猫咪阿雪雪", createdAt: "2026-12-09T03:00:00.000Z", expiresAt: "2027-06-07T03:00:00.000Z" },
 ];
-async function mockAccount(page: Page, opts: { user: boolean; readings?: unknown[]; local?: boolean }) {
+const creditEntries = [
+  { id: 5, kind: "reading", delta: -10, balanceAfter: 5, at: "2026-12-10T04:00:00.000Z", petName: "阿墨" },
+  { id: 4, kind: "refund", delta: 10, balanceAfter: 15, at: "2026-12-10T03:00:00.000Z", petName: "名字特别长的一只小猫咪阿雪雪" },
+  { id: 3, kind: "reading", delta: -10, balanceAfter: 5, at: "2026-12-10T02:59:00.000Z", petName: "名字特别长的一只小猫咪阿雪雪" },
+  { id: 1, kind: "signup", delta: 15, balanceAfter: 15, at: "2026-12-01T08:00:00.000Z", petName: null },
+];
+/** credits：余额；不传就是没开点数 */
+async function mockAccount(page: Page, opts: { user: boolean; readings?: unknown[]; local?: boolean; credits?: number }) {
   await page.route("**/api/auth/session", (r) =>
-    r.fulfill(json(200, { enabled: true, methods: ["phone"], user: opts.user ? accountUser : null })),
+    r.fulfill(json(200, { enabled: true, methods: ["phone"], user: opts.user ? accountUser : null, credits: opts.credits === undefined ? null : { balance: opts.user ? opts.credits : null, pending: false } })),
   );
+  await page.route("**/api/account/credits", (r) => r.fulfill(json(200, { balance: opts.credits, pending: false, entries: creditEntries })));
   await page.route("**/api/auth/send-code", (r) => r.fulfill(json(200, { ok: true, resendAfterSec: 60, expiresInSec: 300 })));
   await page.route("**/api/account/readings", (r) => r.fulfill(json(200, { items: opts.readings ?? [] })));
   if (opts.local) {
@@ -176,6 +184,30 @@ export const WALK_PAGES: WalkPage[] = [
       await page.getByRole("button", { name: "注销账号" }).click();
     },
     ready: '[role="alertdialog"]',
+  },
+  {
+    name: "账号页：点数明细展开",
+    path: "/account",
+    setup: (page) => mockAccount(page, { user: true, readings: accountReadings, credits: 5 }),
+    act: async (page) => {
+      await page.getByText("最近的明细").click();
+    },
+    ready: '[data-testid="credit-entries"]',
+  },
+  {
+    name: "输入页：点数不够",
+    path: "/cat",
+    setup: (page) => mockAccount(page, { user: true, credits: 5 }),
+    ready: 'main form [role="status"]:has-text("点数不够了")',
+  },
+  {
+    name: "结果页：可以生成，点数够",
+    path: `/cat/r/${exact.id}`,
+    setup: async (page) => {
+      await mockApi(page, exact, { record: draft({ features: exact.features, lore: exact.lore }) });
+      await mockAccount(page, { user: true, credits: 15 });
+    },
+    ready: '[data-testid="credit-hint"]',
   },
   { name: "猫格测试：起始页", path: "/cat/quiz", ready: "main form" },
   {

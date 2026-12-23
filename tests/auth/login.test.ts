@@ -57,7 +57,7 @@ describe("手机号验证码登录", () => {
     const h = installAuthRuntime();
     const anon = await authApi.session();
     expect(anon.status).toBe(200);
-    expect(await anon.json()).toEqual({ enabled: true, methods: ["phone"], user: null });
+    expect(await anon.json()).toEqual({ enabled: true, methods: ["phone"], user: null, credits: null });
 
     const first = await h.signIn();
     const second = await h.signIn();
@@ -181,7 +181,7 @@ describe("手机号验证码登录", () => {
 
   it("账号功能关闭：session 说没开，其余三个接口 404", async () => {
     installAuthRuntime({ env: { AUTH_METHODS: "" } });
-    expect(await (await authApi.session()).json()).toEqual({ enabled: false, methods: [], user: null });
+    expect(await (await authApi.session()).json()).toEqual({ enabled: false, methods: [], user: null, credits: null });
     for (const res of [await authApi.sendCode(PHONE), await authApi.verify(PHONE, "123456"), await authApi.signOut()]) {
       expect(res.status).toBe(404);
       expect((await errorOf(res)).code).toBe("auth_disabled");

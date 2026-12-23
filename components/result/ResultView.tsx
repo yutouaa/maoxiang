@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useReducer, useRef, useState, type CSSPro
 import { matchCoat } from "@/lib/card/coat";
 import type { CareData } from "@/lib/care/types";
 import type { FeaturesJSON, LoreResult, PhotoReason, ReadingRecord } from "@/lib/contracts";
+import { READING_COST } from "@/lib/credits/rules";
 import type { CoatPortraits } from "@/lib/portraits";
 import LoginDialog from "../account/LoginDialog";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
@@ -14,6 +15,8 @@ import { restorePet, swapPet, useOwnPet } from "../art/own-pet";
 import PetSwapNote from "../art/PetSwapNote";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
+import CreditHint, { CreditShortage, isShort, TOP_UP_NOTE } from "../credits/CreditHint";
+import { useCredits, type Credits } from "../credits/useCredits";
 import type { PreparedPhoto } from "../photo/prepare";
 import { peekPhoto, stashPhoto } from "../photo/store";
 import { Button, LinkButton } from "../ui/Button";
@@ -160,6 +163,11 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
   const abortRef = useRef<AbortController | null>(null); // 解读流
   const uploadRef = useRef<AbortController | null>(null); // 识别上传
 
+  // 点数：还能生成的主人才问。写完（或没写成）再问一次，把这次用了没有、还剩多少告诉人
+  const canGenerate = mine && record.reading === null;
+  const { credits, refresh: refreshCredits } = useCredits(canGenerate);
+  const [balanceAfter, setBalanceAfter] = useState<number | null>(null);
+
   useEffect(() => {
     if (owner) return;
     const ctl = new AbortController();
@@ -188,6 +196,7 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
         if (ctl.signal.aborted) return;
         setUploadError(errorMessage(err));
         if (needsLogin(err)) setLoginFor({ photo });
+        else if (err instanceof ApiError && err.code === "insufficient_credits") void refreshCredits(ctl.signal);
       } finally {
         if (uploadRef.current === ctl) {
           uploadRef.current = null;
@@ -195,7 +204,7 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
         }
       }
     },
-    [species, id],
+    [species, id, refreshCredits],
   );
 
   useEffect(() => {
@@ -208,7 +217,6 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
   }, [id, record.features, recognize]);
 
   // 主人还没有解读：页面空闲时把事件流客户端（含 zod）先取下来，第一次点「生成解读」不用再等。已有解读或是访客就不取
-  const canGenerate = mine && record.reading === null;
   useEffect(() => {
     if (!canGenerate) return;
     const warm = () => void loadStream().catch(() => {}); // 取不到也不报：真点按钮时会再试，失败走 generate 里的提示
@@ -257,6 +265,7 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
     const ctl = new AbortController();
     abortRef.current = ctl;
     dispatch({ type: "start" });
+    setBalanceAfter(null);
     // 点完按钮，按钮就从页面上消失了：焦点交给「解读」标题（读屏念出它，键盘用户接着往下 Tab 就是解读内容），
     // 再把这一块带到眼前——手机上按钮在屏幕下半，文字出来的地方不该在视野外
     requestAnimationFrame(() => {
@@ -276,6 +285,8 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
       dispatch({ type: "fail", code: err instanceof ApiError ? err.code : "internal", message: errorMessage(err) });
       if (needsLogin(err)) setLoginFor({ photo: null });
     }
+    const after = await refreshCredits(ctl.signal);
+    if (!ctl.signal.aborted) setBalanceAfter(after?.balance ?? null);
   }
 
   const streaming = stream.phase === "streaming";
@@ -332,6 +343,8 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
             readOnlyNote={mine ? undefined : t.visitor.noReading}
             hits={lore?.hits}
             onGenerate={() => void generate()}
+            credits={credits}
+            balanceAfter={balanceAfter}
           />
 
           <ShareSlot title={t.actions.share}>
@@ -347,15 +360,17 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
         <ResultActions species={species} id={id} copy={t.actions} visitorCta={mine ? undefined : t.visitor.cta} byAccount={owner === "account"} className="lg:col-span-2" />
       </div>
       {mine && stream.phase === "idle" && !stream.reading && (
-        <GenerateBar features={features} vocab={vocab} recognizing={recognizing} copy={t.reading} onGenerate={() => void generate()} />
+        <GenerateBar features={features} vocab={vocab} recognizing={recognizing} copy={t.reading} cost={credits ? READING_COST : undefined} onGenerate={() => void generate()} />
       )}
       {loginFor && (
         <LoginDialog
           onClose={() => setLoginFor(null)}
           onSignedIn={() => {
             setLoginFor(null);
-            if (loginFor.photo) void recognize(loginFor.photo);
-            else void generate();
+            if (loginFor.photo) {
+              void recognize(loginFor.photo);
+              void refreshCredits();
+            } else void generate(); // 写完会自己再问一次余额
           }}
         />
       )}
@@ -376,6 +391,8 @@ function ReadingCard({
   readOnlyNote,
   hits,
   onGenerate,
+  credits,
+  balanceAfter,
 }: {
   species: string;
   stream: StreamState;
@@ -386,6 +403,9 @@ function ReadingCard({
   /** 本次命中的全部古籍条文 */
   hits?: LoreResult["hits"];
   onGenerate: () => void;
+  credits: Credits;
+  /** 这次生成结束后的余额；没生成过、不收点数、没问到都是 null */
+  balanceAfter: number | null;
 }) {
   const streaming = stream.phase === "streaming";
   const hasReading = stream.reading !== null;
@@ -399,6 +419,9 @@ function ReadingCard({
       {!hasReading && !streaming && readOnlyNote === undefined && (
         <>
           <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
+          <CreditHint credits={credits} className="text-sm leading-7 text-paper-dim" />
+          {/* 点了生成才发现不够：下面的错误提示会说，这里不重复 */}
+          {isShort(credits) && stream.phase !== "error" && <CreditShortage balance={credits.balance} className="mt-4" />}
           {/* 窄屏的按钮吸在屏幕底部（GenerateBar），这里只给宽屏。隐藏放在外层：.btn 自己定了 display，盖得过工具类 */}
           <div className="max-lg:hidden">
             <Button className="mt-5 w-full" disabled={generateDisabled} onClick={onGenerate}>
@@ -417,11 +440,26 @@ function ReadingCard({
         {streaming ? t.reading.streaming : stream.phase === "done" ? t.reading.done : ""}
       </p>
 
-      {showReading && <ReadingView state={stream} hits={hits} copy={t.reading} entryHref={entryHref} />}
+      {showReading && (
+        <ReadingView
+          state={stream}
+          hits={hits}
+          copy={t.reading}
+          entryHref={entryHref}
+          degradedNote={hasReading && credits ? `${READING_COST} 点已自动退回。` : undefined}
+        />
+      )}
+      {hasReading && !stream.degraded && balanceAfter !== null && (
+        <p className="mt-6 text-sm leading-7 text-paper-dim" data-testid="credit-receipt">
+          这篇解读用了 {READING_COST} 点，你还有 {balanceAfter} 点。
+        </p>
+      )}
 
       {stream.phase === "error" && stream.error && (
         <div className="mt-5">
-          <Notice tone="error">{fill(t.reading.failed, { message: stream.error.message })}</Notice>
+          <Notice tone="error">
+            {stream.error.code === "insufficient_credits" ? `${stream.error.message}${TOP_UP_NOTE}` : fill(t.reading.failed, { message: stream.error.message })}
+          </Notice>
           <Button variant="secondary" className="mt-4" onClick={onGenerate}>
             {t.retry}
           </Button>

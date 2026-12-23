@@ -40,7 +40,7 @@ import { RateLimitedError } from "./errors";
 import { buildFallbackReading } from "./fallback-reading";
 import { flowChange, hasChange, replaceFlowSections, type FlowChange } from "./flow-refresh";
 import { modelCorrections } from "./feature-edits";
-import { openBudget, openGuard, type AdmitKind, type BudgetBreaker, type RequestGuard } from "./guards";
+import { openBudget, openCredits, openGuard, type AdmitKind, type BudgetBreaker, type CreditGate, type RequestGuard } from "./guards";
 import { nullLogger, type Logger } from "./log";
 import type { ReadingStore, StoredReading } from "./store";
 
@@ -51,14 +51,15 @@ import type { ReadingStore, StoredReading } from "./store";
  * 不变量：
  * - 模型或写作器的任何失败都以「盘面加条文加降级标记」结束，不返回 5xx；
  * - 写作器给的 reading 必须通过 schema 与引文不变式才会发给前端，否则换成兜底的规则版；
- * - 生日只在创建时用于排盘，不落库；照片只在内存里传给看图适配器。
+ * - 生日只在创建时用于排盘，不落库；照片只在内存里传给看图适配器；
+ * - 点数在调模型之前扣，只有存下完整的 AI 解读才算用掉，其余任何结局都退回。
  */
 
 export interface RequestContext {
   /** 请求方标识（已哈希），用于限流计数。 */
   client: string;
   signal?: AbortSignal;
-  /** 已登录的账号 id；创建结果时据此把结果归到账号名下（匿名为 null 或不传）。 */
+  /** 已登录的账号 id：创建结果时据此把结果归到账号名下，生成解读时从它扣点数（匿名为 null 或不传）。 */
   ownerId?: string | null;
 }
 
@@ -73,6 +74,8 @@ export interface OrchestratorDeps {
   log?: Logger;
   guard?: RequestGuard;
   budget?: BudgetBreaker;
+  /** 点数；不传就不收。 */
+  credits?: CreditGate;
   /** 结果保留天数，默认 180。 */
   retentionDays?: number;
   /** 同一条记录的解读锁多久后视为陈旧（进程崩溃或连接悬挂），默认 3 分钟。 */
@@ -109,6 +112,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   const log = deps.log ?? nullLogger;
   const guard = deps.guard ?? openGuard;
   const budget = deps.budget ?? openBudget;
+  const credits = deps.credits ?? openCredits;
   const retentionMs = (deps.retentionDays ?? 180) * 24 * 3600 * 1000;
   const lockMs = deps.generationLockMs ?? 3 * 60 * 1000;
   const newId = deps.newId ?? (() => nanoid(21));
@@ -205,6 +209,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
   async function createReading(species: string, body: unknown, ctx: RequestContext): Promise<CreateReadingResponse> {
     requireSpecies(species);
+    credits.requireEnough(ctx.ownerId ?? null); // 不够一次解读就别让人填完、等完才知道
     const admission = admit("create", ctx);
     try {
       const parsed = petInputSchema.safeParse(body);
@@ -272,6 +277,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       throw new ContractError("photo_unreadable", "这张照片打不开，请换一张 JPG、PNG 或 WebP 图片");
     }
 
+    credits.requireEnough(ctx.ownerId ?? null, id);
     const admission = admit("photo", ctx);
     try {
       const photo: PhotoInput = { bytes: upload.bytes, mimeType: upload.mimeType };
@@ -392,17 +398,34 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     }
 
     if (!acquireLock(id)) throw new ContractError("conflict", "解读正在生成中，请稍候");
-    let admission;
+    let admission: ReturnType<typeof admit> | undefined;
     try {
+      // 先问够不够再准入：点数不够的请求不占当天的次数；准入过了才真的扣
+      credits.requireEnough(ctx.ownerId ?? null, id);
       admission = admit("reading", ctx);
+      credits.charge(ctx.ownerId ?? null, id);
     } catch (e) {
       locks.delete(id);
+      admission?.release();
       throw e;
     }
+    let settled = false;
+    /** 结这一次的账，只结一次。存完解读马上结；没走到那一步（出错、断开）由 dispose 退回。 */
+    const settle = (delivered: boolean) => {
+      if (settled) return;
+      settled = true;
+      try {
+        credits.settle(id, delivered);
+      } catch (e) {
+        // 未完成的那条还在库里，定时清理会补上，不影响这次的响应
+        log.error("credits.settle_failed", { id, delivered, message: e instanceof Error ? e.message : String(e) });
+      }
+    };
     let disposed = false;
     const dispose = () => {
       if (disposed) return;
       disposed = true;
+      settle(false);
       locks.delete(id);
       admission.release();
     };
@@ -479,6 +502,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         }
 
         deps.store.complete(id, reading);
+        settle(reading.generatedBy === "llm"); // 降级成规则版的退回；在发 reading 之前结，前端随后读到的余额就是对的
         log.info("reading.done", {
           species,
           id,
@@ -491,6 +515,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         yield doneEvent;
       } catch (e) {
         log.error("reading.failed", { species, id, message: e instanceof Error ? e.message : String(e) });
+        settle(false);
         yield { type: "error", data: { code: "internal", message: "服务出了点问题，请稍后再试" } };
       } finally {
         dispose();
