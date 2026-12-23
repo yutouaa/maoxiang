@@ -18,7 +18,7 @@ export default function Credits({ photos }: { photos: Portrait[] }) {
       </h2>
       <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.95] text-paper">
         <p>底图取自博物馆开放的公版藏品，调浅了绢色，裁成了合适的大小。</p>
-        <ul className="space-y-1 text-[0.9375rem] leading-7 text-paper-dim">
+        <ul className="space-y-1 text-[1rem] leading-7 text-paper-dim">
           {ART_CREDITS.map((c) => (
             <li key={c.href}>
               {c.use}：<Out href={c.href}>{c.title}</Out>，{c.holder}
@@ -28,7 +28,7 @@ export default function Credits({ photos }: { photos: Portrait[] }) {
         {works.length > 0 && (
           <>
             <p>默认的照片由下面几位摄影师拍摄，按知识共享许可使用。</p>
-            <ul className="space-y-1 text-[0.9375rem] leading-7 text-paper-dim">
+            <ul className="space-y-1 text-[1rem] leading-7 text-paper-dim">
               {works.map((w) => (
                 <li key={w.source}>
                   <Out href={w.source}>{w.author}</Out>，<Out href={w.licenseUrl}>{w.license}</Out>，{w.changes}

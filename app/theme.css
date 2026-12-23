@@ -32,12 +32,19 @@
   --color-deep-2: #73202c;
   --color-deep-3: #8a2d39;
 
-  /* 三种字各管一摊：宋体写标题、按钮、干支；黑体写正文与说明；楷体只写古籍原文。
-     都先用系统自带的，没有才下载本站自带的分片子集（public/fonts，scripts/fonts/web.mjs 生成）。
-     Windows 自带的 SimSun 不进标题：没有粗体，放大了很单薄 */
-  --font-song: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "Maoxiang Song", "Noto Serif CJK SC", serif;
-  --font-sans: system-ui, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
-  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Maoxiang Kai", "Noto Serif CJK SC", "STSong", serif;
+  /* 两种字：宋体写标题、按钮、干支，楷体写正文与古籍原文。引文和正文同一种字，靠金色、引号和左侧的朱线认出来。
+     楷体一律用本站自带的霞鹜文楷，不先找系统楷体：Windows 的楷体笔画太细，小字发虚，各台设备看到的也不一样。
+     宋体在装了思源宋体的设备上直接用系统那份（同一套字形）。后面几个系统字体只在字体没下完时顶一下 */
+  --font-song: "Noto Serif SC", "Source Han Serif SC", "Maoxiang Song", "Songti SC", "Noto Serif CJK SC", serif;
+  --font-kai: "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", serif;
+
+  /* 楷体的字面比黑体小一圈，同样的字号看着更小，所以正文三档都放大一点 */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.6;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.6;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.7;
 
   /* 摊在桌上的一张纸的影子：带一点绛红，不用纯黑 */
   --shadow-sheet: 0 28px 60px -34px color-mix(in srgb, var(--color-deep) 65%, transparent);

@@ -47,36 +47,55 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 ## 网页字体
 
-安卓和不少手机没有系统楷体、宋体，`--font-kai`、`--font-song` 在系统字体之后接了本站的 `"Maoxiang Kai"`、`"Maoxiang Song"`（`app/theme.css`），`app/layout.tsx` 用 `<link>` 引 `public/fonts/song.css`、`kai.css`。装了系统字体的设备不下载任何字体文件。
+全站两种字（`app/theme.css`，用户 2026-12-23 在三版对比里选定）：宋体写标题、按钮、干支，楷体写正文、说明与古籍引文，不再用系统黑体。`app/layout.tsx` 用 `<link>` 引 `public/fonts/song.css`、`kai.css`。
+
+- 楷体把本站的 `"Maoxiang Kai"` 排在系统楷体前面：Windows 的楷体笔画细，正文大小时发虚，各台设备看到的也不一样。系统楷体只在字体没下完时顶一下。
+- 宋体先认系统里的思源宋体（同一套字形，装了就不下载），再用 `"Maoxiang Song"`。
+- 楷体的字面比黑体小一圈，所以 `--text-xs`、`--text-sm`、`--text-base` 都比 Tailwind 的默认值大一点（14、15、17px）。
 
 | 面 | 字体 | 字重 | 用在 | 源包（devDependencies，OFL-1.1） |
 |---|---|---|---|---|
-| `kai`（Maoxiang Kai） | 霞鹜文楷简体版 | 400 | 古籍引文，将来承担正文 | `@fontsource/lxgw-wenkai@5.3.1`（与分享卡同一份） |
+| `kai`（Maoxiang Kai） | 霞鹜文楷简体版，加粗的那一份（包里记作 700） | 400 到 900（只此一个字重，浏览器不人工加粗） | 正文、说明、输入框、古籍引文 | `@fontsource/lxgw-wenkai@5.3.1`（分享卡用同一个包的常规字重） |
 | `song`（Maoxiang Song） | 思源宋体 SemiBold | 500 到 900（只此一个字重，600 与 700 都用它，浏览器不人工加粗） | 标题、按钮、干支、猫名 | `@expo-google-fonts/noto-serif-sc@0.4.4` |
 
 ### 分片
 
-`scripts/fonts/web.mjs` 按 unicode-range 把每个面切片，浏览器只下页面上真出现的那几片。每个面有若干「常用字集」（`sets`）和 rest 兜底：
+`scripts/fonts/web.mjs` 按 unicode-range 把每个面切片，浏览器只下页面上真出现的那几片。每个面有若干「常用字集」（`sets`）和 rest 兜底。
 
-| 片 | 内容 | 宋体 | 楷体 |
-|---|---|---|---|
-| `title` | ASCII 与标点、干支五行、`copy.json` 等里 16 字以内的短文案、页面与组件源码里写死的短中文、`components/site.ts` 的全部字符串、旺相休囚死、「貌」 | 713 字，约 116 KB | 713 字，约 139 KB |
-| `lore` | 古籍引文、雅号、书名里另外用到的字（宋体的词条页 H1 没有雅号时取引文前 16 字，所以宋体也要有引文字） | 363 字，约 71 KB | 363 字，约 88 KB |
-| `rest-N` | 其余常用字（GB2312 一二级字）；猫名这类用户输入的字落到哪片下哪片 | 96 片，每片 9 到 20 KB | 24 片，每片约 65 KB（兜底，一般没有页面会请求） |
+宋体只写标题一类的短字，两片就够：
 
-同一个 family 里区间重叠时后声明的优先，所以 css 里的顺序是 rest、再按 `sets` 的声明顺序（lore、title），rest 片只写首尾区间。分片文件名带内容哈希、长期缓存。
+| 片 | 内容 | 大小 |
+|---|---|---|
+| `title` | ASCII 与标点、干支五行、`copy.json` 等里 16 字以内的短文案、页面与组件源码里写死的短中文、`components/site.ts` 的全部字符串、旺相休囚死、「貌」 | 724 字，约 118 KB |
+| `lore` | 古籍引文、雅号、书名里另外用到的字（词条页 H1 没有雅号时取引文前 16 字，所以宋体也要有引文字） | 363 字，约 71 KB |
+| `rest-N` | 其余常用字（GB2312 一二级字）；猫名这类用户输入的字落到哪片下哪片 | 96 片，每片约 15 KB |
 
-页面上写死的字不能落到 rest：`title` 的取字规则是（`web.mjs` 的 `CHAR_SOURCES.title`）
+楷体写正文，字多，按「哪些页面用到」分（`scripts/fonts/page-chars.mjs`）。一个字只进一份：
+
+| 片 | 内容 | 大小 |
+|---|---|---|
+| `common` | ASCII 与标点、首页与起盘页的全部文案、首页竖排的古籍短句。每个页面都要，首页和起盘页只要这一片 | 约 88 KB |
+| `shared` | 账号、合盘、出错页的字，和测验、结果、关于几类里至少两类都用的字 | 约 69 KB |
+| `result`、`quiz`、`info` | 只有结果页、只有测验页、只有关于与免责等页用的字 | 约 34、11、16 KB |
+| `reading` | 解读里常见而界面上没有的字：`reading-chars.txt`、短语库、相处小建议 | 约 93 KB |
+| `lore` | 古籍引文、雅号，和词条页出处表里另外用到的字 | 约 63 KB |
+| `rest-N` | 同宋体 | 96 片，每片约 16 KB |
+
+`reading-chars.txt` 是评测录制（`tests/reading/eval/recordings`）里至少两份都出现过的字，重录评测之后跑 `node scripts/fonts/reading-chars.mjs` 更新，忘了跑测试会报。模型写出名单外的字也能显示，只是多下一小片 rest。
+
+同一个 family 里区间重叠时后声明的优先，所以 css 里的顺序是 rest、再按 `sets` 的声明顺序（宋体是 lore、title，楷体是 lore 到 common），rest 片只写首尾区间。分片文件名带内容哈希、长期缓存。
+
+页面上写死的字不能落到 rest。楷体的取字规则：每类页面从哪些文案、数据文件和源码里收字，写在 `page-chars.mjs` 的 `PAGES`，不限长度，注释里的字不收；加了新页面或新文案文件要补进去。宋体 `title` 的取字规则是（`web.mjs` 的 `CHAR_SOURCES.title`）
 
 - `copy.json`、`features.json`、`pack.json`、`card.json`、`care.json`（结果页「相处小建议」卡的标题与印章）里 16 字以内的字符串；
-- `app/`、`components/` 源码里 16 字以内的双引号字符串，和 16 字以内的 JSX 文本（可以跨行，上限别放大：放到 40 会把正文里的字白塞进标题片，正文用系统黑体，不需要）；
+- `app/`、`components/` 源码里 16 字以内的双引号字符串，和 16 字以内的 JSX 文本（可以跨行，上限别放大：放到 40 会把正文里的字白塞进标题片，正文用楷体，不需要）；
 - `components/site.ts` 里所有双引号字符串，不限长度（`SITE_CLOSING` 有 17 字）；
 - `lib/contracts/chart.ts` 的 `SEASON_STATES`（盘面「在月令中为「囚」」用宋体）；读不到那一行会直接报错；
 - `web.mjs` 里的 `BASE`：标点、干支五行，和代码里拼出来、扫描扫不到的字（「貌」：降级解读与 mock 的小节标题「相貌与毛色」，在 `lib/platform/fallback-reading.ts`）。
 
 `hepan.json`、`quiz.json` 不在 title 的扫描里：它们的字只在合盘页、测验页用，并进 title 会让所有页面多下（`quiz.json` 并进去 title 涨约 21 KB），这两页的生僻字走细 rest 片（每片 9 到 20 KB）。哪天要给某个页面单独一片，在 `config.mjs` 给面加一个 `sets` 项就行（见下面）。
 
-守卫：`tests/card/fonts.test.ts`（取字规则、分片、特性、哈希 css、配置驱动）与 `e2e/fonts.spec.ts`（真实页面只请求预期的分片：首页、`/cat`、关于、免责、账号、404、合盘页宋体只要 `song-title`；十二个生日的结果页没有 rest；生成解读后没有 rest；猫名只拉细 rest 片）。改了文案漏字，e2e 里会看到多出来的 `rest` 片。
+守卫：`tests/card/fonts.test.ts`（取字规则、分片、特性、哈希 css、配置驱动）与 `e2e/fonts.spec.ts`（真实页面只请求预期的分片：首页、`/cat`、关于、免责、账号、404、合盘页宋体只要 `song-title`，楷体首页与 `/cat` 只要 `kai-common`，其余几页再加 `kai-shared` 或自己那一片；十二个生日的结果页没有 rest；生成解读后没有 rest；猫名只拉细 rest 片）。改了文案漏字，e2e 里会看到多出来的 `rest` 片。
 
 ### 子集保留的排版特性
 
@@ -106,6 +125,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
     { name: 'title', source: 'title' },                           // 也可以是 web.mjs 的 CHAR_SOURCES 里的名字（title、lore）
   ],
   restBlocks: 24,              // 其余字平均切几片兜底；0 是不要兜底
+  // spaceIn: 'title',         // 可选，空格放进哪一片：写正文的面要放，行高与基线才由这个字体定，不随系统字体变
   // keepFeatures: [...],      // 可选，缺省用 WEB_KEEP_FEATURES
 }
 ```
@@ -114,7 +134,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 - 每个字重都要自己覆盖全部字（常用字集加 rest）：浏览器通常是先按字重选中一个面，这个面里没有的字会落到 `font-family` 里后面的字体，而不是去别的字重里找。
 - 要加新的 css 文件，同时改 `app/layout.tsx` 的 `FONT_CSS`，以及 `next.config.ts` 里字体 css 那条缓存规则的 `source`（现在是 `/fonts/:name(kai|song).css`）。
-- `web.mjs` 的代码和取字规则（`BASE`、`SHORT`、扫描方式）改了，不会进输入指纹，要同时改 `PIPELINE_VERSION`，否则 `fonts:ensure` 会沿用旧产物。
+- `web.mjs`、`page-chars.mjs` 的代码和取字规则（`BASE`、`SHORT`、`PAGES`、扫描方式）改了，不会进输入指纹，要同时改 `PIPELINE_VERSION`，否则 `fonts:ensure` 会沿用旧产物。
 - `tests/card/fonts.test.ts` 里有一条用临时配置出两个字重的测试，证明加面不用改 `web.mjs`。
 
 ## 许可

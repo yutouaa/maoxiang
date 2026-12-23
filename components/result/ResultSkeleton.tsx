@@ -18,7 +18,7 @@ export default function ResultSkeleton({ label }: { label: string }) {
       <div className="page-head bleed-pad on-deep">
         <div className="page-title flex items-center">
           {"\u00a0"}
-          <InkLoader label={label} className="reveal font-sans" />
+          <InkLoader label={label} className="reveal font-kai" />
         </div>
       </div>
     <div className="wide-page grid min-h-svh content-start gap-6 pt-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10" aria-busy="true">

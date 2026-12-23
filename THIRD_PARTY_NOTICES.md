@@ -80,8 +80,8 @@ SOFTWARE.
 
 | 名称 | 许可 | 来源 | 取用范围 |
 |---|---|---|---|
-| Noto Serif SC（思源宋体） | SIL OFL-1.1 | npm 包 `@expo-google-fonts/noto-serif-sc@0.4.4`（Google Fonts 收录版本） | Regular 与 Black 两个字重，构建期裁成项目用字子集 TTF，仅供服务端 satori 出图，不对外分发字体文件 |
-| 霞鹜文楷（LXGW WenKai） | SIL OFL-1.1 | npm 包 `@fontsource/lxgw-wenkai@5.3.1`（上游 <https://github.com/lxgw/LxgwWenKai> v1.311） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示楷体（旁附 OFL 文本 `public/fonts/OFL-LXGWWenKai.txt`），并裁成项目用字子集 TTF 供服务端 satori 出图 |
+| Noto Serif SC（思源宋体） | SIL OFL-1.1 | npm 包 `@expo-google-fonts/noto-serif-sc@0.4.4`（Google Fonts 收录版本） | SemiBold 构建期按 unicode-range 裁成多片 WOFF2 供网页显示标题（旁附 OFL 文本 `public/fonts/OFL-NotoSerifSC.txt`）；Regular、SemiBold、Black 另裁成项目用字子集 TTF 供服务端 satori 出图 |
+| 霞鹜文楷（LXGW WenKai） | SIL OFL-1.1 | npm 包 `@fontsource/lxgw-wenkai@5.3.1`（上游 <https://github.com/lxgw/LxgwWenKai> v1.311） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示正文与古籍引文（包里记作 700 的加粗字重，旁附 OFL 文本 `public/fonts/OFL-LXGWWenKai.txt`），并把常规字重裁成项目用字子集 TTF 供服务端 satori 出图 |
 
 子集化与转格式是 OFL 允许的修改；两个字体的版权行都没有声明保留字体名（Reserved Font Name），子集不需要改名。字体管线见 `docs/card-fonts.md`。完整许可文本也在 `lib/card/fonts/licenses/`。
 

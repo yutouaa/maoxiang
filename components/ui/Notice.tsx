@@ -25,7 +25,7 @@ export default function Notice({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={cx("rounded-sm border-l-4 bg-ink-3 px-4 py-3 text-[0.95rem] leading-7", TONES[tone], className)}
+      className={cx("rounded-sm border-l-4 bg-ink-3 px-4 py-3 text-[1rem] leading-7", TONES[tone], className)}
     >
       {title && <p className="font-song text-base tracking-[0.1em] text-gold">{title}</p>}
       <div className={cx(title && "mt-1")}>{children}</div>

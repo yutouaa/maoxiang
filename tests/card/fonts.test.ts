@@ -16,6 +16,8 @@ import { checkCoverage } from '../../scripts/fonts/check.mjs'
 import { collectCharsets } from '../../scripts/fonts/charset.mjs'
 import { FONT_JOBS, PIPELINE_VERSION, ROOT, WEB_FACES, WEB_KEEP_FEATURES, type WebFace } from '../../scripts/fonts/config.mjs'
 import { readCmap } from '../../scripts/fonts/cmap.mjs'
+import { READING_CHARS_FILE, pageChars, visibleText } from '../../scripts/fonts/page-chars.mjs'
+import { commonReadingChars } from '../../scripts/fonts/reading-chars.mjs'
 import { CHAR_SOURCES, buildWebFonts, faceCharsets, readSeasonStates } from '../../scripts/fonts/web.mjs'
 
 const faceOf = (id: string) => WEB_FACES.find((f) => f.id === id)!
@@ -199,8 +201,8 @@ describe('网页楷体分片', () => {
     cmaps = await loadCmaps(path.dirname(KAI.css), slices, [...collectCharsets().title].join(''))
   }, 240_000)
 
-  it('常见页面只要标题片与古籍片：干支、标题、引文不牵出其余分片', () => {
-    for (const ch of '甲子丙午庚亥毛相盘面流年解读分享生成') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^kai-title\./)
+  it('干支、标点在共用片；古籍引文只落在常用字集里，不牵出 rest', () => {
+    for (const ch of '甲子丙午庚亥毛相，。「」0A') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^kai-common\./)
     const lore = path.join(ROOT, 'species', 'cat', 'lore')
     const used = new Set<string>()
     for (const f of fs.readdirSync(lore).filter((n) => /^03-.*\.json$/.test(n))) {
@@ -212,14 +214,29 @@ describe('网页楷体分片', () => {
         }
       }
     }
-    // 古籍里个别字两片都没有（霞鹜文楷缺的两个字回退到系统字体），不会牵出 rest
-    expect([...used].sort()).toEqual(['kai-lore', 'kai-title'])
+    // 古籍里个别字哪片都没有（霞鹜文楷缺的两个字回退到系统字体），不会牵出 rest
+    expect([...used].filter((n) => !KAI.sets.some((x) => n === `kai-${x.name}`))).toEqual([])
+    expect(used).toContain('kai-lore')
   })
 
-  it('标题片足够小', () => {
-    const title = slices.at(-1)!
-    expect(title.file).toMatch(/^kai-title\./)
-    expect(fs.statSync(path.join(path.dirname(KAI.css), title.file)).size).toBeLessThan(220 * 1024)
+  it('共用片不超过 100 KB，其余常用片也不超过 100 KB，rest 每片不超过 30 KB', () => {
+    expect(slices.at(-1)!.file).toMatch(/^kai-common\./)
+    for (const x of slices) {
+      const { size } = fs.statSync(path.join(path.dirname(KAI.css), x.file))
+      expect(size, x.file).toBeLessThan((x.file.startsWith('kai-rest-') ? 30 : 100) * 1024)
+    }
+  })
+
+  it('空格在共用片里：行高与基线由楷体自己定，不随各台设备的系统字体变', async () => {
+    const [common, ...others] = slices.filter((x) => x.ranges.some(([from, to]) => from <= 0x20 && to >= 0x20))
+    expect(common.file).toMatch(/^kai-common\./)
+    expect(others).toEqual([])
+    const ttf = await subsetFont(fs.readFileSync(path.join(path.dirname(KAI.css), common.file)), ' ', { targetFormat: 'truetype' })
+    expect(readCmap(ttf).has(0x20)).toBe(true)
+  })
+
+  it('只有一个字重，声明成 400 到 900：强调的字不由浏览器人工加粗', () => {
+    expect(new Set(slices.map((x) => x.weight))).toEqual(new Set(['400 900']))
   })
 
   it('代码按编号插进结果页的引文，连同「」，每个字都取得到，不落到 rest 片，也不会让「」换成别的字体', () => {
@@ -245,7 +262,7 @@ describe('网页楷体分片', () => {
     }
     expect([...missing], '楷体字体里有、网页上却取不到的字').toEqual([])
     expect([...viaRest], '要靠 rest 片才取得到的字').toEqual([])
-    for (const ch of '「」『』') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^kai-title\./)
+    for (const ch of '「」『』') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^kai-common\./)
   })
 })
 
@@ -333,8 +350,40 @@ describe('网页字体取字规则（web.mjs）', () => {
     }
   })
 
-  it('取字规则变了要改 PIPELINE_VERSION：这一版是 6（web.mjs 的代码不进输入指纹）', () => {
-    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(6)
+  it('取字规则变了要改 PIPELINE_VERSION：这一版是 7（web.mjs、page-chars.mjs 的代码不进输入指纹）', () => {
+    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(7)
+  })
+})
+
+describe('正文用字（page-chars.mjs）', () => {
+  const sets = pageChars({ root: ROOT })
+  const copy = JSON.parse(fs.readFileSync(path.join(ROOT, 'species', 'cat', 'copy.json'), 'utf8'))
+  const missing = (value: unknown, ...have: Set<string>[]) => [...new Set(JSON.stringify(value).match(/[\u4e00-\u9ffe]/g) ?? [])].filter((c) => !have.some((x) => x.has(c)))
+
+  it('一个字只进一份', () => {
+    const all = Object.values(sets).flatMap((x) => [...x])
+    expect(all.length).toBe(new Set(all).size)
+  })
+
+  it('首页与起盘页的文案全在 common；结果页、关于页的文案在 common、shared 和自己那一片', () => {
+    expect(missing([copy.home, copy.input, copy.pet], sets.common)).toEqual([])
+    expect(missing(copy.result, sets.common, sets.shared, sets.result)).toEqual([])
+    expect(missing(copy.info, sets.common, sets.shared, sets.info)).toEqual([])
+  })
+
+  it('相处小建议的文案不落到 rest', () => {
+    const care = JSON.parse(fs.readFileSync(path.join(ROOT, 'species', 'cat', 'care.json'), 'utf8'))
+    expect(missing(care, sets.common, sets.shared, sets.result, sets.reading)).toEqual([])
+  })
+
+  it('reading-chars.txt 和评测录制对得上：重录之后要跑 node scripts/fonts/reading-chars.mjs', () => {
+    const list = fs.readFileSync(path.join(ROOT, READING_CHARS_FILE), 'utf8').replace(/\s/g, '')
+    expect(list).toBe(commonReadingChars(ROOT).join(''))
+  })
+
+  it('注释里的中文不算，字符串里的网址不会把后面的字吃掉', () => {
+    expect(visibleText('const a = "看见" // 看不见\n/* 也看不见 */ const b = "https://x.cn/好"')).toMatch(/看见[\s\S]*好/)
+    expect(visibleText('const a = "看见" // 躲\n/* 藏 */')).not.toMatch(/[躲藏]/)
   })
 })
 
