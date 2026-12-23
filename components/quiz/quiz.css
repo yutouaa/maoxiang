@@ -29,50 +29,34 @@ figure:last-child > .quiz-figcaption {
   color: var(--color-cinnabar-text);
 }
 
-/* 选项牌：卡片一样的双线框，悬停与选中翻成红绫金字 */
+/* 选项：一行一个，整行都能点；圈画在字上，不画在整行上（字的样式见 globals.css 的 .choice） */
 .quiz-choice {
   display: flex;
   width: 100%;
   min-height: 4.5rem;
   align-items: center;
   justify-content: center;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--color-gilt);
-  border-radius: 2px;
-  background: var(--color-ink-2);
-  box-shadow:
-    inset 0 0 0 4px var(--color-ink-2),
-    inset 0 0 0 5px color-mix(in srgb, var(--color-gilt) 45%, transparent);
-  color: var(--color-paper);
-  font-family: var(--font-song);
-  font-size: 1.2rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-align: center;
+  padding: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--color-line);
   cursor: pointer;
-  transition:
-    background-color var(--dur-base) var(--ease-ink),
-    color var(--dur-base) var(--ease-ink),
-    transform var(--dur-fast) var(--ease-ink);
+}
+.quiz-choice > .choice {
+  padding-inline: 1.25rem;
+  font-size: 1.25rem;
+  color: var(--color-paper);
 }
 @media (hover: hover) {
-  .quiz-choice:hover {
-    background: var(--color-deep);
-    color: var(--title-on-deep);
-    box-shadow:
-      inset 0 0 0 4px var(--color-deep),
-      inset 0 0 0 5px var(--color-gilt);
+  .quiz-choice:hover > .choice::before {
+    opacity: 0.3;
   }
 }
-.quiz-choice:active {
-  transform: scale(0.98);
+.quiz-choice:active > .choice,
+.quiz-choice[aria-pressed="true"] > .choice {
+  color: var(--color-cinnabar-text);
 }
-.quiz-choice[aria-pressed="true"] {
-  background: var(--color-deep);
-  color: var(--title-on-deep);
-  box-shadow:
-    inset 0 0 0 4px var(--color-deep),
-    inset 0 0 0 5px var(--color-gilt);
+.quiz-choice:active > .choice::before,
+.quiz-choice[aria-pressed="true"] > .choice::before {
+  opacity: 1;
 }
 
 /* 进度：一串交替落下的爪印，答过的填金，当前这步落下时弹一下 */

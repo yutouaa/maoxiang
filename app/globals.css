@@ -85,7 +85,7 @@ body::before {
   background: var(--color-ink-3);
   color: var(--color-paper);
   border: 1px solid var(--color-gold);
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   transform: translateY(calc(-100% - 1.5rem));
   transition: transform var(--dur-fast) var(--ease-ink);
 }
@@ -106,7 +106,7 @@ body::before {
   line-height: 1;
   background: var(--color-cinnabar);
   color: var(--color-seal-ink);
-  border-radius: 2px;
+  border-radius: 18%;
   box-shadow:
     inset 0 0 0 2px var(--color-cinnabar),
     inset 0 0 0 3px color-mix(in srgb, var(--color-seal-ink) 75%, transparent),
@@ -116,26 +116,16 @@ body::before {
 
 /* ---- 框与纹 ---- */
 
-/* 双线框：外线、留空、内线 */
+/* 信笺：圆角的一张纸，离边 7px 有一圈细线 */
 .frame {
+  --sheet-rule: inset 0 0 0 7px var(--color-ink-2), inset 0 0 0 8px var(--sheet-line);
   position: relative;
-  border: 1px solid var(--color-gilt);
+  border-radius: var(--radius-sheet);
   background-color: var(--color-ink-2);
-  box-shadow:
-    inset 0 0 0 5px var(--color-ink-2),
-    inset 0 0 0 6px color-mix(in srgb, var(--color-gilt) 45%, transparent);
+  box-shadow: var(--sheet-rule), var(--shadow-sheet);
 }
-/* 四角加金角花。角花画在框线上，不占内容的位置 */
-.frame-corners::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  background:
-    var(--corner-tl) 0 0 / 30px 30px no-repeat,
-    var(--corner-tr) 100% 0 / 30px 30px no-repeat,
-    var(--corner-br) 100% 100% / 30px 30px no-repeat,
-    var(--corner-bl) 0 100% / 30px 30px no-repeat;
+.on-deep.frame {
+  --sheet-rule: inset 0 0 0 7px var(--color-deep), inset 0 0 0 8px var(--sheet-line);
 }
 
 /* 织锦边：两种色块之间的收边 */
@@ -259,6 +249,13 @@ body::before {
     linear-gradient(currentColor, currentColor) 0 50% / calc(100% - 5px) 1px no-repeat;
   opacity: 0.7;
 }
+/* 居中时不带右边那道线，字才真的居中 */
+.section-mark--center {
+  justify-content: center;
+}
+.section-mark--center::after {
+  display: none;
+}
 .on-deep .section-mark {
   color: var(--color-gold);
 }
@@ -269,7 +266,7 @@ body::before {
   color: var(--color-paper);
 }
 
-/* 干支牌：一柱一块，金线双框 */
+/* 干支牌：一柱一块，一圈金线 */
 .plaque {
   display: flex;
   margin-inline: auto;
@@ -279,9 +276,8 @@ body::before {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--color-gold);
-  outline: 1px solid color-mix(in srgb, var(--color-gold) 38%, transparent);
-  outline-offset: 3px;
+  border: 1px solid color-mix(in srgb, var(--color-gold) 62%, transparent);
+  border-radius: var(--radius-control);
   font-family: var(--font-song);
   font-weight: 600;
   line-height: 1.2;
@@ -326,74 +322,311 @@ body::before {
 .plaque[data-none="true"] {
   border-style: dashed;
   border-color: var(--color-line-strong);
-  outline: none;
   background: none;
   color: var(--color-paper-dim);
 }
 
-/* 表单 */
+/* ---- 信笺上的表单 ----
+   没有框：一行一项，左边是项目，右边是填的内容，行与行之间一道朱线。
+   选项写在纸上，选中的那个用朱笔圈起来。所有控件的高度都是 --control-h */
 .field-label {
   display: block;
   font-family: var(--font-song);
   font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: 0.1em;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
   color: var(--color-paper);
-  margin-bottom: 0.65rem;
 }
 
+/* 一行：项目名脱离文档流放在左边。legend 只有这样排，各家浏览器才都肯把它放到同一行 */
+.slip-row {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 0 var(--slip-label, 3.6rem);
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+}
+.slip-row > .field-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: var(--control-h);
+  padding: 0;
+  line-height: 1.3;
+}
+/* 四个字的项目名在窄屏上折成两字一行 */
+.slip-row--date > .field-label {
+  width: 3.3em;
+  text-wrap: balance;
+}
+/* 行内的说明与报错，和填的内容左对齐 */
+.slip-note {
+  padding: 0 var(--field-pad) 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-paper-dim);
+}
+.slip-note--error {
+  color: var(--color-cinnabar-text);
+}
+.slip-row,
+.slip-note,
+.field-input,
+.choice {
+  --field-pad: 0.5rem;
+}
+@media (min-width: 40rem) {
+  .slip-row {
+    padding-left: var(--slip-label-wide, 7rem);
+  }
+  .slip-row--date > .field-label {
+    width: auto;
+  }
+  .slip-row,
+  .slip-note,
+  .field-input,
+  .choice {
+    --field-pad: 0.75rem;
+  }
+}
+
+/* 填字的地方：平时只有一道朱线，聚焦时底线变成朱红的粗线。行里已经有线，不再画第二道 */
 .field-input {
+  display: block;
   width: 100%;
-  min-height: 3.25rem;
+  height: var(--control-h);
+  padding: 0 var(--field-pad);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background-color: transparent;
-  border: none;
-  border-bottom: 1px solid var(--color-line-strong);
-  padding: 0.6rem 0.2rem;
   /* 16px 以上：iOS 聚焦输入框时不会自动放大页面 */
-  font-size: 1.125rem;
+  font-size: 1.0625rem;
   font-family: var(--font-kai);
   color: var(--color-paper);
   outline: none;
   transition: border-color var(--dur-base) var(--ease-ink);
-  border-radius: 0;
   touch-action: manipulation;
 }
-.field-input:focus {
-  border-color: var(--color-deep);
-}
+.field-input:focus,
 .field-input:focus-visible {
   outline: none;
-  box-shadow: 0 1px 0 0 var(--color-deep);
+  border-bottom-color: var(--color-cinnabar-text);
 }
 .field-input::placeholder {
   color: var(--color-paper-dim);
   opacity: 1;
 }
 .field-input[aria-invalid="true"] {
-  border-color: var(--color-cinnabar-text);
+  border-bottom-color: color-mix(in srgb, var(--color-cinnabar-text) 60%, transparent);
 }
-/* 下拉：凹下去的一格 */
 select.field-input {
   appearance: none;
   cursor: pointer;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 3px;
-  background-color: var(--color-ink-3);
   background-image: var(--caret);
-  background-position: calc(100% - 0.75rem) 50%;
+  background-position: calc(100% - var(--field-pad)) 50%;
   background-repeat: no-repeat;
-  padding: 0.6rem 1.8rem 0.6rem 0.8rem;
-  font-size: 1rem;
-}
-select.field-input:focus-visible {
-  box-shadow: 0 0 0 1px var(--color-deep);
+  padding-right: calc(var(--field-pad) + 1rem);
 }
 select.field-input option {
   background: var(--color-ink-2);
   color: var(--color-paper);
 }
+/* 并排的几个下拉：中间一道竖线 */
+.field-group {
+  display: grid;
+}
+.field-group > * + * {
+  border-left: 1px solid var(--color-line);
+}
 
-/* 按钮：实金底深字为主，双线金框为次 */
+/* 一组选项。窄屏上按字数排开，够宽时等分，和下面的年月日对齐 */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--control-h);
+}
+@media (min-width: 40rem) {
+  .choices {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    justify-items: start;
+  }
+}
+/* 不成行的选项：自己换行，不等分。第一个的圈与上面的标题左缘对齐 */
+.choices--free {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.25rem;
+}
+.choices--free > .choice {
+  padding-inline: 1rem;
+}
+/* 窄手机（375 px 及以下）上一行排不开：字多的那组选项和年月日放到项目名下面，占满整行，左缘与项目名对齐 */
+@media (max-width: 24rem) {
+  .slip-row--long,
+  .slip-row--date {
+    padding-left: 0;
+  }
+  .slip-row--long > .field-label,
+  .slip-row--date > .field-label {
+    position: static;
+    width: auto;
+    height: 2.25rem;
+    padding-top: 0.5rem;
+  }
+  .slip-row--long > .choices {
+    margin-left: calc(-1 * var(--field-pad));
+  }
+  .slip-row--date .field-group > :first-child {
+    padding-left: 0;
+  }
+  .slip-row--long > .slip-note,
+  .slip-row--date > .slip-note {
+    padding-left: 0;
+  }
+}
+
+/* 选项：写在纸上的字，选中时用朱笔圈起来。圈是形状，不只靠颜色分辨 */
+.choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.25rem;
+  min-height: 2.75rem;
+  padding: 0 var(--field-pad);
+  font-family: var(--font-kai);
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--color-paper-dim);
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-ink);
+}
+@media (min-width: 40rem) {
+  .choice {
+    padding-inline: 1rem;
+    font-size: 1.0625rem;
+  }
+  /* 字和上下各行的左缘对齐，圈往外让 */
+  .choices > * > .choice {
+    margin-left: -0.25rem;
+  }
+}
+.choice::before {
+  content: "";
+  position: absolute;
+  inset: 3px -1px;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--color-cinnabar-text);
+  -webkit-mask-image: var(--ring), conic-gradient(from -50deg, #000 var(--stroke), transparent 0);
+  -webkit-mask-composite: source-in;
+  mask-image: var(--ring), conic-gradient(from -50deg, #000 var(--stroke), transparent 0);
+  mask-composite: intersect;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+}
+/* 悬停只给有悬停能力的设备：触屏点完不会留一个淡圈 */
+@media (hover: hover) {
+  .choice:hover {
+    color: var(--color-paper);
+  }
+  .choice:hover::before {
+    opacity: 0.3;
+  }
+}
+.choice:is([data-active="true"], [aria-pressed="true"]) {
+  color: var(--color-cinnabar-text);
+}
+.choice:is([data-active="true"], [aria-pressed="true"])::before {
+  opacity: 1;
+  animation: draw-ring 0.45s var(--ease-ink);
+}
+/* 一笔圈上：遮罩从起笔处转一周。不认 @property 的浏览器直接显示整个圈 */
+@property --stroke {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+@keyframes draw-ring {
+  from {
+    --stroke: 0deg;
+  }
+}
+
+/* 面相清单：一行一项，项目、色样、取值、白话各占一列，改哪项点哪行 */
+.feature-rows {
+  border-top: 1px solid var(--color-line);
+}
+.feature-rows > li {
+  border-bottom: 1px solid var(--color-line);
+}
+.feature-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--control-h);
+  padding-block: 0.4rem;
+  text-align: left;
+  line-height: 1.5;
+}
+/* 可点的行，底色比字宽出半个字，字仍与标题左缘对齐 */
+button.feature-row {
+  width: calc(100% + 1rem);
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--radius-tag);
+  cursor: pointer;
+  transition: background-color var(--dur-base) var(--ease-ink);
+}
+.feature-row[aria-expanded="true"] {
+  background: var(--color-ink-3);
+}
+@media (hover: hover) {
+  button.feature-row:hover {
+    background: var(--color-ink-3);
+  }
+}
+.feature-row__name {
+  flex: none;
+  width: 4.25em;
+  color: var(--color-paper-dim);
+}
+.feature-row__swatch {
+  display: flex;
+  flex: none;
+  width: 1.75rem;
+}
+.feature-row__value {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.75rem;
+  min-width: 0;
+}
+.feature-row__value > strong {
+  font-family: var(--font-song);
+  font-weight: 600;
+  font-size: 1.125rem;
+  letter-spacing: 0.06em;
+  color: var(--color-paper);
+}
+.feature-row__edit {
+  flex: none;
+  margin-left: 0.75rem;
+  color: var(--color-cinnabar-text);
+}
+
+/* 按钮：实心朱红为主，一道朱线为次，只有字的最轻 */
 .btn {
   position: relative;
   overflow: hidden;
@@ -401,21 +634,22 @@ select.field-input option {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 3.25rem;
+  min-height: var(--control-h);
   font-family: var(--font-song);
   font-weight: 600;
   font-size: 1.0625rem;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  padding: 0.6rem 1.9rem;
-  border-radius: 2px;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  padding: 0.5rem 1.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition:
     background-color var(--dur-base) var(--ease-ink),
     color var(--dur-base) var(--ease-ink),
     transform var(--dur-fast) var(--ease-ink),
-    border-color var(--dur-base) var(--ease-ink),
-    box-shadow var(--dur-base) var(--ease-ink);
+    border-color var(--dur-base) var(--ease-ink);
 }
 /* 禁用与加载中：加载中的按钮用 aria-disabled（保留键盘焦点），外观与 :disabled 一致，鼠标指针换成「忙」 */
 .btn:disabled,
@@ -430,21 +664,11 @@ select.field-input option {
   transform: translateY(1px);
 }
 .btn-primary {
-  background-color: var(--action-to);
-  background-image: linear-gradient(180deg, var(--action-from), var(--action-to));
+  background-color: var(--action);
   color: var(--action-ink);
-  border: 1px solid var(--action-edge);
-  box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 28%, transparent),
-    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 28%, transparent),
-    0 10px 24px -14px color-mix(in srgb, var(--action-edge) 75%, transparent);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: var(--action-from);
-  box-shadow:
-    inset 0 0 0 3px color-mix(in srgb, var(--action-glint) 45%, transparent),
-    inset 0 0 0 4px color-mix(in srgb, var(--action-ink) 40%, transparent),
-    0 14px 28px -14px color-mix(in srgb, var(--action-edge) 90%, transparent);
+  background-color: var(--action-hover);
 }
 /* 光泽扫过：悬停或键盘聚焦时扫一次；data-sheen="idle" 的主按钮每隔几秒自己扫一次 */
 .btn-primary::after {
@@ -453,7 +677,7 @@ select.field-input option {
   inset: 0 auto 0 0;
   width: 38%;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--action-glint) 60%, transparent), transparent);
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--action-glint) 32%, transparent), transparent);
   transform: translateX(-170%) skewX(-18deg);
 }
 .btn-primary:hover:not(:disabled):not([aria-disabled="true"])::after,
@@ -486,16 +710,13 @@ select.field-input option {
   }
 }
 .btn-secondary {
-  background: transparent;
-  color: var(--color-paper);
-  border: 1px solid var(--color-line-strong);
-  box-shadow:
-    inset 0 0 0 3px var(--color-ink-2),
-    inset 0 0 0 4px var(--color-line);
+  background-color: var(--color-ink-2);
+  color: var(--color-cinnabar-text);
+  border-color: color-mix(in srgb, var(--color-cinnabar-text) 55%, transparent);
 }
 .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
   background-color: var(--color-ink-3);
-  border-color: var(--color-gold);
+  border-color: var(--color-cinnabar-text);
 }
 .btn-ghost {
   background: transparent;
@@ -503,44 +724,37 @@ select.field-input option {
   letter-spacing: 0.08em;
   text-indent: 0;
   font-size: 1rem;
-  padding: 0.5rem 0.8rem;
+  padding-inline: 0.8rem;
 }
 .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
   color: var(--color-paper);
 }
-
-/* 切换选项（公母、生日模式）：一条凹槽，选中的一格是绛红金字 */
-.choice-track {
-  border: 1px solid var(--color-line-strong);
-  border-radius: 4px;
-  background: var(--color-ink-3);
-  padding: 4px;
+/* 并排的一组按钮：等宽 */
+.btn-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.75rem;
 }
-.choice {
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  font-family: var(--font-song);
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  color: var(--color-paper-dim);
-  cursor: pointer;
-  border-radius: 2px;
-  transition:
-    background-color var(--dur-base) var(--ease-ink),
-    color var(--dur-base) var(--ease-ink);
+.btn-row > .btn {
+  padding-inline: 0.75rem;
 }
-/* 悬停只给有悬停能力的设备：触屏点完不会留一格底色 */
-@media (hover: hover) {
-  .choice:hover:not([data-active="true"]) {
-    background: color-mix(in srgb, var(--color-gilt) 18%, transparent);
-    color: var(--color-paper);
+@media (min-width: 40rem) {
+  .btn-row {
+    display: flex;
+  }
+  .btn-row > .btn {
+    min-width: 9.5rem;
   }
 }
-.choice[data-active="true"] {
-  background: var(--color-deep);
-  color: var(--title-on-deep);
-  font-weight: 600;
-  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--color-deep) 70%, transparent);
+
+/* 系统里开了「增强对比度」：朱线与边框都换成看得清边界的那一档 */
+@media (prefers-contrast: more) {
+  :root,
+  .on-paper {
+    --color-line: var(--color-line-strong);
+    --sheet-line: var(--color-line-strong);
+  }
 }
 
 /* 金线分隔 */
@@ -692,21 +906,18 @@ select.field-input option {
   }
 }
 
-/* 可点的卡片：悬停时上浮、金线加深（只在有鼠标悬停能力的设备上） */
+/* 可点的卡片：悬停时上浮（只在有鼠标悬停能力的设备上） */
 .card-hover {
   transition:
-    border-color var(--dur-base) var(--ease-ink),
-    background-color var(--dur-base) var(--ease-ink),
     transform var(--dur-base) var(--ease-ink),
     box-shadow var(--dur-base) var(--ease-ink);
 }
 @media (hover: hover) {
   .card-hover:hover {
-    border-color: var(--color-line-strong);
-    background-color: var(--color-ink-3);
     transform: translateY(-2px);
     box-shadow:
-      0 18px 34px -22px color-mix(in srgb, var(--color-deep) 55%, transparent);
+      var(--sheet-rule),
+      0 26px 44px -28px color-mix(in srgb, var(--color-deep) 60%, transparent);
   }
 }
 
@@ -803,7 +1014,7 @@ body:has(.wide-page) main {
 .skeleton {
   position: relative;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-tag);
   background: color-mix(in srgb, var(--color-gilt) 8%, var(--color-ink-3));
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1040,6 +1251,11 @@ body:has(.wide-page) main {
     background: none;
     -webkit-text-fill-color: currentColor;
   }
+  /* 系统会把背景色抹平，朱笔圈就看不见了：换成系统的选中色画 */
+  .choice::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
 /* 画里换成了自家的那只：一行说明和「换回默认的」 */
@@ -1110,6 +1326,7 @@ body:has(.wide-page) main {
 .step-picture {
   height: 13rem;
   overflow: hidden;
+  border-radius: 6px 6px 0 0;
 }
 .moon-gate {
   position: relative;
@@ -1209,12 +1426,15 @@ body:has(.scene) .footer-art {
   display: none;
 }
 
-/* 起盘帖的题头 */
+/* 起盘帖的题头：朱字写在信笺上，下面一道朱线 */
 .form-head {
-  margin: 7px 7px 0;
-  padding: 2rem 1.25rem 1.9rem;
+  margin: 8px 8px 0;
+  padding: 1.9rem 1rem 1.6rem;
   text-align: center;
-  border-bottom: 1px solid var(--color-gilt);
+  border-bottom: 1px solid var(--sheet-line);
+}
+.form-head > .page-title {
+  color: var(--color-cinnabar-text);
 }
 @media (min-width: 40rem) {
   .form-head {
@@ -1272,6 +1492,7 @@ body:has(.scene) .footer-art {
 .lore-row {
   position: relative;
   display: block;
+  border-radius: 5px;
   padding: 0.9rem 1rem 0.9rem 1.25rem;
   text-underline-offset: 4px;
   transition: background-color var(--dur-base) var(--ease-ink);

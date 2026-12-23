@@ -51,6 +51,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 - 楷体把本站的 `"Maoxiang Kai"` 排在系统楷体前面：Windows 的楷体笔画细，正文大小时发虚，各台设备看到的也不一样。系统楷体只在字体没下完时顶一下。
 - 宋体先认系统里的思源宋体（同一套字形，装了就不下载），再用 `"Maoxiang Song"`。
+- 两种字都自带空格（`spaceIn`），并各写一组 `metrics`（`ascent-override`、`descent-override`）：行高与基线由自己的字体定，不落到系统字体上；两组的总高相同，宋体的字面略高，所以放低约 0.04em。按钮（宋体）和下拉（楷体）并排时，字才在同一条线上。Safari 不认 `ascent-override`，会差 1px 左右。
 - 楷体的字面比黑体小一圈，所以 `--text-xs`、`--text-sm`、`--text-base` 都比 Tailwind 的默认值大一点（14、15、17px）。
 
 | 面 | 字体 | 字重 | 用在 | 源包（devDependencies，OFL-1.1） |

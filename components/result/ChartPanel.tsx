@@ -175,9 +175,9 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
         {ELEMENTS.map((e, i) => (
           <div key={e} className={`flex items-center gap-3 text-sm ${chart.elements[e] === 0 ? "text-paper-dim" : ""}`}>
             <span className="w-6 shrink-0 font-song text-base font-semibold">{copy.elements.names[e]}</span>
-            <span className="h-2.5 flex-1 bg-ink-3">
+            <span className="h-2 flex-1 overflow-hidden rounded-full bg-ink-3">
               <span
-                className="bar-grow block h-full"
+                className="bar-grow block h-full rounded-full"
                 style={{ width: barWidth(chart.elements[e], max), background: ELEMENT_COLOR[e], "--i": i } as CSSProperties}
               />
             </span>

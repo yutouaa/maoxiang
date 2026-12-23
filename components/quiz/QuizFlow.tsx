@@ -11,7 +11,7 @@ import PhotoPicker from "@/components/input/PhotoPicker";
 import { restorePet, swapPet, useOwnPet, useSwapping } from "@/components/art/own-pet";
 import type { PreparedPhoto } from "@/components/photo/prepare";
 import { Button } from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
+import Choice from "@/components/ui/Choice";
 import InkLoader from "@/components/ui/InkLoader";
 import { useFileShare, useWeChat } from "@/components/ui/share";
 import { saveSocialSide } from "@/components/hepan/social";
@@ -94,15 +94,15 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
               ))}
             </div>
           )}
-          <p className="mx-auto mt-6 max-w-sm text-center leading-8 text-paper-dim">{copy.intro}</p>
+          <p className="mx-auto mt-6 max-w-sm text-center leading-8 text-balance! text-paper-dim">{copy.intro}</p>
           <form
-            className="frame mx-auto mt-6 max-w-sm space-y-5 px-6 py-7"
+            className="frame mx-auto mt-6 max-w-sm space-y-6 px-6 pt-4 pb-7"
             onSubmit={(e) => {
               e.preventDefault();
               go(0);
             }}
           >
-            <div>
+            <div className="slip-row [--slip-label-wide:5.25rem] [--slip-label:5rem]">
               <label className="field-label" htmlFor="quiz-name">
                 {copy.nameLabel}
               </label>
@@ -120,14 +120,14 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
             <Button type="submit" className="w-full" sheen>
               {copy.start}
             </Button>
-            <p className="text-center text-sm leading-7 text-paper-dim">{copy.note}</p>
+            <p className="text-center text-sm leading-7 text-balance text-paper-dim">{copy.note}</p>
           </form>
         </div>
       </div>
     );
   }
 
-  const title = <h1 className="section-mark justify-center">{copy.title}</h1>;
+  const title = <h1 className="section-mark section-mark--center">{copy.title}</h1>;
 
   if (step < questions.length) {
     const q = questions[step];
@@ -147,7 +147,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
               <span className="sr-only">{progress}。</span>
               {q.text}
             </h2>
-            <div className="mt-4 grid gap-4">
+            <div className="mt-4 border-t border-(--color-line)">
               {q.options.map((label, i) => (
                 <button
                   key={i}
@@ -157,7 +157,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
                   aria-pressed={answers[step] === i}
                   onClick={() => choose(i as QuizAnswer)}
                 >
-                  {label}
+                  <span className="choice">{label}</span>
                 </button>
               ))}
             </div>
@@ -197,7 +197,7 @@ function Banner({ brand, children }: { brand?: string; children: ReactNode }) {
   return (
     <>
       <header className="quiz-banner bleed-pad on-deep damask">
-        {brand && <p className="section-mark justify-center">{brand}</p>}
+        {brand && <p className="section-mark section-mark--center">{brand}</p>}
         {children}
       </header>
       <div aria-hidden="true" className="fret bleed" />
@@ -430,7 +430,7 @@ function Result({
                 data-composed={current?.subject.own ? "true" : "false"}
               />
             ) : (
-              <div className="flex aspect-[3/4] w-full items-center justify-center bg-ink-3">
+              <div className="flex aspect-[3/4] w-full items-center justify-center rounded-(--radius-control) bg-ink-3">
                 <InkLoader label={copy.generating} />
               </div>
             )}
@@ -447,12 +447,11 @@ function Result({
             {!own && pets && pets.coats.length > 1 && (
               <div className="mt-5" role="group" aria-label={copy.coatLabel}>
                 <p className="field-label">{copy.coatLabel}</p>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="choices choices--free mt-1">
                   {pets.coats.map((c) => (
-                    <Chip key={c.group} tone={c.group === coat ? "cinnabar" : "plain"} pressed={c.group === coat} onClick={() => setCoat(c.group)}>
-                      {c.group === coat && <span aria-hidden="true">✓</span>}
+                    <Choice key={c.group} pressed={c.group === coat} onClick={() => setCoat(c.group)}>
                       {c.label}
-                    </Chip>
+                    </Choice>
                   ))}
                 </div>
               </div>

@@ -6,7 +6,7 @@ import { useOwnPet } from "@/components/art/own-pet";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
 import type { PreparedPhoto } from "@/components/photo/prepare";
-import Chip from "@/components/ui/Chip";
+import Choice from "@/components/ui/Choice";
 import InkLoader from "@/components/ui/InkLoader";
 import { matchCoat } from "@/lib/card/coat";
 import type { ReadingRecord } from "@/lib/contracts";
@@ -102,20 +102,20 @@ export default function PetSetting({
 
   return (
     <fieldset className="frame mt-6 px-5 py-6" data-testid="hepan-pet">
-      <legend className="font-song px-2 text-lg font-bold tracking-[0.08em] text-paper">{fill(copy.petSection, { name })}</legend>
-      <div className="flex flex-col items-center gap-3">
+      {/* 浮起来的 legend 才会排进框里，不骑在框的上沿上 */}
+      <legend className="font-song float-left mb-5 w-full border-b border-(--color-line) pb-3 text-xl font-semibold tracking-[0.08em] text-paper">{fill(copy.petSection, { name })}</legend>
+      <div className="clear-both flex flex-col items-center gap-3">
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- 本机或本站的小图，不走图片优化
           <img src={src} alt="" width={96} height={96} className="size-24 shrink-0 rounded-full border-2 border-gilt bg-ink-3 object-cover object-top" />
         )}
         {!upload && own && <p className="text-sm leading-7 text-paper-dim">{copy.storedPhoto}</p>}
         {!upload && !own && pets && pets.coats.length > 1 && (
-          <div className="flex flex-wrap justify-center gap-2" role="group" aria-label={fill(copy.coatLabel, { name })}>
+          <div className="choices grid! w-full grid-cols-4 justify-items-center gap-1 sm:grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))]" role="group" aria-label={fill(copy.coatLabel, { name })}>
             {pets.coats.map((c) => (
-              <Chip key={c.group} tone={c.group === coat ? "cinnabar" : "plain"} pressed={c.group === coat} onClick={() => setPicked(c.group)}>
-                {c.group === coat && <span aria-hidden="true">✓</span>}
+              <Choice key={c.group} pressed={c.group === coat} onClick={() => setPicked(c.group)}>
                 {c.label}
-              </Chip>
+              </Choice>
             ))}
           </div>
         )}
@@ -129,12 +129,11 @@ export default function PetSetting({
         data.seats.questions.map((q, i) => (
           <div key={q.text} className="mt-5" role="group" aria-label={`${name}：${q.text}`}>
             <p className="field-label">{q.text}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="choices choices--free mt-1">
               {q.options.map((option, value) => (
-                <Chip key={option} tone={answers[i] === value ? "cinnabar" : "plain"} pressed={answers[i] === value} onClick={() => onAnswer(i, value as 0 | 1)}>
-                  {answers[i] === value && <span aria-hidden="true">✓</span>}
+                <Choice key={option} pressed={answers[i] === value} onClick={() => onAnswer(i, value as 0 | 1)}>
                   {option}
-                </Chip>
+                </Choice>
               ))}
             </div>
           </div>

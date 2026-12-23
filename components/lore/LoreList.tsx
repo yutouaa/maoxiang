@@ -52,7 +52,7 @@ export default function LoreList({ species, index, copy }: { species: string; in
                   <span className="border-l-[3px] border-cinnabar pl-3 leading-snug">{m.men}</span>
                   <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
                 </h3>
-                <ul className="frame mt-4 p-[7px]">
+                <ul className="frame mt-4 p-2">
                   {m.entries.map((e) => (
                     <li key={e.id} className="border-(--color-line) not-first:border-t">
                       <Link href={`/${species}/lore/${e.id}`} prefetch={false} data-testid="lore-item" className="lore-row">

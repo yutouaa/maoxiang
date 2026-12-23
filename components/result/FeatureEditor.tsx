@@ -25,7 +25,7 @@ function OptionRow({
   children: ReactNode;
 }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-sm px-2 py-1.5 hover:bg-gold/5 has-checked:bg-gold/10">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-(--radius-tag) px-2 py-1.5 hover:bg-cinnabar/4 has-checked:bg-cinnabar/7">
       {/* shrink-0：选项文字很长时，控件不会被挤扁 */}
       <input
         type={type}
@@ -94,7 +94,7 @@ export default function FeatureEditor({
   return (
     <form
       id={id}
-      className="mt-4 rounded-sm border border-gold bg-ink-3 p-4"
+      className="mt-4 rounded-(--radius-control) bg-ink-3 p-4"
       onKeyDown={onKeyDown}
       onSubmit={(e) => {
         e.preventDefault();
@@ -110,7 +110,7 @@ export default function FeatureEditor({
           {options.map((o) => (
             <OptionRow key={o.id} type={type} name={name} checked={picked.includes(o.id)} onChange={() => toggle(o.id)}>
               {o.swatch && (
-                <span className="mr-2 inline-flex">
+                <span className="mr-2 inline-flex align-[-0.15em]">
                   <Swatch colors={o.swatch} />
                 </span>
               )}
@@ -137,7 +137,7 @@ export default function FeatureEditor({
         {busy ? copy.saving : ""}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <Button type="submit" loading={busy} className="px-6!">
+        <Button type="submit" loading={busy}>
           {busy ? copy.saving : copy.save}
         </Button>
         <Button variant="ghost" onClick={onCancel} disabled={busy}>

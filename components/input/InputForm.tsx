@@ -194,9 +194,9 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
 
   return (
     <>
-      <form ref={adoptTyped} onSubmit={onSubmit} noValidate className="space-y-9" aria-label={copy.title}>
+      <form ref={adoptTyped} onSubmit={onSubmit} noValidate aria-label={copy.title}>
         {errorList.length > 0 && (
-          <div ref={summaryRef} tabIndex={-1} className="outline-none">
+          <div ref={summaryRef} tabIndex={-1} className="mt-3 mb-2 outline-none">
             <Notice tone="error" title={fill(copy.formErrorsSummary, { count: errorList.length })}>
               <ul className="list-disc pl-5">
                 {errorList.map((e) => (
@@ -211,7 +211,7 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
           </div>
         )}
 
-        <div>
+        <div className="slip-row">
           <label className="field-label" htmlFor="field-name">
             {copy.name.label}
           </label>
@@ -230,13 +230,13 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
             aria-invalid={nameError ? true : undefined}
             aria-describedby={nameError ? "name-error name-hint" : "name-hint"}
           />
-          <p id="name-hint" className="mt-2 text-sm text-paper-dim">
+          <p id="name-hint" className="slip-note">
             {copy.name.hint}
           </p>
           {/* 常驻的播报区：超长提示是边敲边出现的，读屏要靠它才听得到 */}
           <div aria-live="polite">
             {nameError && (
-              <p id="name-error" className="mt-1 text-sm text-cinnabar-text">
+              <p id="name-error" className="slip-note slip-note--error">
                 {copy.errors[nameError]}
               </p>
             )}
@@ -245,22 +245,19 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
 
         <Choices name="sex" legend={copy.sex.label} options={sexOptions} value={draft.sex} onChange={onSex} />
 
-        <div className="space-y-5">
+        <div>
           <Choices
             name="birth-mode"
             legend={copy.birth.label}
             options={modeOptions}
             value={draft.mode}
             onChange={onMode}
-            columns="stack"
-            describedBy="mode-hint"
+            long
+            note={copy.birth.modes[draft.mode].hint}
           />
-          <p id="mode-hint" className="text-sm leading-6 text-paper-dim">
-            {copy.birth.modes[draft.mode].hint}
-          </p>
 
           {/* 换生日模式时，对应的日期选择浮入，不是生硬地换掉；已填的值都留在 draft 里，换回来还在 */}
-          <div key={draft.mode} className="swap-in space-y-5">
+          <div key={draft.mode} className="swap-in">
             {draft.mode === "exact" && (
               <DateSelects
                 id="field-birth"
@@ -311,25 +308,25 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
             )}
           </div>
 
-          <details className="cite text-sm">
+          <details className="cite border-b border-(--color-line) py-1 text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
             <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
           </details>
         </div>
 
-        <div>
+        <div className="pt-5">
           <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
           <PetSwapNote species={species} copy={petCopy} className="mt-3" />
         </div>
 
         {submitError && (
-          <div ref={submitErrorRef} tabIndex={-1} className="outline-none">
+          <div ref={submitErrorRef} tabIndex={-1} className="mt-5 outline-none">
             <Notice tone="error">{submitError}</Notice>
           </div>
         )}
 
         {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
-        <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="min-h-15! w-full text-xl!">
+        <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="mt-7 w-full">
           {submitting ? copy.submitting : copy.submit}
         </Button>
       </form>

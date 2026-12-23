@@ -54,10 +54,10 @@ export default function ResultSkeleton({ label }: { label: string }) {
       <div className="min-w-0 space-y-6">
         <section className={`${BLOCK} min-h-[32rem] lg:min-h-[27rem]`}>
           <Bar className="h-5 w-20" />
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Bar className="h-9 w-28 rounded-full" />
-            <Bar className="h-9 w-24 rounded-full" />
-            <Bar className="h-9 w-32 rounded-full" />
+          <div className="mt-5 space-y-3">
+            <Bar className="h-10" />
+            <Bar className="h-10" />
+            <Bar className="h-10" />
           </div>
         </section>
         <section className={`${BLOCK} min-h-[13rem] lg:min-h-[11.5rem]`}>

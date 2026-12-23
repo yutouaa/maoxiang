@@ -46,9 +46,8 @@ export default async function HepanPage({ params }: Props) {
   return (
     <>
       <PageHead title={data.copy.title}>
-        <p className="page-lead">{data.copy.intro}</p>
+        <p className="mt-4 leading-8 text-pretty text-paper-dim">{data.copy.intro}</p>
       </PageHead>
-      <div aria-hidden="true" className="fret bleed" />
       <HepanFlow species={species} data={data} pets={pets} photoCopy={copy.input.photo} photoErrors={copy.input.photoErrors} chartHref={`/${species}`} />
     </>
   );

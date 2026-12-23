@@ -279,10 +279,12 @@ describe("面相芯片", () => {
     for (const f of catFixtures.exact.features.features) expect(text(out)).toContain(`${f.feature}：${f.value}`);
     expect(out).toContain("<button");
     expect(out).toContain("补选一项");
-    // 展开收起按钮：有 aria-expanded，没有「弹出层」语义（展开的是行内表单，不是对话框）；名字与来源说明分开挂
+    // 展开收起按钮：有 aria-expanded，没有「弹出层」语义（展开的是行内表单，不是对话框）。名字就是行里的字（不另写 aria-label），来源说明在里面
     expect(out).toContain('aria-expanded="false"');
     expect(out).not.toContain("aria-haspopup");
-    expect(out).toContain("aria-describedby");
+    const row = out.match(/<button[^>]*class="feature-row"[^>]*>.*?<\/button>/)![0];
+    expect(row).not.toContain("aria-label");
+    expect(text(row)).toMatch(/^毛色：.+，(AI 识别|待核对|已手选)，修改$/);
   });
 
   it("识别状态挂在一直存在的 role=status 里：识别中有进度文字，识别完有状态文字，读屏才会播报", () => {

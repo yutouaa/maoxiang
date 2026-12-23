@@ -11,7 +11,7 @@ import { listRemembered } from "@/components/api/local";
 import { getSession, listMine } from "@/components/account/client";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import { Button } from "@/components/ui/Button";
-import Chip from "@/components/ui/Chip";
+import Choice from "@/components/ui/Choice";
 import InkLoader from "@/components/ui/InkLoader";
 import Notice from "@/components/ui/Notice";
 import { useFileShare, useWeChat } from "@/components/ui/share";
@@ -155,13 +155,12 @@ export default function HepanFlow({ species, data, pets, photoCopy, photoErrors,
   const ready = selected.length >= min && selected.every((id) => typeof records[id] === "object");
 
   return (
-    <div className="mx-auto mt-6 max-w-xl">
-      <div className="flex justify-center gap-3" role="group" aria-label={copy.title}>
+    <div className="mt-6">
+      <div className="choices choices--free justify-center!" role="group" aria-label={copy.title}>
         {(["pair", "seats"] as const).map((m) => (
-          <Chip key={m} tone={mode === m ? "cinnabar" : "plain"} pressed={mode === m} onClick={() => switchMode(m)}>
-            {mode === m && <span aria-hidden="true">✓</span>}
+          <Choice key={m} pressed={mode === m} onClick={() => switchMode(m)}>
             {m === "pair" ? copy.pairTab : copy.seatsTab}
-          </Chip>
+          </Choice>
         ))}
       </div>
 
@@ -169,14 +168,13 @@ export default function HepanFlow({ species, data, pets, photoCopy, photoErrors,
         <p id="hepan-pick" className="field-label">
           {mode === "pair" ? copy.pairPick : copy.seatsPick}
         </p>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="choices choices--free mt-1">
           {candidates.map((c) => {
             const on = selected.includes(c.id);
             return (
-              <Chip key={c.id} tone={on ? "cinnabar" : "plain"} pressed={on} onClick={() => toggle(c.id)}>
-                {on && <span aria-hidden="true">✓</span>}
+              <Choice key={c.id} pressed={on} onClick={() => toggle(c.id)}>
                 <span className="max-w-[12em] truncate">{c.name}</span>
-              </Chip>
+              </Choice>
             );
           })}
           <Link href={chartHref} className="btn btn-ghost">
@@ -396,7 +394,7 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
           // eslint-disable-next-line @next/next/no-img-element -- blob 地址，不走图片优化
           <img src={card.url} alt={alt} width={1080} height={1440} className="card-drop h-auto w-full shadow-sheet" data-testid="hepan-card" />
         ) : (
-          <div className="flex aspect-[3/4] w-full items-center justify-center bg-ink-3">
+          <div className="flex aspect-[3/4] w-full items-center justify-center rounded-(--radius-control) bg-ink-3">
             <InkLoader label={copy.generating} />
           </div>
         )}
