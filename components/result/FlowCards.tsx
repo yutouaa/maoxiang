@@ -37,11 +37,11 @@ function FlowCell({ label, item, copy }: { label: string; item: FlowItem; copy: 
 export default memo(function FlowCards({ chart, copy }: { chart: ChartJSON; copy: FlowCopy }) {
   return (
     <Card id="flow" seal="运" title={copy.title}>
-      <div className="grid divide-y divide-(--color-line) min-[30rem]:grid-cols-2 min-[30rem]:divide-x min-[30rem]:divide-y-0">
+      <div className="fade-rows fade-rows--split grid min-[30rem]:grid-cols-2">
         <FlowCell label={copy.year} item={chart.flow.year} copy={copy} />
         <FlowCell label={copy.month} item={chart.flow.month} copy={copy} />
       </div>
-      <p className="mt-4 border-t border-(--color-line) pt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
+      <p className="mt-4 rule-t pt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
     </Card>
   );
 });

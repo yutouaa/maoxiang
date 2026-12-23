@@ -12,7 +12,7 @@ export default memo(function CareTips({ data, chart, features }: { data: CareDat
       <p className="leading-8">
         <span className="text-gold">{portrait.label}</span>，{portrait.text}
       </p>
-      <dl className="mt-4 divide-y divide-(--color-line)">
+      <dl className="fade-rows mt-4">
         {tips.map((tip) => (
           <div key={tip.label} className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-3">
             <dt className="leading-7 text-paper-dim">{tip.label}</dt>
@@ -20,7 +20,7 @@ export default memo(function CareTips({ data, chart, features }: { data: CareDat
           </div>
         ))}
       </dl>
-      <p className="mt-2 border-t border-(--color-line) pt-3 text-xs leading-6 text-paper-dim">{data.copy.note}</p>
+      <p className="mt-2 rule-t pt-3 text-xs leading-6 text-paper-dim">{data.copy.note}</p>
     </Card>
   );
 });

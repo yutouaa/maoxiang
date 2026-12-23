@@ -53,14 +53,14 @@ export function FeatureAddPicker({
 
   return (
     <form
-      className="border-t border-(--color-line)"
+      className="rule-t"
       onKeyDown={onKeyDown}
       onSubmit={(e) => {
         e.preventDefault();
         if (picked) onPick(picked);
       }}
     >
-      <div className="border-b border-(--color-line) pt-3">
+      <div className="pt-3">
         <label className="field-label" htmlFor={selectId}>
           {copy.addPick}
         </label>

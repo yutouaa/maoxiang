@@ -92,7 +92,7 @@ export default function SignedIn({
               onKeyDown={(e) => {
                 if (e.key === "Escape" && busy === null) setConfirming(false);
               }}
-              className="rounded-(--radius-control) border border-cinnabar-text/45 bg-ink-3 p-4"
+              className="rounded-(--radius-control) bg-(--wash-alert) p-4"
             >
               <p id={confirmId} className="leading-7">
                 注销后，这个账号和名下所有结果都会被删除，无法恢复。确定要注销吗？

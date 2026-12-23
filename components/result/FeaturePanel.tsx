@@ -270,7 +270,7 @@ export default function FeaturePanel({
 
         {/* 没有识别结果（没传照片、识别失败、被拒）时，可以（重新）上传一张 */}
         {!locked && !recognizing && (!features || status === "manual" || status === "rejected") && (
-          <div className="mt-6 border-t border-(--color-line) pt-4">
+          <div className="mt-6 rule-t pt-4">
             <PhotoPicker
               value={null}
               onChange={(p) => p && onUpload(p)}

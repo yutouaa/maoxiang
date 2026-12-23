@@ -116,16 +116,53 @@ body::before {
 
 /* ---- 框与纹 ---- */
 
-/* 信笺：圆角的一张纸，离边 7px 有一圈细线 */
+/* 信笺：圆角的一张纸，没有边框，四周往里晕开一点颜色 */
 .frame {
-  --sheet-rule: inset 0 0 0 7px var(--color-ink-2), inset 0 0 0 8px var(--sheet-line);
+  --sheet-rule: inset 0 0 1.75rem var(--sheet-glow);
   position: relative;
   border-radius: var(--radius-sheet);
   background-color: var(--color-ink-2);
   box-shadow: var(--sheet-rule), var(--shadow-sheet);
 }
-.on-deep.frame {
-  --sheet-rule: inset 0 0 0 7px var(--color-deep), inset 0 0 0 8px var(--sheet-line);
+
+/* 分隔线：一根淡线，两头化开。画在背景里，不占高度。少用，能靠留白分开就不画 */
+.rule-t,
+.rule-b,
+.fade-rows > * + *,
+.form-head {
+  background-image: linear-gradient(90deg, transparent, var(--color-line) 12%, var(--color-line) 70%, transparent);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+}
+.rule-b,
+.form-head {
+  background-position: 0 100%;
+}
+/* 并成两栏时，中间那根竖过来 */
+@media (min-width: 30rem) {
+  .fade-rows--split > * + * {
+    background-image: linear-gradient(180deg, transparent, var(--color-line) 15%, var(--color-line) 80%, transparent);
+    background-size: 1px 100%;
+  }
+}
+/* 竖的那种：两头也化开 */
+.rule-l {
+  background: linear-gradient(180deg, transparent, var(--color-line-strong) 30%, var(--color-line-strong) 70%, transparent) 0 0 / 1px 100% no-repeat;
+}
+
+/* 小标题与引文前面的一点朱笔 */
+.brush-mark {
+  position: relative;
+  padding-left: 0.9rem;
+}
+.brush-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0.12em auto 0.05em 0;
+  width: 5px;
+  background: var(--color-cinnabar);
+  -webkit-mask: var(--brush-dot) 0 0 / 100% 100% no-repeat;
+  mask: var(--brush-dot) 0 0 / 100% 100% no-repeat;
 }
 
 /* 织锦边：两种色块之间的收边 */
@@ -276,7 +313,7 @@ body::before {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid color-mix(in srgb, var(--color-gold) 62%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
   border-radius: var(--radius-control);
   font-family: var(--font-song);
   font-weight: 600;
@@ -285,7 +322,7 @@ body::before {
   background: var(--plaque);
 }
 
-/* 书页：竖排原文，一列一道淡朱线（背景画的，间距等于行高） */
+/* 书页：竖排原文，一列一道淡朱线（伪元素画的，间距等于行高，上下化开） */
 .leaf {
   --leaf-line: 2.9rem;
   writing-mode: vertical-rl;
@@ -297,8 +334,19 @@ body::before {
   line-height: var(--leaf-line);
   letter-spacing: 0.12em;
   color: var(--color-paper);
-  border-right: 1px solid var(--rule);
-  background: repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), var(--rule) calc(var(--leaf-line) - 1px) var(--leaf-line));
+  position: relative;
+  isolation: isolate;
+}
+.leaf::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(var(--rule), var(--rule)) 100% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(270deg, transparent 0 calc(var(--leaf-line) - 1px), var(--rule) calc(var(--leaf-line) - 1px) var(--leaf-line));
+  -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
+  mask-image: linear-gradient(transparent, #000 16%, #000 76%, transparent);
 }
 @media (min-width: 40rem) {
   .leaf {
@@ -327,8 +375,8 @@ body::before {
 }
 
 /* ---- 信笺上的表单 ----
-   没有框：一行一项，左边是项目，右边是填的内容，行与行之间一道朱线。
-   选项写在纸上，选中的那个用朱笔圈起来。所有控件的高度都是 --control-h */
+   没有框：一行一项，左边是项目，右边是填的内容，行与行靠留白分开；只有要填字的地方，字下面有一道淡线。
+   选项写在纸上，选中的那个用朱笔圈起来；聚焦或填错时，淡线换成朱笔划的一道。所有控件的高度都是 --control-h */
 .field-label {
   display: block;
   font-family: var(--font-song);
@@ -343,9 +391,8 @@ body::before {
 .slip-row {
   position: relative;
   min-width: 0;
-  padding: 0 0 0 var(--slip-label, 3.6rem);
+  padding: 0 0 0.375rem var(--slip-label, 3.6rem);
   border: 0;
-  border-bottom: 1px solid var(--color-line);
 }
 .slip-row > .field-label {
   position: absolute;
@@ -393,54 +440,79 @@ body::before {
   }
 }
 
-/* 填字的地方：平时只有一道朱线，聚焦时底线变成朱红的粗线。行里已经有线，不再画第二道 */
+/* 填字的地方：字下面一道淡线，右头化开；聚焦或填错时换成朱笔划的一道。
+   输入框没有伪元素，两道线都画在背景里：平时朱笔那层宽度是 0 */
 .field-input {
+  --mark-line: linear-gradient(90deg, var(--field-line), var(--field-line) 65%, transparent);
+  --mark-left: var(--field-pad);
+  --mark-width: calc(100% - var(--mark-left) - var(--field-pad));
+  --stroke-size: 0px 5px;
   display: block;
   width: 100%;
   height: var(--control-h);
   padding: 0 var(--field-pad);
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-control);
   background-color: transparent;
+  background-image: var(--brush-line), var(--mark-line);
+  background-position:
+    var(--mark-left) calc(100% - 4px),
+    var(--mark-left) calc(100% - 6px);
+  background-size:
+    var(--stroke-size),
+    var(--mark-width) 1px;
+  background-repeat: no-repeat;
   /* 16px 以上：iOS 聚焦输入框时不会自动放大页面 */
   font-size: 1.0625rem;
   font-family: var(--font-kai);
   color: var(--color-paper);
   outline: none;
-  transition: border-color var(--dur-base) var(--ease-ink);
+  transition: background-color var(--dur-base) var(--ease-ink);
   touch-action: manipulation;
 }
 .field-input:focus,
 .field-input:focus-visible {
+  --stroke-size: var(--mark-width) 6px;
   outline: none;
-  border-bottom-color: var(--color-cinnabar-text);
+  background-color: color-mix(in srgb, var(--wash) 55%, transparent);
+  animation: draw-line 0.4s var(--ease-ink);
+}
+@keyframes draw-line {
+  from {
+    --stroke-size: calc(var(--mark-width) * 0.25) 6px;
+  }
 }
 .field-input::placeholder {
   color: var(--color-paper-dim);
   opacity: 1;
 }
 .field-input[aria-invalid="true"] {
-  border-bottom-color: color-mix(in srgb, var(--color-cinnabar-text) 60%, transparent);
+  --stroke-size: var(--mark-width) 4px;
+}
+.field-input[aria-invalid="true"]:focus {
+  --stroke-size: var(--mark-width) 6px;
 }
 select.field-input {
   appearance: none;
   cursor: pointer;
-  background-image: var(--caret);
-  background-position: calc(100% - var(--field-pad)) 50%;
-  background-repeat: no-repeat;
+  background-image: var(--caret), var(--brush-line), var(--mark-line);
+  background-position:
+    calc(100% - var(--field-pad)) 50%,
+    var(--mark-left) calc(100% - 4px),
+    var(--mark-left) calc(100% - 6px);
+  background-size:
+    12px 8px,
+    var(--stroke-size),
+    var(--mark-width) 1px;
   padding-right: calc(var(--field-pad) + 1rem);
 }
 select.field-input option {
   background: var(--color-ink-2);
   color: var(--color-paper);
 }
-/* 并排的几个下拉：中间一道竖线 */
+/* 并排的几个下拉：各有各的底线，中间留白 */
 .field-group {
   display: grid;
-}
-.field-group > * + * {
-  border-left: 1px solid var(--color-line);
 }
 
 /* 一组选项。窄屏上按字数排开，够宽时等分，和下面的年月日对齐 */
@@ -485,6 +557,7 @@ select.field-input option {
     margin-left: calc(-1 * var(--field-pad));
   }
   .slip-row--date .field-group > :first-child {
+    --mark-left: 0px;
     padding-left: 0;
   }
   .slip-row--long > .slip-note,
@@ -523,7 +596,7 @@ select.field-input option {
 .choice::before {
   content: "";
   position: absolute;
-  inset: 3px -1px;
+  inset: 1px -2px;
   pointer-events: none;
   opacity: 0;
   background: var(--color-cinnabar-text);
@@ -563,12 +636,6 @@ select.field-input option {
 }
 
 /* 面相清单：一行一项，项目、色样、取值、白话各占一列，改哪项点哪行 */
-.feature-rows {
-  border-top: 1px solid var(--color-line);
-}
-.feature-rows > li {
-  border-bottom: 1px solid var(--color-line);
-}
 .feature-row {
   display: flex;
   align-items: center;
@@ -583,7 +650,7 @@ button.feature-row {
   width: calc(100% + 1rem);
   margin-inline: -0.5rem;
   padding-inline: 0.5rem;
-  border-radius: var(--radius-tag);
+  border-radius: 0.75rem;
   cursor: pointer;
   transition: background-color var(--dur-base) var(--ease-ink);
 }
@@ -626,7 +693,7 @@ button.feature-row {
   color: var(--color-cinnabar-text);
 }
 
-/* 按钮：实心朱红为主，一道朱线为次，只有字的最轻 */
+/* 按钮：实心朱红为主，淡朱晕染为次，只有字的最轻。都没有边框 */
 .btn {
   position: relative;
   overflow: hidden;
@@ -642,14 +709,12 @@ button.feature-row {
   letter-spacing: 0.12em;
   text-indent: 0.12em;
   padding: 0.5rem 1.6rem;
-  border: 1px solid transparent;
   border-radius: var(--radius-control);
   cursor: pointer;
   transition:
     background-color var(--dur-base) var(--ease-ink),
     color var(--dur-base) var(--ease-ink),
-    transform var(--dur-fast) var(--ease-ink),
-    border-color var(--dur-base) var(--ease-ink);
+    transform var(--dur-fast) var(--ease-ink);
 }
 /* 禁用与加载中：加载中的按钮用 aria-disabled（保留键盘焦点），外观与 :disabled 一致，鼠标指针换成「忙」 */
 .btn:disabled,
@@ -712,11 +777,15 @@ button.feature-row {
 .btn-secondary {
   background-color: var(--color-ink-2);
   color: var(--color-cinnabar-text);
-  border-color: color-mix(in srgb, var(--color-cinnabar-text) 55%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+/* 信笺上的次按钮：纸已经是白的，用淡朱色晕出来 */
+.frame .btn-secondary {
+  background-color: var(--wash);
+  box-shadow: none;
 }
 .btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
-  background-color: var(--color-ink-3);
-  border-color: var(--color-cinnabar-text);
+  background-color: var(--wash-hover);
 }
 .btn-ghost {
   background: transparent;
@@ -748,19 +817,25 @@ button.feature-row {
   }
 }
 
-/* 系统里开了「增强对比度」：朱线与边框都换成看得清边界的那一档 */
+/* 系统里开了「增强对比度」：线加深，信笺、按钮、填字的地方补上看得清的边界 */
 @media (prefers-contrast: more) {
   :root,
   .on-paper {
     --color-line: var(--color-line-strong);
-    --sheet-line: var(--color-line-strong);
+    --field-line: var(--color-paper-dim);
+  }
+  .frame,
+  .btn-secondary {
+    outline: 1px solid var(--color-line-strong);
+    outline-offset: -1px;
   }
 }
 
 /* 金线分隔 */
 .hairline {
   border: none;
-  border-top: 1px solid var(--color-line);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-line) 12%, var(--color-line) 88%, transparent);
 }
 
 /* 解读正文排版：手机每行约 16 到 18 字，宽屏两栏约 28 字；单栏的平板宽度（约 768 到 1023）卡片很宽，
@@ -1033,12 +1108,11 @@ body:has(.wide-page) main {
   }
 }
 
-/* 页头：吸顶，背景半透明加磨砂；滚动后才显出底线与阴影（支持滚动驱动动画的浏览器） */
+/* 页头：吸顶，背景半透明加磨砂；没有底线，滚动后才显出阴影（支持滚动驱动动画的浏览器） */
 .site-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid var(--color-line);
   background: color-mix(in srgb, var(--color-ink) 86%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -1052,7 +1126,6 @@ body:has(.wide-page) main {
 }
 @keyframes header-edge {
   to {
-    border-bottom-color: var(--color-line);
     box-shadow: 0 12px 28px -22px color-mix(in srgb, var(--color-deep) 60%, transparent);
   }
 }
@@ -1256,6 +1329,17 @@ body:has(.wide-page) main {
     forced-color-adjust: none;
     background: Highlight;
   }
+  /* 底色与阴影也会被抹平：信笺、按钮、填字的地方补上系统色的线 */
+  .frame,
+  .btn,
+  .quiz-choice {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+  .field-input {
+    border-bottom: 1px solid;
+    border-radius: 0;
+  }
 }
 
 /* 画里换成了自家的那只：一行说明和「换回默认的」 */
@@ -1326,7 +1410,6 @@ body:has(.wide-page) main {
 .step-picture {
   height: 13rem;
   overflow: hidden;
-  border-radius: 6px 6px 0 0;
 }
 .moon-gate {
   position: relative;
@@ -1381,11 +1464,14 @@ body:has(.wide-page) main {
   line-height: 1;
   padding-inline: 0.25rem;
   padding-block: 0.75em;
-  border-left: 1px solid var(--rule);
+  --rule-fade: linear-gradient(transparent, var(--rule) 16%, var(--rule) 78%, transparent);
+  background: var(--rule-fade) 0 0 / 1px 100% no-repeat;
   white-space: nowrap;
 }
 .ruled > li:first-child {
-  border-right: 1px solid var(--rule);
+  background:
+    var(--rule-fade) 0 0 / 1px 100% no-repeat,
+    var(--rule-fade) 100% 0 / 1px 100% no-repeat;
 }
 .ruled__source {
   font-family: var(--font-song);
@@ -1426,12 +1512,10 @@ body:has(.scene) .footer-art {
   display: none;
 }
 
-/* 起盘帖的题头：朱字写在信笺上，下面一道朱线 */
+/* 起盘帖的题头：朱字写在信笺上，下面一道淡线 */
 .form-head {
-  margin: 8px 8px 0;
   padding: 1.9rem 1rem 1.6rem;
   text-align: center;
-  border-bottom: 1px solid var(--sheet-line);
 }
 .form-head > .page-title {
   color: var(--color-cinnabar-text);

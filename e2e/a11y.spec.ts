@@ -80,8 +80,8 @@ test.describe("键盘与焦点", () => {
         const ring = s.boxShadow !== "none";
         // 单选与复选框藏起来了，焦点画在外面的标签上
         const labelRing = el instanceof HTMLInputElement && !!el.closest("label") && getComputedStyle(el.closest("label")!).boxShadow !== "none";
-        // 文本框聚焦时没有轮廓，改为底线加粗并变金色（见 .field-input:focus-visible）
-        const underline = el.classList.contains("field-input") && parseFloat(s.borderBottomWidth) >= 2;
+        // 文本框聚焦时没有轮廓，改为字下面划一道朱笔（背景图，平时宽度是 0，见 .field-input:focus）
+        const underline = el.classList.contains("field-input") && s.backgroundImage.includes("url(") && !/(^|, )0px 5px/.test(s.backgroundSize);
         const labelFocus = el instanceof HTMLInputElement && !!el.closest("label") && el.closest("label")!.matches(":has(:focus-visible)");
         return { tag: el.tagName.toLowerCase(), text: (el.textContent || el.getAttribute("aria-label") || el.getAttribute("name") || "").trim().slice(0, 12), visibleFocus: outline || ring || labelRing || labelFocus || underline, inView: r.width > 0 && r.height > 0 };
       });

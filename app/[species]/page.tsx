@@ -49,7 +49,7 @@ export default async function InputPage({ params }: Props) {
         {/* 三步说明放在表单下面：来这页的人是来填表的，想知道后面会发生什么再往下看 */}
         <ol className="on-deep mt-14 grid gap-8 bg-transparent! sm:grid-cols-3 sm:gap-6" aria-label="起盘三步">
           {input.steps.map((s) => (
-            <li key={s.n} className="border-t border-(--color-line-strong) pt-5">
+            <li key={s.n} className="rule-t pt-5">
               <strong className="font-song flex items-baseline gap-3 text-lg font-semibold tracking-[0.08em] text-gold">
                 <span aria-hidden="true">{s.n}</span>
                 {s.title}

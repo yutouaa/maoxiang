@@ -219,7 +219,7 @@ const ReadingRow = memo(function ReadingRow({ item, label, onRemoved }: { item: 
           onKeyDown={(e) => {
             if (e.key === "Escape" && !deleting) setConfirming(false);
           }}
-          className="mt-3 rounded-(--radius-control) border border-cinnabar-text/45 bg-ink-3 p-4"
+          className="mt-3 rounded-(--radius-control) bg-(--wash-alert) p-4"
         >
           <p id={confirmId} className="leading-7">
             删除后，这条结果和它的分享链接都会失效，无法恢复。

@@ -27,7 +27,7 @@ export default function GenerateBar({
   const values = features?.features.map((f) => findAtom(vocab, f.feature, f.value)?.plain ?? f.value) ?? [];
   const summary = recognizing ? copy.bar.recognizing : values.length > 0 ? fill(copy.bar.features, { list: values.join(" · ") }) : copy.bar.none;
   return (
-    <div className="generate-bar on-deep sticky bottom-0 z-20 -mx-5 mt-6 border-t border-gilt px-5 pt-1 pb-3 sm:-mx-8 sm:px-8 lg:hidden" data-testid="generate-bar">
+    <div className="generate-bar on-deep sticky bottom-0 z-20 -mx-5 mt-6 px-5 pt-1 pb-3 sm:-mx-8 sm:px-8 lg:hidden" data-testid="generate-bar">
       <div className="flex min-h-11 items-center justify-between gap-3 text-sm text-paper-dim">
         <span className="min-w-0 truncate">{summary}</span>
         {!recognizing && (

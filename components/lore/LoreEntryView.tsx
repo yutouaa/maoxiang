@@ -59,9 +59,9 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
         </blockquote>
       </figure>
 
-      <dl className="mt-10 grid grid-cols-[max-content_1fr] text-base leading-7">
+      <dl className="fade-rows mt-10 grid grid-cols-[max-content_1fr] text-base leading-7">
         {rows.map(([k, v]) => (
-          <div key={k} className="col-span-2 grid grid-cols-subgrid gap-x-8 border-b border-(--color-line) py-3">
+          <div key={k} className="col-span-2 grid grid-cols-subgrid gap-x-8 py-3">
             <dt className="font-song font-semibold tracking-[0.08em] text-paper-dim">{k}</dt>
             <dd className="text-paper">{v}</dd>
           </div>

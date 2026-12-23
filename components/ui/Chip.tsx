@@ -7,9 +7,9 @@ export type ChipTone = "plain" | "gold" | "cinnabar";
 export type ChipVariant = "pill" | "tag";
 
 const TONES: Record<ChipTone, string> = {
-  plain: "border-(--color-line) text-paper-dim",
-  gold: "border-gold/45 text-gold",
-  cinnabar: "border-cinnabar-text/45 text-cinnabar-text",
+  plain: "bg-(--wash) text-paper-dim",
+  gold: "bg-gold/12 text-gold",
+  cinnabar: "bg-cinnabar-text/10 text-cinnabar-text",
 };
 
 const SHAPES: Record<ChipVariant, string> = {
@@ -19,5 +19,5 @@ const SHAPES: Record<ChipVariant, string> = {
 
 /** 小标签：只读的文字，不能点。能点的选项用 Choice，能改的面相用 FeatureChips 里的行 */
 export default function Chip({ children, tone = "plain", variant = "pill", className }: { children: ReactNode; tone?: ChipTone; variant?: ChipVariant; className?: string }) {
-  return <span className={cx("inline-flex items-center gap-1.5 rounded-(--radius-tag) border", TONES[tone], SHAPES[variant], className)}>{children}</span>;
+  return <span className={cx("inline-flex items-center gap-1.5 rounded-(--radius-tag)", TONES[tone], SHAPES[variant], className)}>{children}</span>;
 }

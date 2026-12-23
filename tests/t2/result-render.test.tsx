@@ -57,7 +57,7 @@ describe("盘面（三种生日模式各一）", () => {
   for (const s of allCatFixtures) {
     it(`${s.dir}：表格每一行的单元格数一样多（干支行不能多出一格把整行挤歪）`, () => {
       const out = html(<ChartPanel chart={s.chart} copy={copy.result.chart} />);
-      const rows = [...out.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map((m) => (m[1].match(/<t[hd][ >]/g) ?? []).length);
+      const rows = [...out.matchAll(/<tr(?: [^>]*)?>([\s\S]*?)<\/tr>/g)].map((m) => (m[1].match(/<t[hd][ >]/g) ?? []).length);
       expect(rows.length).toBeGreaterThanOrEqual(5);
       expect(new Set(rows).size).toBe(1);
       // 干支一行：行标签格在最前，年、月、日三柱按序跟着，最后是时柱「无」

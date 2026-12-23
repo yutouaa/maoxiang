@@ -147,7 +147,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
               <span className="sr-only">{progress}。</span>
               {q.text}
             </h2>
-            <div className="mt-4 border-t border-(--color-line)">
+            <div className="mt-4 grid gap-3">
               {q.options.map((label, i) => (
                 <button
                   key={i}

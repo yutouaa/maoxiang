@@ -57,7 +57,7 @@ export default function InfoPage({
           const headingId = `${s.id ?? `s${i + 1}`}-title`;
           return (
             <section key={s.id ?? i} id={s.id} aria-labelledby={headingId} className="scroll-mt-6">
-              <h2 id={headingId} className="border-l-[3px] border-cinnabar pl-4 text-2xl leading-snug tracking-[0.08em] text-balance text-paper">
+              <h2 id={headingId} className="brush-mark text-2xl leading-snug tracking-[0.08em] text-balance text-paper">
                 {s.heading}
               </h2>
               <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.95] text-pretty text-paper">
