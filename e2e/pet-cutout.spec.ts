@@ -38,6 +38,12 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
     const page = await context.newPage();
     const scripts: string[] = [];
     const outside: string[] = [];
+    // 失败时要看得到页面里发生了什么（哪个浏览器、卡在推理还是后处理），不然只剩一个超时
+    const log: string[] = [];
+    const t0 = Date.now();
+    const stamp = (what: string) => log.push(`+${Date.now() - t0}ms ${what}`);
+    page.on("console", (m) => stamp(`console.${m.type()}: ${m.text().slice(0, 300)}`));
+    page.on("pageerror", (e) => stamp(`pageerror: ${e.message.slice(0, 300)}`));
     page.on("request", (r) => {
       if (/turbopack-worker/.test(r.url())) scripts.push(new URL(r.url()).pathname);
       if (!r.url().startsWith(baseURL) && !/^(blob|data):/.test(r.url())) outside.push(r.url());
@@ -79,7 +85,14 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
       return Array.from(new Uint8Array(await blob.arrayBuffer()));
     });
     await page.getByTestId("photo-input").setInputFiles({ name: "cat.jpg", mimeType: "image/jpeg", buffer: Buffer.from(bytes) });
-    await expect(page.getByTestId("pet-note").getByRole("button", { name: "换回默认的猫" })).toBeVisible({ timeout: 120_000 });
+    stamp("选了照片");
+    try {
+      await expect(page.getByTestId("pet-note").getByRole("button", { name: "换回默认的猫" })).toBeVisible({ timeout: 120_000 });
+    } catch (e) {
+      const note = await page.getByTestId("pet-note").innerText({ timeout: 2000 }).catch(() => "（取不到 pet-note）");
+      throw new Error(`${blockPostWorker ? "主线程后处理" : "专用线程后处理"}的那一遍没有抠完。pet-note：${note}\n页面日志：\n${log.join("\n")}\n${String(e)}`);
+    }
+    stamp("抠完");
 
     const saved = await page.evaluate(
       () =>
