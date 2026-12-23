@@ -1,23 +1,122 @@
 {
   "schemaVersion": 1,
   "species": "cat",
-  "pillarNames": { "year": "年支", "day": "日支" },
-  "relations": {
-    "合": { "title": "抱团取暖", "comment": "两只的{pillar}{pair}相合，挤在一个窝里都不嫌。" },
-    "冲": { "title": "冤家路窄", "comment": "两只的{pillar}{pair}相冲，饭碗最好分开摆。" },
-    "刑": { "title": "别别扭扭", "comment": "两只的{pillar}{pair}相刑，凑近了总要哼两声。" },
-    "害": { "title": "暗中较劲", "comment": "两只的{pillar}{pair}相害，面上不吭声，背地里抢地盘。" },
-    "破": { "title": "时好时恼", "comment": "两只的{pillar}{pair}相破，刚刚还贴着，转头就挥爪。" },
-    "none": { "title": "相敬如宾", "comment": "两只的年支、日支不合也不冲，各过各的，也算清静。" }
+  "pillarNames": {
+    "year": "年支",
+    "day": "日支"
   },
-  "yields": { "same": "半斤八两", "template": "{first}让着{second}" },
-  "social": { "bothFirst": "两只都爱凑热闹", "mixed": "你热你的，我静我的", "bothSecond": "各占一角，互不打扰" },
+  "relations": {
+    "合": {
+      "title": "抱团取暖",
+      "comment": "两只的{pillar}{pair}相合，挤在一个窝里都不嫌。"
+    },
+    "冲": {
+      "title": "冤家路窄",
+      "comment": "两只的{pillar}{pair}相冲，饭碗最好分开摆。"
+    },
+    "刑": {
+      "title": "别别扭扭",
+      "comment": "两只的{pillar}{pair}相刑，凑近了总要哼两声。"
+    },
+    "害": {
+      "title": "暗中较劲",
+      "comment": "两只的{pillar}{pair}相害，面上不吭声，背地里抢地盘。"
+    },
+    "破": {
+      "title": "时好时恼",
+      "comment": "两只的{pillar}{pair}相破，刚刚还贴着，转头就挥爪。"
+    },
+    "none": {
+      "title": "相敬如宾",
+      "comment": "两只的年支、日支不合也不冲，各过各的，也算清静。"
+    }
+  },
+  "yields": {
+    "same": "半斤八两",
+    "template": "{first}让着{second}"
+  },
+  "social": {
+    "bothFirst": "两只都爱凑热闹",
+    "mixed": "你热你的，我静我的",
+    "bothSecond": "各占一角，互不打扰"
+  },
   "seats": {
-    "titles": { "first": "当家的", "last": "老好猫", "middle": ["二把手", "三当家", "四当家"] },
+    "titles": {
+      "first": "当家的",
+      "last": "老好猫",
+      "middle": [
+        "二把手",
+        "三当家",
+        "四当家"
+      ]
+    },
     "questions": [
-      { "text": "别的猫在吃饭，它会", "options": ["凑过去抢两口", "只吃自己那碗"] },
-      { "text": "家里最高的那个地方", "options": ["总是它占着", "它不跟别人争"] },
-      { "text": "别的猫迎面走过来", "options": ["它不让路", "它先让开"] }
+      {
+        "text": "别的猫在吃饭，它会",
+        "options": [
+          "凑过去抢两口",
+          "只吃自己那碗"
+        ]
+      },
+      {
+        "text": "家里最高的那个地方",
+        "options": [
+          "总是它占着",
+          "它不跟别人争"
+        ]
+      },
+      {
+        "text": "别的猫迎面走过来",
+        "options": [
+          "它不让路",
+          "它先让开"
+        ]
+      }
     ]
+  },
+  "copy": {
+    "title": "猫猫合盘",
+    "intro": "挑两只起过盘的猫，看看它们合不合；多挑几只，还能排出家里谁当家。古籍里没有两只之间的条文，这里都是推演。",
+    "brand": "毛相猫帖",
+    "pairTab": "两只合盘",
+    "seatsTab": "家里谁当家",
+    "seatsTitle": "家里谁当家",
+    "pairPick": "挑两只",
+    "seatsPick": "挑 2 到 5 只",
+    "needMore": "要先给两只猫起过盘，才能合盘。",
+    "addPet": "去起盘",
+    "loading": "正在找起过盘的那几位……",
+    "petSection": "{name}",
+    "coatLabel": "{name}的花色",
+    "photoLabel": "换成{name}的照片（可不放）",
+    "photoHint": "照片只在你的浏览器里处理，不会上传。",
+    "storedPhoto": "用的是你传过的照片",
+    "cutting": "正在把它从照片里请出来……",
+    "submitPair": "合一合",
+    "submitSeats": "排座次",
+    "generating": "正在合盘……",
+    "failed": "合盘图暂时生成不了，请稍后再试。",
+    "missing": "有一份结果找不到了，可能已经过期，请重新起盘。",
+    "unanswered": "每只的三道题都要选。",
+    "retry": "再试一次",
+    "save": "保存图片",
+    "share": "分享",
+    "again": "重新挑",
+    "and": "与",
+    "yieldLabel": "谁让着谁",
+    "socialLabel": "相处",
+    "noRelationMark": "平",
+    "noRelationNote": "无合冲",
+    "stampTop": "当家",
+    "pairScan": "给你家两只也合一合",
+    "seatsScan": "给你家的猫也排一排",
+    "pairNote": "依生日排盘推演，仅供娱乐",
+    "seatsNote": "按座次题打分推演，仅供娱乐",
+    "rough": "有一只只知道出生年月，日柱是代用的，和日柱有关的结论仅供参考。",
+    "pairAlt": "合盘图：{first}与{second}，{title}。",
+    "seatsAlt": "座次图：{list}。",
+    "homeEntry": "两只猫合不合？",
+    "homeNote": "挑起过盘的合一合，排排家里谁当家",
+    "fallbackName": "主子"
   }
 }

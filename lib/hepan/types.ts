@@ -5,9 +5,19 @@ import type { RelationType } from "@/lib/chart/types";
 export type PillarName = "year" | "day";
 export type RelationKey = RelationType | "none";
 
+/** 页面与图上的固定文字 */
+export const HEPAN_COPY_KEYS = [
+  "title", "intro", "brand", "pairTab", "seatsTab", "seatsTitle", "pairPick", "seatsPick", "needMore", "addPet", "loading", "petSection",
+  "coatLabel", "photoLabel", "photoHint", "storedPhoto", "cutting", "submitPair", "submitSeats", "generating", "failed", "missing",
+  "unanswered", "retry", "save", "share", "again", "and", "yieldLabel", "socialLabel", "noRelationMark", "noRelationNote", "stampTop",
+  "pairScan", "seatsScan", "pairNote", "seatsNote", "rough", "pairAlt", "seatsAlt", "homeEntry", "homeNote", "fallbackName",
+] as const;
+export type HepanCopy = Record<(typeof HEPAN_COPY_KEYS)[number], string>;
+
 export interface HepanData {
   schemaVersion: 1;
   species: string;
+  copy: HepanCopy;
   pillarNames: Record<PillarName, string>;
   relations: Record<RelationKey, { title: string; comment: string }>;
   yields: {

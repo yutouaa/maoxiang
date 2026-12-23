@@ -4,7 +4,7 @@
 // 认定书的底图由服务端按答案重算后出图，猫在浏览器里贴上去：默认是所选花色的照片，
 // 用户传了照片就换成他自己的猫（components/pet-cutout 在本机抠图，不上传）。
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import LoginDialog from "@/components/account/LoginDialog";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
@@ -13,6 +13,8 @@ import type { PreparedPhoto } from "@/components/photo/prepare";
 import { Button } from "@/components/ui/Button";
 import Chip from "@/components/ui/Chip";
 import InkLoader from "@/components/ui/InkLoader";
+import { useFileShare, useWeChat } from "@/components/ui/share";
+import { saveSocialSide } from "@/components/hepan/social";
 import Notice from "@/components/ui/Notice";
 import { PawProgress } from "./Decor";
 import "./quiz.css";
@@ -44,17 +46,6 @@ interface Picture {
 
 /** 绛红题签里的标签颜色：第一项浅朱，第二项金 */
 const SIDE_TEXT = ["text-cinnabar-text", "text-gold"] as const;
-
-const subscribeNothing = () => () => {};
-const isWeChat = () => /MicroMessenger/i.test(navigator.userAgent);
-const canShareFiles = () => {
-  if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
-  try {
-    return navigator.canShare({ files: [new File([], "probe.png", { type: "image/png" })] });
-  } catch {
-    return false;
-  }
-};
 
 export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, chartHref, faces, pets }: QuizFlowProps) {
   const { copy, questions } = quiz;
@@ -263,8 +254,13 @@ function Result({
   const [coat, setCoat] = useState(pets?.default ?? "");
   const [composed, setComposed] = useState<Composed | null>(null);
   const [composeFailed, setComposeFailed] = useState<string | null>(null);
-  const wechat = useSyncExternalStore(subscribeNothing, isWeChat, () => false);
-  const shareable = useSyncExternalStore(subscribeNothing, canShareFiles, () => false);
+  const wechat = useWeChat();
+  const shareable = useFileShare();
+
+  // 起了名字的记一下社交这一项，合盘时「相处」一句用得上（只在本机）
+  useEffect(() => {
+    if (name && result.tag) saveSocialSide(species, name, result.side);
+  }, [species, name, result.tag, result.side]);
 
   // 认定书讲的是某一只：起了名字就只用同名的那张照片，没起名字用本机存着的
   const own = useOwnPet(species, name || undefined);

@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { readFixtureEventsText } from "@/fixtures/node";
 import type { ReadingRecord } from "@/lib/contracts";
 import { catFixtures, featuresRejectedFixture } from "./fixtures";
-import { mockApi } from "./mock-api";
+import { mockApi, PNG_1X1 } from "./mock-api";
 
 /**
  * 手机走查与可访问性扫描共用的「页面与状态」清单。
@@ -62,6 +62,27 @@ async function mockAccount(page: Page, opts: { user: boolean; readings?: unknown
       );
     });
   }
+}
+
+/** 合盘页的接口模拟：本机记着两只起过盘的，记录与出图都由这里答 */
+async function mockHepan(page: Page) {
+  const pets = [
+    { id: "walkPetAaaaaaaaaaaaa1", name: "团子" },
+    { id: "walkPetBbbbbbbbbbbbb2", name: "名字特别长的一只小猫咪" },
+  ];
+  await mockAccount(page, { user: false });
+  await page.addInitScript((list) => {
+    window.localStorage.setItem("maoxiang.readings.v1", JSON.stringify(list.map((p) => ({ ...p, species: "cat", deleteToken: "t".repeat(24), createdAt: "2026-12-10T01:00:00.000Z" }))));
+  }, pets);
+  for (const p of pets) {
+    await page.route(`**/api/cat/readings/${p.id}`, (r) => r.fulfill(json(200, draft({ id: p.id, input: { ...exact.record.input, name: p.name } }))));
+  }
+  await page.route("**/api/cat/hepan/card", (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG_1X1 }));
+}
+
+async function pickTwo(page: Page) {
+  await page.getByRole("button", { name: "团子", exact: true }).click();
+  await page.getByRole("button", { name: "名字特别长的一只小猫咪" }).click();
 }
 
 export const WALK_PAGES: WalkPage[] = [
@@ -166,6 +187,26 @@ export const WALK_PAGES: WalkPage[] = [
       for (let i = 0; i < 12; i++) await page.getByTestId("quiz-option").first().click();
     },
     ready: '[data-testid="quiz-certificate"]',
+  },
+  {
+    name: "合盘：挑两只",
+    path: "/cat/hepan",
+    setup: mockHepan,
+    act: async (page) => {
+      await page.getByRole("button", { name: "家里谁当家" }).click();
+      await pickTwo(page);
+    },
+    ready: '[data-testid="hepan-pet"]',
+  },
+  {
+    name: "合盘：结果与合盘图",
+    path: "/cat/hepan",
+    setup: mockHepan,
+    act: async (page) => {
+      await pickTwo(page);
+      await page.getByRole("button", { name: "合一合" }).click();
+    },
+    ready: '[data-testid="hepan-card"]',
   },
   { name: "站点 404：路径不存在", path: "/nope/never", ready: "main h1", status: 404 },
   { name: "站点 404：物种未登记", path: "/dog", ready: "main h1", status: 404 },

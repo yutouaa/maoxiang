@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { computeChart } from "@/lib/chart/chart";
+import { BRANCHES, ELEMENTS, STEMS } from "@/lib/contracts";
+import { ELEMENT_CYCLE } from "@/lib/hepan/elements";
 import { loadHepan } from "@/lib/hepan/load";
 import { pairPets } from "@/lib/hepan/pair";
-import { rankSeats, type SeatEntry } from "@/lib/hepan/seats";
+import { BRANCH_CYCLE, rankSeats, STEM_CYCLE, type SeatEntry } from "@/lib/hepan/seats";
 import type { HepanPet } from "@/lib/hepan/types";
 import { findRedlines, parseRedline } from "@/lib/reading/redline";
 
@@ -16,6 +18,10 @@ function pet(id: string, date: string, extra: Partial<HepanPet> = {}): HepanPet 
   const chart = computeChart({ species: "cat", name: id, sex: "female", birth: { mode: "exact", year, month, day } } as never, clock);
   return { id, name: id, chart, ...extra };
 }
+
+test("浏览器端抄的干支、五行顺序和契约一致", () => {
+  expect([ELEMENT_CYCLE, STEM_CYCLE, BRANCH_CYCLE]).toEqual([[...ELEMENTS], [...STEMS], [...BRANCHES]]);
+});
 
 describe("合盘", () => {
   test("关系取年支，年支无关系再看日支；两边对调结论不变", () => {

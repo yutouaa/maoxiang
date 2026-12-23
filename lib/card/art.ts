@@ -4,7 +4,7 @@ import { existsSync, promises as fs } from 'node:fs'
 import path from 'node:path'
 import { getSpeciesPack } from '@/lib/species'
 
-const FILES = { card: 'card-bg.jpg', og: 'og-bg.jpg', scene: 'card-scene.jpg', brand: 'brand-bg.jpg', certificate: 'cert-bg.jpg' } as const
+const FILES = { card: 'card-bg.jpg', og: 'og-bg.jpg', scene: 'card-scene.jpg', brand: 'brand-bg.jpg', certificate: 'cert-bg.jpg', seats: 'seats-bg.jpg' } as const
 export type CardArtName = keyof typeof FILES
 
 const cache = new Map<string, Promise<string>>()

@@ -7,6 +7,7 @@ import PetSwapNote from "@/components/art/PetSwapNote";
 import ScrollArt from "@/components/art/ScrollArt";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
 import { FigurePicture, PillarsPicture, QuotePicture } from "@/components/home/StepPictures";
+import HepanEntry from "@/components/hepan/HepanEntry";
 import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_CLOSING, SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
@@ -144,6 +145,7 @@ export default async function Home() {
           ))}
         </ol>
         <QuizEntry species={entries.map((e) => e.id)} />
+        <HepanEntry species={entries.map((e) => e.id)} />
       </section>
 
       {sources.length > 0 && quotes.length > 0 && (
