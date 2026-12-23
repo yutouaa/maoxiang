@@ -23,10 +23,17 @@ body {
   line-height: 1.8;
   /* 霞鹜文楷的空格有 0.35em 宽，「2026 年 2 月」这种排法显得太散，收回到平常的宽度 */
   word-spacing: -0.1em;
+  /* 两种字都只有常规粗细。字体没下完、先用系统字体顶着的那一下，也不要浏览器人工加粗 */
+  font-synthesis-weight: none;
   /* 通栏色块用 100vw 撑开，经典滚动条占的那一截在这里裁掉；clip 不生成滚动容器，吸顶照常 */
   overflow-x: clip;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+/* 标题用的仿宋空格本来就窄（0.2em），不跟着正文再收 */
+:is(h1, h2, h3, .font-song, .seal, .section-mark, .plaque, .field-label, .btn, .ruled__source) {
+  word-spacing: 0;
 }
 
 /* 排版：标题各行长短相近；段落末行避免只剩一两个字 */

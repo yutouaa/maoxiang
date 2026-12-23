@@ -80,14 +80,16 @@ SOFTWARE.
 
 | 名称 | 许可 | 来源 | 取用范围 |
 |---|---|---|---|
-| Noto Serif SC（思源宋体） | SIL OFL-1.1 | npm 包 `@expo-google-fonts/noto-serif-sc@0.4.4`（Google Fonts 收录版本） | SemiBold 构建期按 unicode-range 裁成多片 WOFF2 供网页显示标题（旁附 OFL 文本 `public/fonts/OFL-NotoSerifSC.txt`）；Regular、SemiBold、Black 另裁成项目用字子集 TTF 供服务端 satori 出图 |
-| 霞鹜文楷（LXGW WenKai） | SIL OFL-1.1 | npm 包 `@fontsource/lxgw-wenkai@5.3.1`（上游 <https://github.com/lxgw/LxgwWenKai> v1.311） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示正文与古籍引文（包里记作 700 的加粗字重，旁附 OFL 文本 `public/fonts/OFL-LXGWWenKai.txt`），并把常规字重裁成项目用字子集 TTF 供服务端 satori 出图 |
+| Noto Serif SC（思源宋体） | SIL OFL-1.1 | npm 包 `@expo-google-fonts/noto-serif-sc@0.4.4`（Google Fonts 收录版本） | Regular、SemiBold、Black 在构建期裁成项目用字子集 TTF 供服务端 satori 出图 |
+| 霞鹜文楷（LXGW WenKai） | SIL OFL-1.1 | npm 包 `@fontsource/lxgw-wenkai@5.3.1`（上游 <https://github.com/lxgw/LxgwWenKai> v1.311） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示正文与古籍引文（旁附 OFL 文本 `public/fonts/OFL-LXGWWenKai.txt`），并裁成项目用字子集 TTF 供服务端 satori 出图 |
+| 朱雀仿宋（Zhuque Fangsong，预览测试版 v0.212） | SIL OFL-1.1 | npm 包 `@fontpkg/zhuque-fangsong-technical-preview@0.212.0`（上游 <https://github.com/TrionesType/zhuque>） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示标题、按钮与干支，旁附 OFL 文本 `public/fonts/OFL-ZhuqueFangsong.txt` |
 
-子集化与转格式是 OFL 允许的修改；两个字体的版权行都没有声明保留字体名（Reserved Font Name），子集不需要改名。字体管线见 `docs/card-fonts.md`。完整许可文本也在 `lib/card/fonts/licenses/`。
+子集化与转格式是 OFL 允许的修改；三种字体的版权行都没有声明保留字体名（Reserved Font Name），子集不需要改名。字体管线见 `docs/card-fonts.md`。完整许可文本也在 `lib/card/fonts/licenses/`。
 
 版权声明：
 
 - Noto Serif SC：Copyright 2012 Google Inc. All Rights Reserved.
+- 朱雀仿宋：Copyright (c) 2023, Zhejiang JadeFoci Techonology Co. LTD (<https://www.jadefoci.com/>)
 - 霞鹜文楷：Copyright 2021-2023 LXGW (<https://github.com/lxgw/LxgwWenKai>)；Copyright 2020 The Klee Project Authors (<https://github.com/fontworks-fonts/Klee>)
 
 SIL Open Font License 1.1 全文（三个字体相同）：

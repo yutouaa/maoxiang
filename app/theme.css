@@ -33,10 +33,11 @@
   --color-deep-2: #73202c;
   --color-deep-3: #8a2d39;
 
-  /* 两种字：宋体写标题、按钮、干支，楷体写正文与古籍原文。引文和正文同一种字，靠金色、引号和左侧的朱线认出来。
-     楷体一律用本站自带的霞鹜文楷，不先找系统楷体：Windows 的楷体笔画太细，小字发虚，各台设备看到的也不一样。
-     宋体在装了思源宋体的设备上直接用系统那份（同一套字形）。后面几个系统字体只在字体没下完时顶一下 */
-  --font-song: "Noto Serif SC", "Source Han Serif SC", "Maoxiang Song", "Songti SC", "Noto Serif CJK SC", serif;
+  /* 两种字：仿宋写标题、按钮、干支，楷体写正文与古籍原文。引文和正文同一种字，靠金色、引号和左侧的朱线认出来。
+     两种都只有常规粗细，标题靠大小、颜色和字距分层，不靠加粗：粗笔画在一倍屏上笔锋会糊成直杠，看着硬。
+     一律先用本站自带的（朱雀仿宋、霞鹜文楷），各台设备看到的才一样。系统字体只在字体没下完时顶一下；
+     仿宋里没有的生僻字由系统仿宋补，再没有就用楷体 */
+  --font-song: "Maoxiang Fangsong", "FangSong", "STFangsong", "仿宋", "Maoxiang Kai", "Noto Serif CJK SC", serif;
   --font-kai: "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", serif;
 
   /* 楷体的字面比黑体小一圈，同样的字号看着更小，所以正文三档都放大一点 */

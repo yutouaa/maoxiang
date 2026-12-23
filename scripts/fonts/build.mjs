@@ -24,7 +24,7 @@ function resolveSource(job) {
   }
   const pkgDir = path.dirname(pkgJsonPath)
   const version = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf8')).version
-  return { pkgDir, version, file: path.join(pkgDir, job.file), license: path.join(pkgDir, job.licenseFile) }
+  return { pkgDir, version, file: path.join(pkgDir, job.file), license: path.resolve(pkgDir, job.licenseFile) }
 }
 
 /** 输入指纹：字符集、各网页字体面的配置与常用字集、源包版本、管线版本。ensure 用它判断要不要重建。web.mjs 的代码改了要改 PIPELINE_VERSION */

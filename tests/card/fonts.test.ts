@@ -166,10 +166,18 @@ describe.each([KAI, SONG])('网页字体分片：$family', (face) => {
     expect(names.slice(0, rest.length)).toEqual(rest)
   })
 
-  it('标题字体里的字，网页上也都取得到', () => {
+  it('标题字体里的字，网页上也都取得到（仿宋里个别没有的，楷体里有）', async () => {
     const title = cmapOf('title')
     const missing = [...collectCharsets().title].filter((c) => title.has(c.codePointAt(0)!) && !sliceFor(c, slices, cmaps))
-    expect(missing).toEqual([])
+    if (face === KAI) return expect(missing).toEqual([])
+    expect(missing.length, missing.join('')).toBeLessThanOrEqual(8)
+    const kai = webSlices(KAI)
+    const kaiCmaps = await loadCmaps(path.dirname(KAI.css), kai, missing.join(''))
+    expect(missing.filter((c) => !sliceFor(c, kai, kaiCmaps))).toEqual([])
+    // 源里没有的字不在任何一片的区间里：在的话浏览器会白下一片，才发现没有
+    for (const c of missing) expect(slices.filter((s) => s.ranges.some(([a, b]) => c.codePointAt(0)! >= a && c.codePointAt(0)! <= b)).map((s) => s.file), c).toEqual([])
+    // 字体栈里楷体排在仿宋后面，缺的字才轮得到它
+    expect(fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')).toMatch(new RegExp(`--font-song: "${SONG.family}",[^;]*"${KAI.family}"`))
   })
 
   it('每个字只有声明靠后的那个常用字集带它，rest 片里没有常用字集的字', () => {
@@ -266,7 +274,7 @@ describe('网页楷体分片', () => {
   })
 })
 
-describe('网页宋体分片', () => {
+describe('网页标题字（仿宋）分片', () => {
   let slices: Slices
   let cmaps: Cmaps
 
@@ -275,14 +283,18 @@ describe('网页宋体分片', () => {
     cmaps = await loadCmaps(path.dirname(SONG.css), slices, [...collectCharsets().title].join(''))
   }, 240_000)
 
-  it('rest 切 96 片，每片都不大（猫名里的生僻字只拉一个小片）', () => {
+  it('rest 切 128 片，每片都不大（猫名里的生僻字只拉一个小片）', () => {
     const rest = slices.filter((s) => s.file.startsWith('song-rest-'))
-    expect(rest).toHaveLength(96)
+    expect(rest).toHaveLength(128)
     for (const s of rest) expect(fs.statSync(path.join(path.dirname(SONG.css), s.file)).size, s.file).toBeLessThan(30 * 1024)
   })
 
   it('页面上写死的字不落到 rest：翻看古籍、三步成盘、也、就、回到首页、先登录、旺相休囚死、相貌与毛色', () => {
-    for (const ch of '翻步也就首先旺相休囚死貌') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-title\./)
+    for (const ch of '翻步也就首先旺相休囚死貌') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-(title|shared|result)\./)
+  })
+
+  it('首页与起盘页的标题只要 title 一片：毛相、为猫咪起盘、翻看古籍、三步成盘、出生日期', () => {
+    for (const ch of '毛相为猫咪起盘翻看古籍三步成出生日期') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-title\./)
   })
 
   it('干支、五行、标点与 ASCII 都在标题片', () => {
@@ -292,7 +304,7 @@ describe('网页宋体分片', () => {
   it('标题片足够小', () => {
     const title = slices.at(-1)!
     expect(title.file).toMatch(/^song-title\./)
-    expect(fs.statSync(path.join(path.dirname(SONG.css), title.file)).size).toBeLessThan(130 * 1024)
+    expect(fs.statSync(path.join(path.dirname(SONG.css), title.file)).size).toBeLessThan(120 * 1024)
   })
 })
 
@@ -350,8 +362,8 @@ describe('网页字体取字规则（web.mjs）', () => {
     }
   })
 
-  it('取字规则变了要改 PIPELINE_VERSION：这一版是 7（web.mjs、page-chars.mjs 的代码不进输入指纹）', () => {
-    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(7)
+  it('取字规则变了要改 PIPELINE_VERSION：这一版是 8（web.mjs、page-chars.mjs 的代码不进输入指纹）', () => {
+    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(8)
   })
 })
 
@@ -470,7 +482,7 @@ describe('配置驱动：加一个字体面只改配置', () => {
       const srcDir = path.dirname(sourcePkg)
       const manifest = await buildWebFonts({
         faces,
-        loadSource: (f: WebFace) => ({ data: fs.readFileSync(path.join(srcDir, f.file)), license: path.join(srcDir, f.licenseFile) }),
+        loadSource: (f: WebFace) => ({ data: fs.readFileSync(path.join(srcDir, f.file)), license: path.resolve(srcDir, f.licenseFile) }),
         all,
         root: tmp,
         log: () => {},
