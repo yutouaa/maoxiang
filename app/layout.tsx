@@ -57,7 +57,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body className="flex flex-col antialiased">
-        {/* 网页宋体（标题）与楷体（古籍原文）的分片声明：构建前由 fonts:ensure 生成，不在打包图里，所以用 link；React 会把它提到 head 里 */}
+        {/* 网页宋体（标题）与楷体（正文、古籍原文）的分片声明：构建前由 fonts:ensure 生成，不在打包图里，所以用 link；React 会把它提到 head 里 */}
         {FONT_CSS.map((name) => (
           <link key={name} rel="stylesheet" href={fontCssHref(name)} precedence="default" />
         ))}

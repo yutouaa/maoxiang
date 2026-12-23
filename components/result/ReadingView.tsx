@@ -32,7 +32,7 @@ function PlainText({ text }: { text: string }) {
   );
 }
 
-/** 带「」的文本：「」里是代码按编号插入的古籍原文，换楷体与金色，让人一眼看出哪句是原文 */
+/** 带「」的文本：「」里是代码按编号插入的古籍原文，换成金色、放大一点，让人一眼看出哪句是原文（正文也是楷体，靠颜色和引号分） */
 function RichText({ text }: { text: string }) {
   return (
     <>
@@ -85,7 +85,7 @@ function Citation({ citation, copy, entryHref }: { citation: ReadingJSON["citati
 function MoreHits({ hits, copy, entryHref }: { hits: LoreHit[]; copy: ReadingCopy; entryHref?: (id: string) => string }) {
   return (
     <details className="cite" data-testid="more-hits">
-      <summary className="flex min-h-11 cursor-pointer items-center text-sm text-gold">{fill(copy.more.summary, { count: hits.length })}</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center gap-x-2 text-sm text-gold">{fill(copy.more.summary, { count: hits.length })}</summary>
       <ul className="space-y-3 pb-2">
         {hits.map((h) => (
           <li key={h.entryId} className="rounded-sm bg-ink-3 p-3 [overflow-wrap:anywhere]">

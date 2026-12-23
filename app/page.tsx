@@ -100,7 +100,7 @@ export default async function Home() {
                 <span key={clause}>{clause}</span>
               ))}
             </p>
-            <p className="mx-auto mt-4 max-w-xl px-5 text-[0.9375rem] leading-7 text-pretty text-paper-dim sm:text-base sm:leading-8">
+            <p className="mx-auto mt-4 max-w-xl px-5 text-[1rem] leading-7 text-pretty text-paper-dim sm:text-base sm:leading-8">
               <Clauses text={INTRO} />
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3 px-5 sm:gap-4">
@@ -137,7 +137,7 @@ export default async function Home() {
                   </span>
                   {s.title}
                 </h3>
-                <p className="mt-3 text-[0.9375rem] leading-7 text-paper-dim">
+                <p className="mt-3 text-[1rem] leading-7 text-paper-dim">
                   <Clauses text={s.body} />
                 </p>
               </div>

@@ -30,6 +30,8 @@ export interface WebFace {
   license: string
   sets: WebFaceSet[]
   restBlocks: number
+  spaceIn?: string
+  metrics?: string
   keepFeatures?: string[]
 }
 export const WEB_KEEP_FEATURES: string[]

@@ -38,7 +38,7 @@ export default async function InputPage({ params }: Props) {
           <div className="on-paper frame frame-corners">
             <header className="form-head on-deep damask">
               <h1 className="page-title">{input.title}</h1>
-              <p className="mx-auto mt-3 max-w-sm text-[0.9375rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
+              <p className="mx-auto mt-3 max-w-sm text-[1rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
             </header>
             <div className="px-5 py-8 sm:px-12 sm:py-11">
               <InputForm species={species} copy={input} petCopy={copy.pet} />

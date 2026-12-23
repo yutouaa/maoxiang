@@ -20,7 +20,7 @@ export default function QuizEntry({ species }: { species: string[] }) {
         )}
         <span className="min-w-0">
           <span className="font-song block text-lg leading-8 font-semibold tracking-[0.06em] text-paper sm:text-xl">{quiz.copy.homeEntry}</span>
-          <span className="mt-1 block text-[0.9375rem] leading-7 text-paper-dim">{quiz.copy.homeNote}</span>
+          <span className="mt-1 block text-[1rem] leading-7 text-paper-dim">{quiz.copy.homeNote}</span>
         </span>
       </Link>
     );

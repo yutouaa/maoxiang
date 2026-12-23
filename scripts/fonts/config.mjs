@@ -15,7 +15,7 @@ export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
 // 改动本数字会让 ensure 重新构建。web.mjs 的代码与规则（取字规则、分片方式）不进输入指纹，改了它们要同时改这个数字
-export const PIPELINE_VERSION = 6
+export const PIPELINE_VERSION = 7
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -83,6 +83,9 @@ export const FONT_JOBS = [
 //                 来源是 web.mjs 里 CHAR_SOURCES 的名字（title、lore），或 (ctx) => Iterable<string> 的函数（ctx.root 是仓库根）。
 //                 同一个字出现在几个集里，只留在声明靠后的那个集
 //   restBlocks    不在任何常用字集里的字，按码位平均切成这么多片兜底（猫名这类用户输入落到哪片下哪片）；0 是不要兜底
+//   spaceIn       可选，把空格放进哪一片。浏览器按「第一个区间里含空格的字体」定行高和基线：不放，基线就由后面的系统字体定，
+//                 各台设备的系统字体不同，标签、按钮里的字会忽高忽低。写正文的面要放
+//   metrics       可选，写进 @font-face 的上下高度（ascent-override、descent-override）。Safari 不认，会按字体原来的高度排
 //   keepFeatures  可选。子集保留的排版特性，缺省用 WEB_KEEP_FEATURES
 
 // 子集保留的 OpenType 排版特性。默认保留全部会把 aalt、fwid、hwid、pwid 等备用字形的闭包一起带进来（title 片多出约 30 KB），
@@ -90,26 +93,40 @@ export const FONT_JOBS = [
 // 要用 font-variant-east-asian 或 font-feature-settings 之前，先把对应特性加到这里（tests/card/fonts.test.ts 有守卫）。
 export const WEB_KEEP_FEATURES = ['kern', 'ccmp', 'locl', 'liga', 'clig', 'calt', 'rlig', 'rclt', 'mark', 'mkmk', 'vert', 'vrt2', 'vkrn', 'halt', 'vhal', 'chws', 'vchw']
 
-// 常用字集：楷体将来承担正文，所以和宋体一样覆盖全部界面文案；lore 是古籍引文与雅号用字，title 是界面短句、标题、干支
-const COMMON_SETS = [
+// 宋体的常用字集：lore 是古籍引文与雅号用字，title 是界面短句、标题、干支
+const TITLE_SETS = [
   { name: 'lore', source: 'lore' },
   { name: 'title', source: 'title' },
+]
+// 楷体是全站正文，按「哪些页面用到」分片（取字规则见 page-chars.mjs）：每个页面都要 common，多数页面再加 shared 和自己那一片
+const BODY_SETS = [
+  { name: 'lore', source: 'page-lore' },
+  { name: 'reading', source: 'page-reading' },
+  { name: 'info', source: 'page-info' },
+  { name: 'quiz', source: 'page-quiz' },
+  { name: 'result', source: 'page-result' },
+  { name: 'shared', source: 'page-shared' },
+  { name: 'common', source: 'page-common' },
 ]
 
 export const WEB_FACES = [
   // 霞鹜文楷简体版切片输出（TC 版会把「黄」画成「黃」、标点居中，简体页面上不能用；引文要逐字，字形也不能看着像改了字）。
-  // 这个包把 Regular 记作 500，文件名里的 latin 是包的叫法，实际是整套字形。rest 只是兜底，一般没有页面会请求它
+  // 文件名里的 latin 是包的叫法，实际是整套字形。正文用加粗的那一份（包里记作 700）：常规字重笔画细，低分屏上的小字发虚。
+  // 只用这一个字重，声明成 400 到 900，强调的字不再由浏览器人工加粗。猫名这类用户输入落在 rest，切成 96 片，每个生僻字只拉一小片
   {
     id: 'kai',
     family: 'Maoxiang Kai',
-    weight: '400',
+    weight: '400 900',
     pkg: '@fontsource/lxgw-wenkai',
-    file: 'files/lxgw-wenkai-latin-500-normal.woff2',
+    file: 'files/lxgw-wenkai-latin-700-normal.woff2',
     licenseFile: 'LICENSE',
     css: path.join(WEB_DIR, 'kai.css'),
     license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
-    sets: COMMON_SETS,
-    restBlocks: 24,
+    sets: BODY_SETS,
+    spaceIn: 'common',
+    // 霞鹜文楷的字在行里偏上，标签和按钮里看着不居中。总高不变，把字整体放低约 0.05em
+    metrics: 'ascent-override:98%;descent-override:20.4%',
+    restBlocks: 96,
   },
   // 网页标题宋体：思源宋体 SemiBold。Windows 没装思源宋体时，标题会落到老宋体（SimSun），笔画细、没有粗体，很难看。
   // 只用一个字重，声明成 500 到 900，600 与 700 都用它，浏览器不再人工加粗。
@@ -123,7 +140,7 @@ export const WEB_FACES = [
     licenseFile: 'LICENSE_FONT',
     css: path.join(WEB_DIR, 'song.css'),
     license: path.join(WEB_DIR, 'OFL-NotoSerifSC.txt'),
-    sets: COMMON_SETS,
+    sets: TITLE_SETS,
     restBlocks: 96,
   },
 ]

@@ -29,7 +29,7 @@ const ACTION_TONES: Record<ChipTone, string> = {
 
 /** 内边距按「变体 × 是否可点」一次写定，不在同一个元素上叠两个 px-*（谁生效取决于样式表顺序） */
 const SHAPES: Record<ChipVariant, { still: string; action: string }> = {
-  pill: { still: "rounded-[3px] px-3 py-1 text-[0.9375rem] leading-6", action: "rounded-[3px] px-4 py-1 text-[0.9375rem] leading-6" },
+  pill: { still: "rounded-[3px] px-3 py-1 text-[1rem] leading-6", action: "rounded-[3px] px-4 py-1 text-[1rem] leading-6" },
   tag: { still: "rounded-sm px-2 py-0.5 text-xs leading-5", action: "rounded-sm px-2 py-0.5 text-xs leading-5" },
 };
 

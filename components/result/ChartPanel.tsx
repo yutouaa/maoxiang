@@ -89,35 +89,35 @@ export default memo(function ChartPanel({ chart, copy }: { chart: ChartJSON; cop
               {copy.rows.element}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-[0.8125rem] xs:text-sm">
+              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
                 {pillars[k].stemElement}
                 <span className="text-paper-dim"> · </span>
                 {pillars[k].branchElement}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           <tr>
             <th scope="row" className="border-t border-(--color-line) py-2 text-left text-xs font-normal text-paper-dim">
               {copy.rows.tenGod}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-[0.8125rem] xs:text-sm">
+              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
                 {pillars[k].tenGod ?? <span className="text-gold">{copy.dayIsSelf}</span>}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           <tr>
             <th scope="row" className="border-t border-(--color-line) py-2 text-left text-xs font-normal text-paper-dim">
               {copy.rows.nayin}
             </th>
             {COLUMNS.map((k) => (
-              <td key={k} className="border-t border-(--color-line) py-2 text-[0.8125rem] xs:text-sm">
+              <td key={k} className="border-t border-(--color-line) py-2 text-xs xs:text-sm">
                 {pillars[k].nayin}
               </td>
             ))}
-            <td className="border-t border-(--color-line) py-2 text-[0.8125rem] text-paper-dim xs:text-sm">{copy.hourNone}</td>
+            <td className="border-t border-(--color-line) py-2 text-xs text-paper-dim xs:text-sm">{copy.hourNone}</td>
           </tr>
           {anySource && (
             <tr>

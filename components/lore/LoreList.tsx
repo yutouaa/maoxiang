@@ -44,13 +44,13 @@ export default function LoreList({ species, index, copy }: { species: string; in
           <section key={g.book} id={bookAnchor(g.book)} aria-labelledby={`${bookAnchor(g.book)}-title`} data-testid="lore-book">
             <h2 id={`${bookAnchor(g.book)}-title`} className="flex items-baseline gap-4 text-[2rem] tracking-[0.06em] text-paper">
               <span className="-ml-[0.45em]">《{g.book}》</span>
-              <span className="font-sans text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
+              <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
             </h2>
             {g.men.map((m) => (
               <div key={m.men} id={menAnchor(g.book, m.men)} className="mt-7">
                 <h3 className="flex items-center gap-3 text-xl tracking-[0.08em] text-paper">
                   <span className="border-l-[3px] border-cinnabar pl-3 leading-snug">{m.men}</span>
-                  <span className="font-sans text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
+                  <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
                 </h3>
                 <ul className="frame mt-4 p-[7px]">
                   {m.entries.map((e) => (
