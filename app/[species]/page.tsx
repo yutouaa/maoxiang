@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { preload } from "react-dom";
 import PetPortrait from "@/components/art/PetPortrait";
 import ScrollArt from "@/components/art/ScrollArt";
 import InputForm from "@/components/input/InputForm";
@@ -21,6 +22,8 @@ export default async function InputPage({ params }: Props) {
   if (!copy) notFound();
   const { input } = copy;
   const portraits = loadPortraits(species);
+  // 整屏的底是 CSS 背景里的红绫，样式表下完才会去取它：在 head 里（以及 Link 响应头）提前预载
+  preload("/art/damask.webp", { as: "image", fetchPriority: "high" });
 
   return (
     <div className="scene damask bleed">

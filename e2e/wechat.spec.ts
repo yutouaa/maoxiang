@@ -24,6 +24,8 @@ test("分享面板：给出「长按图片保存」的提示，卡片是真正�
   const panel = page.getByTestId("share-card-panel");
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("在微信里请长按图片保存。");
+  // 分享卡靠近视口才开始加载（卡片 <img> 到那时才有 src）：先滚到面板
+  await panel.scrollIntoViewIfNeeded();
   const img = panel.getByTestId("share-card-image");
   await expect(img).toHaveAttribute("src", /\/api\/cat\/card\/|^blob:/);
   expect(await img.evaluate((el: HTMLImageElement) => el.tagName)).toBe("IMG");

@@ -9,7 +9,6 @@ import LoginDialog from "../account/LoginDialog";
 import { getRecord, putFeatures, uploadPhoto } from "../api/client";
 import { ownedByAccount } from "../api/account";
 import { isMine } from "../api/local";
-import { streamReading } from "../api/stream";
 import { ApiError } from "../api/errors";
 import { restorePet, swapPet, useOwnPet } from "../art/own-pet";
 import PetSwapNote from "../art/PetSwapNote";
@@ -31,11 +30,18 @@ import { errorMessage } from "./format";
 import ReadingView from "./ReadingView";
 import ResultActions from "./ResultActions";
 import ResultAside from "./ResultAside";
+import type { ResultViewCopy } from "./result-copy";
 import ResultSkeleton from "./ResultSkeleton";
 import { ShareCardPanel } from "../share";
 import ShareSlot from "./ShareSlot";
 import { initStream, reduceStream, type StreamState } from "./state";
 import type { FeatureVocab } from "./vocab";
+
+/**
+ * 解读事件流的客户端（要用契约的 zod 校验器，约 35 KB gz）：只有点「生成解读」才用得到，动态加载，不进结果页首包。
+ * 主人在页面空闲时先取一次（见 ResultBody），第一次点按钮不用等下载；访客打不开生成，也就一直不下载。
+ */
+const loadStream = () => import("../api/stream");
 
 type Load = { kind: "loading" } | { kind: "ready"; record: ReadingRecord } | { kind: "missing" } | { kind: "failed"; message: string };
 type ResultCopy = SpeciesCopy["result"];
@@ -63,7 +69,7 @@ function defaultPortrait(coats: CoatPortraits | null, features: FeaturesJSON | n
  * 结果页的编排，分两层：这一层只管取记录（取回中、找不到、取失败、就绪）；
  * 就绪后交给 ResultBody，它的状态（识别、特征、解读流）都以记录为初值，不用挂载后再补一次 dispatch。
  */
-export default function ResultView({ species, id, copy, vocab, coats = null, care = null }: { species: string; id: string; copy: SpeciesCopy; vocab: FeatureVocab | null; coats?: CoatPortraits | null; care?: CareData | null }) {
+export default function ResultView({ species, id, copy, vocab, coats = null, care = null }: { species: string; id: string; copy: ResultViewCopy; vocab: FeatureVocab | null; coats?: CoatPortraits | null; care?: CareData | null }) {
   const t = copy.result;
   const [load, setLoad] = useState<Load>({ kind: "loading" });
 
@@ -133,7 +139,7 @@ const needsLogin = (err: unknown) => err instanceof ApiError && err.code === "un
  * 记录到手之后：盘面与流年流月立刻显示 → 识别（有暂存的照片就上传）→ 芯片可改 → 用户点「生成解读」→ 事件流。
  * 五个状态：盘面就绪、识别可改、解读流式、降级、完成（降级与完成可以同时成立：规则版也是「完成」）。
  */
-function ResultBody({ species, id, record, copy, vocab, coats, care }: { species: string; id: string; record: ReadingRecord; copy: SpeciesCopy; vocab: FeatureVocab | null; coats: CoatPortraits | null; care: CareData | null }) {
+function ResultBody({ species, id, record, copy, vocab, coats, care }: { species: string; id: string; record: ReadingRecord; copy: ResultViewCopy; vocab: FeatureVocab | null; coats: CoatPortraits | null; care: CareData | null }) {
   const t = copy.result;
   // 主人还是点开分享链接的访客。ResultBody 只在浏览器里取到记录后才挂载，读 localStorage 不会有水合不一致。
   // 本机没有凭证时再问一次账号：换设备登录打开自己的结果，仍是主人
@@ -201,6 +207,19 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
     return () => clearTimeout(timer);
   }, [id, record.features, recognize]);
 
+  // 主人还没有解读：页面空闲时把事件流客户端（含 zod）先取下来，第一次点「生成解读」不用再等。已有解读或是访客就不取
+  const canGenerate = mine && record.reading === null;
+  useEffect(() => {
+    if (!canGenerate) return;
+    const warm = () => void loadStream().catch(() => {}); // 取不到也不报：真点按钮时会再试，失败走 generate 里的提示
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(warm);
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = setTimeout(warm, 2000); // 没有 requestIdleCallback（Safari）就等 2 秒
+    return () => clearTimeout(timer);
+  }, [canGenerate]);
+
   // 离开页面：取消还在飞的识别与解读流，不再为没人看的结果占模型与名额
   useEffect(
     () => () => {
@@ -250,6 +269,7 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
       document.getElementById("reading")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     });
     try {
+      const { streamReading } = await loadStream();
       for await (const event of streamReading(species, id, ctl.signal)) dispatch(event);
     } catch (err) {
       if (ctl.signal.aborted) return;

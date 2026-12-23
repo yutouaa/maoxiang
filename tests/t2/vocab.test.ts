@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseVocab } from "@/components/result/vocab";
+import { parseVocab } from "@/components/result/vocab-parse";
 
 describe("parseVocab", () => {
   it("格式不认识时返回 null，编辑功能随之关闭", () => {

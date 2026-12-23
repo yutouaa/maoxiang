@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { loadCopy } from "@/components/copy/load";
+import { pickResultCopy } from "@/components/result/result-copy";
 import ResultView from "@/components/result/ResultView";
-import { parseVocab } from "@/components/result/vocab";
+import { parseVocab } from "@/components/result/vocab-parse";
 import { SITE_NAME } from "@/components/site";
 import { buildShareMetadata } from "@/lib/card/meta";
 import { resolveOrigin } from "@/lib/card/origin";
@@ -39,5 +40,6 @@ export default async function ResultPage({ params }: Props) {
   const vocab = pack.parts.features ? parseVocab(pack.readJson("features.json")) : null;
   const coats = await loadCoatPortraits(species);
   // key={id}：站内从一条结果跳到另一条时整棵客户端状态重来，不会拿着旧记录的状态去对新编号操作
-  return <ResultView key={id} species={species} id={id} copy={copy} vocab={vocab} coats={coats} care={loadCare(species)} />;
+  // 只传结果页用得到的几块文案：整份 copy 序列化进 HTML 要多出约 3 KB gz（首页、信息页、古籍的文案白传）
+  return <ResultView key={id} species={species} id={id} copy={pickResultCopy(copy)} vocab={vocab} coats={coats} care={loadCare(species)} />;
 }

@@ -350,10 +350,73 @@ test.describe("结果页：分享位与分享预览", () => {
     await page.getByRole("button", { name: "生成解读" }).click();
     const panel = page.locator("main").getByTestId("share-card-panel");
     await expect(panel).toBeVisible();
+    // 分享卡靠近视口才开始加载：先滚到面板
+    await panel.scrollIntoViewIfNeeded();
     await expect(panel.getByTestId("share-card-image")).not.toHaveAttribute("data-composed", "true");
-    expect(cardRequests).toContain(`/api/cat/card/${exact.id}.png`);
+    await expect.poll(() => cardRequests).toContain(`/api/cat/card/${exact.id}.png`);
     // 分享位只有一个标题与一个保存入口，不重复
     await expect(page.locator("main").getByRole("heading", { level: 2, name: "分享" })).toHaveCount(1);
+  });
+
+  test("分享卡（约 1.5 MB）靠近视口才加载：没滚到分享位时不请求，也没有 <img>；滚近了才请求并给 <img> 设 src", async ({ page }) => {
+    // 窄屏单列：分享位在首屏下面很远，在「视口加 600px」之外
+    await page.setViewportSize({ width: 390, height: 700 });
+    await mockApi(page, exact);
+    const cardRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/cat/card/")) cardRequests.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    const panel = page.locator("main").getByTestId("share-card-panel");
+    await expect(panel).toBeAttached();
+    await page.waitForLoadState("networkidle");
+    const top = await panel.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top, "这条用例的前提：分享位在视口加 600px 之外").toBeGreaterThan(700 + 600);
+    expect(cardRequests, "没滚近就不该取卡片").toEqual([]);
+    await expect(panel.getByTestId("share-card-image")).toHaveCount(0);
+    await expect(panel.getByRole("link", { name: "保存卡片" })).toHaveAttribute("aria-disabled", "true");
+
+    await panel.scrollIntoViewIfNeeded();
+    const img = panel.getByTestId("share-card-image");
+    await expect(img).toHaveAttribute("src", `/api/cat/card/${exact.id}.png`);
+    await expect.poll(() => cardRequests).toEqual([`/api/cat/card/${exact.id}.png`]);
+    await expect(panel.getByRole("link", { name: "保存卡片" })).toHaveAttribute("aria-disabled", "false");
+  });
+
+  test("浏览器没有 IntersectionObserver：不等靠近，直接加载分享卡", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.addInitScript(() => {
+      Reflect.deleteProperty(window, "IntersectionObserver");
+    });
+    await mockApi(page, exact);
+    const cardRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/cat/card/")) cardRequests.push(new URL(r.url()).pathname);
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    const panel = page.locator("main").getByTestId("share-card-panel");
+    await expect(panel).toBeAttached();
+    expect(await panel.evaluate((el) => el.getBoundingClientRect().top), "分享位在视口之外，没有滚动").toBeGreaterThan(700);
+    await expect(panel.getByTestId("share-card-image")).toHaveAttribute("src", `/api/cat/card/${exact.id}.png`);
+    await expect.poll(() => cardRequests).toEqual([`/api/cat/card/${exact.id}.png`]);
+  });
+
+  test("键盘焦点进了分享面板也算靠近：Tab 到「保存卡片」前就已开始加载", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await mockApi(page, exact);
+    const cardRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/cat/card/")) cardRequests.push(r.url());
+    });
+    await page.goto(`/cat/r/${exact.id}`);
+    const panel = page.locator("main").getByTestId("share-card-panel");
+    await expect(panel).toBeAttached();
+    await page.waitForLoadState("networkidle");
+    expect(cardRequests).toEqual([]);
+    // 不滚动，直接把焦点给面板里的链接（读屏软件的虚拟光标也是这样把焦点送进来的）
+    await panel.getByRole("link", { name: "保存卡片" }).evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await expect.poll(() => cardRequests.length).toBe(1);
+    expect(await panel.evaluate((el) => el.getBoundingClientRect().top), "没有滚动：面板仍在视口加 600px 之外").toBeGreaterThan(700 + 600);
   });
 
   test("已完成的记录刷新后分享面板仍在", async ({ page }) => {

@@ -27,6 +27,14 @@ const csp = [
  */
 const workerCsp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "connect-src 'self'", "object-src 'none'"].join("; ");
 
+/**
+ * 画卷、织物、默认照片与站点图标：文件名固定（不带哈希），所以不能写 immutable。
+ * 一天内不再核对；过了一天仍先用旧的、后台核对一次（再往后一周内都这样）。回访时少一串条件请求，
+ * CSS 的 mask-image（cors 模式）与 <img>（no-cors）各占一个缓存条目，这样第二次请求也直接走磁盘缓存。
+ * 代价：原位替换一张图，最长一天后才全部看到，所以换图要换新文件名（docs/art.md「换照片」）。
+ */
+const artCache = { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" };
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // 结果页的分享预览（og:title、og:image）要写在 <head> 里，爬虫才读得到。
@@ -48,6 +56,8 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "geolocation=(), microphone=(), payment=(), usb=()" },
         ],
       },
+      // 开发时不缓存：改了图要立刻看到
+      ...(isDev ? [] : ["/art/:path*", "/pets/:path*", "/icon.svg"].map((source) => ({ source, headers: [artCache] }))),
       {
         // 抠图的运行时、模型、worker：换版本就换目录名，可以长期缓存
         source: "/pet-cutout/:path*",

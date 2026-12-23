@@ -1,4 +1,5 @@
 import type { HTMLAttributes, ReactNode, Ref } from "react";
+import { preload } from "react-dom";
 import PetPortrait, { type PetPortraitProps } from "../art/PetPortrait";
 import { cx } from "./cx";
 
@@ -21,6 +22,8 @@ export default function PageHead({
   titleProps?: HTMLAttributes<HTMLHeadingElement> & { ref?: Ref<HTMLHeadingElement> };
   children?: ReactNode;
 }) {
+  // 题头的底是 CSS 背景里的红绫，样式表下完才会去取它，内页的最大内容绘制就是它：在 head 里（以及 Link 响应头）提前预载
+  preload("/art/damask.webp", { as: "image", fetchPriority: "high" });
   return (
     <header className="page-head bleed-pad on-deep">
       {before}

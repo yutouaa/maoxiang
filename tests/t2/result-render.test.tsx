@@ -9,7 +9,7 @@ import FeaturePanel from "@/components/result/FeaturePanel";
 import FlowCards from "@/components/result/FlowCards";
 import ReadingView from "@/components/result/ReadingView";
 import { INITIAL_STREAM, reduceStream, type StreamState } from "@/components/result/state";
-import { parseVocab } from "@/components/result/vocab";
+import { parseVocab } from "@/components/result/vocab-parse";
 
 const copy = loadCopy("cat")!;
 const html = (node: React.ReactElement) => renderToStaticMarkup(node);

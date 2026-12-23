@@ -15,8 +15,8 @@
 | `components/ui/` | 主题与基础组件（Seal、Chip、Card、Divider、Button、Notice、PageShell、ChoiceGroup 等） |
 | `components/input/` | 输入页：校验（`validate.ts`）、日期选择、照片选择、表单 |
 | `components/photo/` | 照片前处理（`prepare.ts`、`exif.ts`）和内存暂存（`store.ts`） |
-| `components/result/` | 结果页各块：盘面、流年流月、识别芯片、解读、依据标签、引文、分享位 |
-| `components/api/` | 编排接口客户端（`client.ts`，不依赖 zod）、解读事件流（`stream.ts`，只有结果页用）、错误翻译、本机结果记录 |
+| `components/result/` | 结果页各块：盘面、流年流月、识别芯片、解读、依据标签、引文、分享位。`vocab.ts` 只有词表类型与 `findAtom`（浏览器里用），解析词表的 `vocab-parse.ts` 要用 zod、只给服务端页面用；`result-copy.ts` 是结果页用到的那几块文案（`pickResultCopy`） |
+| `components/api/` | 编排接口客户端（`client.ts`，不依赖 zod）、解读事件流（`stream.ts`，只有结果页用，点「生成解读」时才动态加载）、错误翻译、本机结果记录 |
 | `components/account/` | 账号页：登录表单、已登录视图、我的结果；浏览器端不带 zod 与 Better Auth |
 | `components/copy/` | `copy.json` 的 schema、占位符替换、服务端加载 |
 | `species/<id>/copy.json` | 页面文案（含 `result` 与 `info` 两块） |
@@ -66,6 +66,10 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 ## 分享位与分享预览（T6）
 
 结果页解读完成后出现「分享」一节（`components/result/ShareSlot.tsx`），里面是 T6 的 `ShareCardPanel`：`ResultView` 直接渲染它，照片取自 `components/photo/store` 的 `peekPhoto(id)`，所以起盘时带了照片的话，面板在这个标签页里合成带照片的版本（不上传、不保存）；没有照片就是服务端出的无照片版。面板文案在 `species/<id>/copy.json` 的 `result.share`（T6 的 `ShareLabels` 每一项都要有）。分享位里不再画第二张卡、不放第二个下载按钮。
+
+**靠近视口才加载**：卡片 PNG 约 1.5 MB，分享位在结果页首屏下面 3 屏多的地方，没人滚到那里就不该花这笔流量（服务端也少出一次图）。`ShareCardPanel` 在根节点上挂 `IntersectionObserver`（`rootMargin: '600px 0px'`），靠近之前只画 3:4 的占位框（不挂 `<img>`，不取模板，不合成）；靠近后才取卡片、给 `<img>` 设 `src`、合成。有自家抠好的猫时，猫与窗口底画、脚前花草三张图在靠近的那一刻就并行去取，不等卡片模板。不用原生 `loading="lazy"`：Chrome 在慢网下的预取阈值约 2500px，卡片只在首屏下 2000 多 px，反而会立刻去取。浏览器没有 `IntersectionObserver` 就直接加载；焦点进了面板（Tab 到「保存卡片」）也算靠近。**写测试要看卡片，先把面板滚进视口**（`await panel.scrollIntoViewIfNeeded()`），否则 `<img>` 还没有 `src`。
+
+同一模式的检查（2026-12-23）：合盘页（`components/hepan`）与认定书（`components/quiz`）进页时没有大图与大 PNG 请求（最大的是各页共用的画卷与字体），卡片 PNG 是点了按钮之后才 POST 出图；两页各自的脚本比 `/cat/about` 只多 12～17 KB gz，没有值得延后的大组件，所以没有套这个模式。以后这两页要是进页就预取卡片或模板，照 `ShareCardPanel` 的做法延到用户靠近或操作时。
 （服务端页面不能把函数当属性传给客户端组件，所以不能走「页面传 shareSlot」的接法，已删掉那个属性。）
 
 结果页的 `generateMetadata` 用 `buildShareMetadata`：OG 图指向 `/api/{species}/card/{id}.og.png`（没放照片的那一版），带 noindex，标题与描述用 `copy.json` 的 `result.meta`。服务端这里不读记录，所以标题里没有猫名，也不带任何输入。
@@ -129,7 +133,7 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 ## 动效约定
 
-动效全部是 CSS，不引入动效库，不增加客户端脚本体积；节奏借鉴青囊的思路（统一一条先快后慢的曲线、入场错开、光泽扫过），素材与文案不借用。变量与类都在 `app/globals.css`：
+动效全部是 CSS，不引入动效库；除了主按钮自己扫光那一处挂了几百字节的小脚本（见下表 `.btn-primary`），不增加客户端脚本体积；节奏借鉴青囊的思路（统一一条先快后慢的曲线、入场错开、光泽扫过），素材与文案不借用。变量与类都在 `app/globals.css`：
 
 | 名称 | 作用 |
 |---|---|
@@ -139,20 +143,28 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 | `.scroll-reveal` | 进入视口才浮起，靠 `animation-timeline: view()`，不支持的浏览器直接显示 |
 | `.card-hover` | 可点卡片的悬停上浮与金线加深，仅在有悬停能力的设备上生效 |
 | `.skeleton` | 占位骨架，金色微光扫过 |
-| `.btn-primary` | 悬停或聚焦时光泽扫过；加 `data-sheen="idle"` 的主按钮每隔几秒自己扫一次 |
+| `.btn-primary` | 悬停或聚焦时光泽扫过；加 `data-sheen="idle"` 的主按钮每隔几秒自己扫一次。自己扫的这个是无限动画，按钮在视口外时浏览器仍每秒产 60 帧，所以带 `sheen` 的按钮里多挂一个 `components/ui/SheenGate.tsx`（客户端小组件，`IntersectionObserver` 给按钮写 `data-in-view`），样式在没有 `data-in-view` 时 `animation-play-state: paused`，进入视口后从暂停处接着走。`Button`、`LinkButton` 本身仍是服务端兼容组件，没有 `sheen` 的按钮不带脚本。按钮一进页面就在视口里的页面（账号页的登录按钮）门控后仍在扫，要降只能限循环次数，那是可见变化，没做 |
 | `.site-header` | 吸顶页头，滚动后才显出底线与阴影；`html` 的 `scroll-padding-top` 给它留位置，键盘聚焦不会被盖住 |
 
 **减少动效**：系统设置里选了「减少动效」时，文件末尾的 `prefers-reduced-motion` 块把所有动画与过渡收成瞬间完成，滚动驱动的入场直接显示。新加动画不用另写这一套，但**不要**依赖 `animationend` 事件。
 
-**写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。
+**写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。无限循环的动画还要想「在视口外时还跑不跑」：浏览器不会因为元素滚出视口就停它，要么像 `SheenGate` 那样暂停，要么别用无限循环。
 
-## 客户端体积：输入页不带 zod
+## 客户端体积：输入页不带 zod，结果页首载也不带
 
-契约的校验器（zod，约 130 KB，gzip 后约 36 KB）只有结果页要用（逐行校验解读事件流）。输入页只发请求、做表单校验，不该为此多下载一份。规矩：
+契约的校验器（zod，约 130 KB，gzip 后约 36 KB）只有「生成解读」要用（逐行校验解读事件流）。输入页只发请求、做表单校验，不该为此多下载一份；结果页也只在点按钮时才用到，首载同样不带。规矩：
 
 - 浏览器端代码对契约**只用 `import type`**；要取运行时常量，从不依赖 zod 的子模块取：路径与请求常量在 `@/lib/contracts/api-paths`，年份与名字长度上限在 `@/lib/contracts/pet-limits`。两者由 `api.ts`、`pet.ts` 重新导出，从 `@/lib/contracts` 取到的名字与值不变。
 - 不要在输入页的组件里写 `from "@/lib/contracts"` 这类值导入：总入口（barrel）会把所有校验器一起拖进来，打包器无法摇掉。
-- `tests/t2/client-bundle.test.ts` 从输入页的客户端入口顺着值导入往下爬，爬到 zod 就红，并打出路径。
+- **结果页有两条路径会把 zod 拖进首载，都已断开**：① `components/result/vocab.ts` 被 `GenerateBar`、`FeatureChips` 按值导入（为了 `findAtom`），所以它只留词表类型与 `findAtom`；解析词表要用 zod 的 `parseVocab` 在 `vocab-parse.ts`，只给 `app/[species]/r/[id]/page.tsx`（服务端）用，**不要从 `vocab.ts` 重新导出它**。② 事件流 `components/api/stream.ts` 在 `ResultView.generate()` 里 `await import("../api/stream")`，不是静态导入；主人在页面空闲时（`requestIdleCallback`，没有就等 2 秒）先把它取下来，第一次点「生成解读」不用等，已经有解读的结果与访客不取。动态加载失败（比如点按钮时断网）走「解读没有成功」的提示，点重试可恢复。
+- `tests/t2/client-bundle.test.ts` 从输入页的客户端入口顺着值导入往下爬，爬到 zod 就红，并打出路径；结果页首载的守卫是 `ResultView.tsx`、`vocab.ts` 两个入口（`await import()` 不算静态依赖，正是想要的），探测本身用 `components/api/stream.ts`、`vocab-parse.ts` 验证（它们必须爬得到 zod，否则守卫形同虚设）。
+- 结果页只收它用得到的文案：`result`、`pet`、`input.photo`、`input.photoErrors`（类型 `ResultViewCopy`，页面用 `pickResultCopy` 取），整份 `copy.json` 序列化进 HTML 会多出约 3 KB gz（首页、信息页、古籍的文案）。`ResultView` 要用 `copy` 里别的块，就加进 `components/result/result-copy.ts`，别改回传整份。
+
+## 加载顺序与缓存
+
+- **静态图的缓存头**：`/art/*`、`/pets/*`、`/icon.svg` 是 `public, max-age=86400, stale-while-revalidate=604800`（`next.config.ts`，只在生产构建里带，`next dev` 不缓存）。回访时不再逐张条件请求；同一张图被 `<img>`（no-cors）和 CSS `mask-image`（cors）各取一次，两份缓存条目都直接走磁盘。文件名不带哈希，所以**换图要换新文件名**（[art.md](art.md)「换照片」）。`/fonts/*.woff2`、`/pet-cutout/*`、`/_next/static` 本来就是 immutable。
+- **红绫预载**：内页题头（`components/ui/PageHead.tsx`）与输入页（`app/[species]/page.tsx`）在服务端渲染时调用 `react-dom` 的 `preload("/art/damask.webp", { as: "image", fetchPriority: "high" })`，输出 `<link rel="preload">`（动态页还有 `Link` 响应头）。这两处的最大内容绘制是 CSS 背景里的红绫，不预载就要等样式表下完才去发现它。同源不需要 preconnect，CSP 不用动。Next 会把 `app/not-found.tsx` 序列化进每页的 flight 数据，里面的 `PageHead` 也会执行 `preload`，所以首页响应头里也有这一条，无害。
+- **`/account` 的加载占位**：`AccountView` 的加载态把墨滴放在一个与未登录登录卡同高的盒子里（`min-h-[16.2rem] sm:min-h-[17.2rem]`，手机约 259px、桌面约 275px），会话回来换成登录卡时页脚不再下移（CLS 0.06 -> 0）。**预留只加在加载分支**，不要加在 `app/account/page.tsx` 的 `section` 上：「账号功能暂未开放」「请求失败」两态比登录卡矮，会多出一截空白。已登录态的高度不同，不求吻合。代价是另外两态（账号功能未开放、请求失败）回来时页脚会从占位高度上移约 110～140px（CLS 约 0.04，低于 0.1 的「良好」线；默认的未登录首访是 0）。测手机 CLS 要带 Fast 3G 加 4 倍 CPU 降速：不降速时 Playwright 的手机仿真会把加载后几百毫秒内的偏移标成 `hadRecentInput`，不计入。
 
 ## 结果页的两栏
 

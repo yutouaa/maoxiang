@@ -134,7 +134,7 @@ describe("proxy.ts：给每个请求配 id", () => {
     for (const p of ["/", "/cat", "/cat/about", "/api/health", "/api/cat/readings", "/api/cat/card/abc.png", "/api/brand/og.png", "/robots.txt"]) {
       expect(re.test(p), p).toBe(true);
     }
-    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/fonts/title.woff2", "/favicon.ico", "/icon.svg"]) {
+    for (const p of ["/_next/static/chunks/a.js", "/_next/image", "/fonts/title.woff2", "/art/damask.webp", "/pets/cat/x.webp", "/pet-cutout/v1/worker.js", "/favicon.ico", "/icon.svg"]) {
       expect(re.test(p), p).toBe(false);
     }
   });
