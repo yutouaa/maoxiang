@@ -101,22 +101,32 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
     }
     stamp("抠完");
 
-    const saved = await page.evaluate(
-      () =>
-        new Promise<{ kind: string; width: number; height: number; hash: string }>((resolve, reject) => {
-          const open = indexedDB.open("pet-cutout", 1);
-          open.onerror = () => reject(open.error);
-          open.onsuccess = () => {
-            const get = open.result.transaction("cutouts").objectStore("cutouts").get("cat");
-            get.onsuccess = async () => {
-              const { blob, kind, width, height } = get.result as { blob: Blob; kind: string; width: number; height: number };
-              const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-              open.result.close();
-              resolve({ kind, width, height, hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") });
+    // 画面上先换成新猫、再往本机存（慢的浏览器里差一小会儿），所以读盘要等到记录落下
+    const readSaved = () =>
+      page.evaluate(
+        () =>
+          new Promise<{ kind: string; width: number; height: number; hash: string } | null>((resolve, reject) => {
+            const open = indexedDB.open("pet-cutout", 1);
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const get = open.result.transaction("cutouts").objectStore("cutouts").get("cat");
+              get.onsuccess = async () => {
+                const row = get.result as { blob: Blob; kind: string; width: number; height: number } | undefined;
+                if (!row) {
+                  open.result.close();
+                  resolve(null);
+                  return;
+                }
+                const digest = await crypto.subtle.digest("SHA-256", await row.blob.arrayBuffer());
+                open.result.close();
+                resolve({ kind: row.kind, width: row.width, height: row.height, hash: [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("") });
+              };
             };
-          };
-        }),
-    );
+          }),
+      );
+    await expect.poll(readSaved, { message: "抠好的猫存进了本机", timeout: 20_000 }).not.toBeNull();
+    const saved = (await readSaved())!;
+    stamp("已存进本机");
     const { attempts, blocked } = await page.evaluate(() => {
       const w = window as unknown as { __attempts: string[]; __blocked: number };
       return { attempts: w.__attempts, blocked: w.__blocked };
