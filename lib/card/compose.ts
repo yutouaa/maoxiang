@@ -7,7 +7,8 @@
 // 合成顺序：先把服务端卡片画满画布，再把照片窗口内沿的区域挖空（destination-out），
 // 最后在整个窗口外沿的范围里把照片垫在下面（destination-over）。金边盖住照片边缘，没有接缝。
 
-import { CARD_HEIGHT, CARD_WIDTH, CERT_SCENE, PHOTO_WINDOW, placePet } from './geometry'
+import { avatarCenters, CARD_HEIGHT, CARD_WIDTH, CERT_SCENE, HEPAN_SCENE, PHOTO_WINDOW, placeInSlot, placePet, SOFT, type Box } from './geometry'
+import { softenPet } from './soften'
 
 export type PhotoSource = Blob | ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas
 export type TemplateSource = ImageBitmap | HTMLImageElement | HTMLCanvasElement
@@ -136,74 +137,209 @@ export interface CertificatePet {
   kind: 'cutout' | 'photo'
 }
 
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+const PAPER = '251, 243, 236'
+
+function contextOf(canvas: HTMLCanvasElement | OffscreenCanvas): Ctx {
+  const ctx = canvas.getContext('2d') as Ctx | null
+  if (!ctx) throw new ComposeError('当前浏览器不支持画布合成。', 'canvas')
+  ctx.imageSmoothingEnabled = true
+  ctx.imageSmoothingQuality = 'high'
+  return ctx
+}
+
+async function decodePet(pet: CertificatePet): Promise<Decoded> {
+  const decoded = await decodePhoto(pet.source)
+  if (decoded.width < 1 || decoded.height < 1) throw new ComposeError('照片是空的，请换一张照片。', 'decode')
+  return decoded
+}
+
+/** 身后一团浅光，把花卷往后推一点。 */
+function drawGlow(ctx: Ctx, at: Box) {
+  ctx.save()
+  ctx.translate(at.x + at.width / 2, at.y + at.height / 2)
+  ctx.scale(at.width * 0.6, at.height * 0.56)
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  g.addColorStop(0, `rgba(${PAPER}, ${SOFT.glow})`)
+  g.addColorStop(0.55, `rgba(${PAPER}, ${SOFT.glow * 0.6})`)
+  g.addColorStop(1, `rgba(${PAPER}, 0)`)
+  ctx.fillStyle = g
+  ctx.fillRect(-1, -1, 2, 2)
+  ctx.restore()
+}
+
+/** 抠好的图按 at 摆好、羽化（lib/card/soften.ts）后画上去。 */
+function drawSoft(ctx: Ctx, pet: Decoded, at: Box, panelTop: number) {
+  // 画布以下反正看不见
+  const height = Math.min(at.height, CARD_HEIGHT - at.y)
+  const layer = createCanvas(at.width, height)
+  const off = contextOf(layer)
+  off.drawImage(pet.source, 0, 0, pet.width, pet.height, 0, 0, at.width, at.height)
+  const pixels = off.getImageData(0, 0, at.width, height)
+  softenPet(pixels, ctx.getImageData(at.x, at.y, at.width, height), {
+    feather: SOFT.feather,
+    fade: { from: panelTop - SOFT.fadeRise - at.y, to: panelTop + 20 - at.y, floor: SOFT.fadeFloor },
+  })
+  off.putImageData(pixels, 0, 0)
+  ctx.drawImage(layer, at.x, at.y)
+}
+
+/** 贴着底板升起来的一层薄雾。 */
+function drawMist(ctx: Ctx, panelTop: number) {
+  const g = ctx.createLinearGradient(0, panelTop - SOFT.mistRise, 0, panelTop + 10)
+  g.addColorStop(0, `rgba(${PAPER}, 0)`)
+  g.addColorStop(1, `rgba(${PAPER}, ${SOFT.mistAlpha})`)
+  ctx.fillStyle = g
+  ctx.fillRect(0, panelTop - SOFT.mistRise, CARD_WIDTH, SOFT.mistRise + 10)
+}
+
+/** 金线圆窗：照片抠不干净时用。 */
+function drawWindow(ctx: Ctx, photo: Decoded, cx: number, cy: number, outer: number, inner: number) {
+  const circle = (r: number) => {
+    ctx.beginPath()
+    ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  }
+  ctx.save()
+  ctx.shadowBlur = 40
+  ctx.shadowOffsetY = 18
+  ctx.shadowColor = 'rgba(95, 20, 32, 0.22)'
+  circle(outer)
+  ctx.fillStyle = '#fffaf6'
+  ctx.fill()
+  ctx.restore()
+  ctx.strokeStyle = '#c39a4e'
+  for (const [r, width] of [[outer - 1.5, 3], [inner + 10, 2]] as const) {
+    circle(r)
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  ctx.save()
+  circle(inner)
+  ctx.clip()
+  const { sx, sy, sw, sh } = coverCrop(photo.width, photo.height, inner * 2, inner * 2, 0.42)
+  ctx.drawImage(photo.source, sx, sy, sw, sh, cx - inner, cy - inner, inner * 2, inner * 2)
+  ctx.restore()
+}
+
+/** 底板整条从底图盖回来；方印有一截高出底板，按它自己的斜方框盖回来。 */
+function restorePanel(ctx: Ctx, template: TemplateSource, panelTop: number, stamp: { cx: number; cy: number; size: number; angle: number }) {
+  ctx.drawImage(template, 0, panelTop, CARD_WIDTH, CARD_HEIGHT - panelTop, 0, panelTop, CARD_WIDTH, CARD_HEIGHT - panelTop)
+  ctx.save()
+  ctx.translate(stamp.cx, stamp.cy)
+  ctx.rotate((stamp.angle * Math.PI) / 180)
+  ctx.beginPath()
+  ctx.rect(-stamp.size / 2, -stamp.size / 2, stamp.size, stamp.size)
+  ctx.clip()
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.drawImage(template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
+  ctx.restore()
+}
+
+function sceneCanvas(template: TemplateSource) {
+  const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT)
+  const ctx = contextOf(canvas)
+  ctx.drawImage(template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
+  return { canvas, ctx }
+}
+
 /**
- * 把猫贴到认定书上：服务端给的底图里中间是空的花卷，猫画上去之后，
+ * 把猫贴到认定书上：服务端给的底图里中间是空的花卷，照片羽化后画上去，
  * 再把底板和方印从底图原样盖回来，猫就像从底板后面探出身子。
  */
 export async function composeCertificate(template: TemplateSource, pet: CertificatePet): Promise<Blob> {
-  const decoded = await decodePhoto(pet.source)
+  const decoded = await decodePet(pet)
   try {
-    if (decoded.width < 1 || decoded.height < 1) throw new ComposeError('照片是空的，请换一张照片。', 'decode')
-    const canvas = createCanvas(CARD_WIDTH, CARD_HEIGHT)
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
-    if (!ctx) throw new ComposeError('当前浏览器不支持画布合成。', 'canvas')
-    ctx.imageSmoothingEnabled = true
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
-
-    const shadow = (blur: number, offsetY: number, color: string) => {
-      ctx.shadowBlur = blur
-      ctx.shadowOffsetY = offsetY
-      ctx.shadowColor = color
-    }
+    const { canvas, ctx } = sceneCanvas(template)
+    const { panelTop } = CERT_SCENE
     if (pet.kind === 'cutout') {
       const at = placePet(decoded.width, decoded.height)
-      shadow(40, 16, 'rgba(70, 18, 34, 0.34)')
-      ctx.drawImage(decoded.source, at.x, at.y, at.width, at.height)
+      drawGlow(ctx, at)
+      drawSoft(ctx, decoded, at, panelTop)
+      drawMist(ctx, panelTop)
     } else {
       const { cx, cy, outer, inner } = CERT_SCENE.window
-      const circle = (r: number) => {
-        ctx.beginPath()
-        ctx.arc(cx, cy, r, 0, Math.PI * 2)
-      }
-      shadow(40, 18, 'rgba(95, 20, 32, 0.22)')
-      circle(outer)
-      ctx.fillStyle = '#fffaf6'
-      ctx.fill()
-      shadow(0, 0, 'transparent')
-      ctx.strokeStyle = '#c39a4e'
-      for (const [r, width] of [[outer - 1.5, 3], [inner + 10, 2]] as const) {
-        circle(r)
-        ctx.lineWidth = width
-        ctx.stroke()
-      }
-      ctx.save()
-      circle(inner)
-      ctx.clip()
-      const { sx, sy, sw, sh } = coverCrop(decoded.width, decoded.height, inner * 2, inner * 2, 0.42)
-      ctx.drawImage(decoded.source, sx, sy, sw, sh, cx - inner, cy - inner, inner * 2, inner * 2)
-      ctx.restore()
+      drawWindow(ctx, decoded, cx, cy, outer, inner)
     }
-    shadow(0, 0, 'transparent')
-
-    // 底板：整条从底图盖回来
-    const { panelTop } = CERT_SCENE
-    ctx.drawImage(template, 0, panelTop, CARD_WIDTH, CARD_HEIGHT - panelTop, 0, panelTop, CARD_WIDTH, CARD_HEIGHT - panelTop)
-    // 方印有一截高出底板，按它自己的斜方框盖回来
-    const stamp = CERT_SCENE.stamp
-    ctx.save()
-    ctx.translate(stamp.cx, stamp.cy)
-    ctx.rotate((stamp.angle * Math.PI) / 180)
-    ctx.beginPath()
-    ctx.rect(-stamp.size / 2, -stamp.size / 2, stamp.size, stamp.size)
-    ctx.clip()
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.drawImage(template, 0, 0, CARD_WIDTH, CARD_HEIGHT)
-    ctx.restore()
-
+    restorePanel(ctx, template, panelTop, CERT_SCENE.stamp)
     return await encodePng(canvas)
   } finally {
     decoded.close()
+  }
+}
+
+type Slot = { cx: number; height: number; maxWidth: number }
+
+/** 一个位子上放一只：抠好的站进花卷，没抠出来的进圆窗。 */
+function drawInSlot(ctx: Ctx, pet: CertificatePet, decoded: Decoded, slot: Slot, panelTop: number, sink: number) {
+  if (pet.kind === 'cutout') {
+    const at = placeInSlot(decoded.width, decoded.height, slot, panelTop + sink)
+    drawGlow(ctx, at)
+    drawSoft(ctx, decoded, at, panelTop)
+  } else {
+    const outer = Math.round(Math.min(slot.maxWidth, slot.height) * 0.38)
+    drawWindow(ctx, decoded, slot.cx, panelTop - outer - 40, outer, outer - 22)
+  }
+}
+
+async function decodeAll(pets: readonly CertificatePet[]): Promise<Decoded[]> {
+  const settled = await Promise.allSettled(pets.map(decodePet))
+  const decoded = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+  const failed = settled.find((r) => r.status === 'rejected')
+  if (!failed) return decoded
+  for (const d of decoded) d.close()
+  throw failed.reason
+}
+
+/** 合盘图：两只并排。 */
+export async function composePair(template: TemplateSource, pets: readonly [CertificatePet, CertificatePet]): Promise<Blob> {
+  const decoded = await decodeAll(pets)
+  try {
+    const { canvas, ctx } = sceneCanvas(template)
+    const { panelTop, sink, slots, stamp } = HEPAN_SCENE.pair
+    pets.forEach((pet, i) => drawInSlot(ctx, pet, decoded[i], slots[i], panelTop, sink))
+    drawMist(ctx, panelTop)
+    restorePanel(ctx, template, panelTop, stamp)
+    return await encodePng(canvas)
+  } finally {
+    for (const d of decoded) d.close()
+  }
+}
+
+/** 底板上金圈里的圆像。抠好的图取上面的方块（脸在上半），照片按 cover 裁。 */
+function drawAvatar(ctx: Ctx, pet: CertificatePet, photo: Decoded, cx: number, cy: number) {
+  const r = HEPAN_SCENE.seats.avatar.inner / 2
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(cx, cy, r, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.fillStyle = '#f3e3d6'
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  const side = Math.min(photo.width, photo.height)
+  const { sx, sy, sw, sh } = pet.kind === 'cutout' ? { sx: (photo.width - side) / 2, sy: 0, sw: side, sh: side } : coverCrop(photo.width, photo.height, r * 2, r * 2, 0.42)
+  ctx.drawImage(photo.source, sx, sy, sw, sh, cx - r, cy - r, r * 2, r * 2)
+  // 圆像的边也虚一点
+  const g = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r)
+  g.addColorStop(0, `rgba(${PAPER}, 0)`)
+  g.addColorStop(1, `rgba(${PAPER}, 0.62)`)
+  ctx.fillStyle = g
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  ctx.restore()
+}
+
+/** 座次图：当家的坐在花卷前，其余几位按名次进底板上的金圈。pets 按名次排好。 */
+export async function composeSeats(template: TemplateSource, pets: readonly CertificatePet[]): Promise<Blob> {
+  const decoded = await decodeAll(pets)
+  try {
+    const { canvas, ctx } = sceneCanvas(template)
+    const { panelTop, sink, slot, stamp } = HEPAN_SCENE.seats
+    drawInSlot(ctx, pets[0], decoded[0], slot, panelTop, sink)
+    drawMist(ctx, panelTop)
+    restorePanel(ctx, template, panelTop, stamp)
+    avatarCenters(pets.length - 1).forEach(({ cx, cy }, i) => drawAvatar(ctx, pets[i + 1], decoded[i + 1], cx, cy))
+    return await encodePng(canvas)
+  } finally {
+    for (const d of decoded) d.close()
   }
 }
 

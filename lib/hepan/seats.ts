@@ -1,7 +1,10 @@
-// 家庭座次：按座次题打分排名。同分时按五行生克排，再按日柱和名字，规则固定，与传入顺序无关。
-import { BRANCHES, STEMS } from "@/lib/contracts";
+// 家庭座次：按座次题打分排名。同分时按五行生克排，再按日柱和编号，规则固定，与传入顺序无关。
 import { generates, overcomes } from "./elements";
 import type { HepanData, HepanPet, Seat } from "./types";
+
+// 和契约里的顺序一致（单元测试核对）；不直接引契约，免得浏览器首包带上 zod
+export const STEM_CYCLE: readonly string[] = [..."甲乙丙丁戊己庚辛壬癸"];
+export const BRANCH_CYCLE: readonly string[] = [..."子丑寅卯辰巳午未申酉戌亥"];
 
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 5;
@@ -14,8 +17,8 @@ export interface SeatEntry extends HepanPet {
 /** 日柱在六十甲子里的序号。 */
 function cycleIndex(pet: HepanPet): number {
   const { stem, branch } = pet.chart.pillars.day;
-  const s = STEMS.indexOf(stem);
-  const b = BRANCHES.indexOf(branch);
+  const s = STEM_CYCLE.indexOf(stem);
+  const b = BRANCH_CYCLE.indexOf(branch);
   return (6 * s - 5 * b + 60) % 60;
 }
 
@@ -49,7 +52,7 @@ export function rankSeats(data: HepanData, entries: readonly SeatEntry[]): Seat[
         b.standing[0] - a.standing[0] ||
         b.standing[1] - a.standing[1] ||
         cycleIndex(a.pet) - cycleIndex(b.pet) ||
-        byText(a.pet.name, b.pet.name) ||
+        // 最后按编号：名字在出图时会滤掉画不出的字，拿名字比会让页面和图排得不一样
         byText(a.pet.id, b.pet.id),
     );
   const { first, last, middle } = data.seats.titles;

@@ -47,8 +47,8 @@ export const CERT_COLORS = {
   cinnabar: '#a3212f',
 } as const
 
-const HEADING_TEXT = 'linear-gradient(180deg, #b02a39, #741521)'
-const TITLE_TEXT = 'linear-gradient(180deg, #f6e0ae, #d0a353)'
+export const HEADING_TEXT = 'linear-gradient(180deg, #b02a39, #741521)'
+export const TITLE_TEXT = 'linear-gradient(180deg, #f6e0ae, #d0a353)'
 const NAME_SIZES = [48, 44, 40, 36, 32, 28]
 const NAME_MAX_WIDTH = 520
 const COMMENT_SIZES = [28, 26, 24, 22]
@@ -63,28 +63,52 @@ const heavy: Style = { fontFamily: FONT_FAMILY_BODY, fontWeight: 900 }
 const gradientText = (image: string): Style => ({ color: 'transparent', backgroundImage: image, backgroundClip: 'text' })
 const alpha = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')},${a})`
 
-/** 页眉：和网站页头一样的小方印加站内栏目名。 */
-function brandMark(model: CertificateModel): El {
+/** 页眉：和网站页头一样的小方印加站内栏目名。合盘图用同一套页眉、大标题、方印和页脚。 */
+export function brandMark(brand: string): El {
   const C = CERT_COLORS
   return abs({ left: 0, top: 38, width: CARD_WIDTH, height: 48, ...center }, [
     el({ width: 40, height: 40, backgroundColor: C.cinnabar, ...center }, el({ width: 32, height: 32, border: `1px solid ${alpha(C.cream, 0.8)}`, ...center }, el({ ...heavy, fontSize: 22, lineHeight: 1.2, color: C.cream }, '相'))),
-    el({ ...heavy, marginLeft: 16, fontSize: 28, lineHeight: 1.3, letterSpacing: 8, color: C.ink }, model.brand),
+    el({ ...heavy, marginLeft: 16, fontSize: 28, lineHeight: 1.3, letterSpacing: 8, color: C.ink }, brand),
   ], 'box:brand')
 }
 
-/** 压在底板上沿的方印：标签大字，下面一行代号。 */
-function stamp(model: CertificateModel): El {
+export function cardHeading(text: string, fontSize = 176): El {
+  return abs(
+    { left: 40, top: 96, width: 1000, height: 214, ...center },
+    el({ ...heavy, fontSize, lineHeight: 1.15, letterSpacing: 10, paddingLeft: 10, ...gradientText(HEADING_TEXT) }, text),
+    'box:heading',
+  )
+}
+
+/** 压在底板上沿的方印：大字在上，下面一行小字。没有大字时小字放大居中。 */
+export function sealStamp(at: { cx: number; cy: number; size: number; angle: number }, big: string | null, small: string): El {
   const C = CERT_COLORS
-  const { cx, cy, size, angle } = CERT_SCENE.stamp
+  const { cx, cy, size, angle } = at
   const inner = size - 18
   return abs(
     { left: cx - size / 2, top: cy - size / 2, width: size, height: size, backgroundColor: C.cinnabar, boxShadow: '0 12px 26px rgba(40,6,12,0.38)', transform: `rotate(${angle}deg)`, ...center },
     el({ width: inner, height: inner, border: `2px solid ${alpha(C.gold, 0.95)}`, flexDirection: 'column', ...center }, [
-      model.tag ? el({ ...heavy, fontSize: 52, lineHeight: 1.15, color: C.cream }, model.tag.replace(/\s/g, '')) : null,
-      el({ fontSize: model.tag ? 22 : 36, lineHeight: 1.3, letterSpacing: 4, paddingLeft: 4, color: C.gold }, model.code),
+      big ? el({ ...heavy, fontSize: [...big].length > 1 ? 52 : 68, lineHeight: 1.15, color: C.cream }, big) : null,
+      el({ fontSize: big ? 22 : 36, lineHeight: 1.3, letterSpacing: 4, paddingLeft: 4, color: C.gold }, small),
     ]),
     'box:stamp',
   )
+}
+
+/** 左下二维码与两行说明，右下日期（认定书再加编号）。 */
+export function cardFooter(f: { qrUri: string; scan: string; note: string; dateText: string; serial?: string }): El[] {
+  const C = CERT_COLORS
+  return [
+    abs({ left: 80, top: 1356, width: 70, height: 70, backgroundColor: C.card, ...center }, img(f.qrUri, 66, 66)),
+    abs({ left: 168, top: 1356, width: 480, height: 70, flexDirection: 'column', justifyContent: 'center' }, [
+      el({ fontSize: 24, lineHeight: 1.3, color: C.cream }, f.scan),
+      el({ marginTop: 4, fontSize: 18, lineHeight: 1.3, color: alpha(C.cream, 0.6) }, f.note),
+    ], 'box:footer'),
+    abs({ left: 660, top: 1356, width: 340, height: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end' }, [
+      el({ fontSize: 22, lineHeight: 1.3, color: C.cream }, f.dateText),
+      f.serial ? el({ marginTop: 4, fontSize: 18, lineHeight: 1.3, color: alpha(C.cream, 0.6) }, f.serial) : null,
+    ], 'box:date'),
+  ]
 }
 
 export function buildCertificateTree(model: CertificateModel, assets: { backgroundUri: string; qrUri: string; nameSize: number; commentSize: number }): El {
@@ -93,12 +117,8 @@ export function buildCertificateTree(model: CertificateModel, assets: { backgrou
   const lead = (text: string) => el({ fontSize: 30, lineHeight: 1.3, color: alpha(C.cream, 0.78) }, text)
   return el({ width: CARD_WIDTH, height: CARD_HEIGHT, position: 'relative', backgroundColor: C.page, color: C.ink, fontFamily: FONT_FAMILY_BODY }, [
     abs({ left: 0, top: 0 }, img(assets.backgroundUri, CARD_WIDTH, CARD_HEIGHT)),
-    brandMark(model),
-    abs(
-      { left: 40, top: 96, width: 1000, height: 214, ...center },
-      el({ ...heavy, fontSize: 176, lineHeight: 1.15, letterSpacing: 10, paddingLeft: 10, ...gradientText(HEADING_TEXT) }, model.heading),
-      'box:heading',
-    ),
+    brandMark(model.brand),
+    cardHeading(model.heading),
 
     abs(
       { left: 80, top: 1036, width: 920, height: 56, ...center },
@@ -122,17 +142,8 @@ export function buildCertificateTree(model: CertificateModel, assets: { backgrou
     ),
     rule(1345),
 
-    // 左下：二维码；右下：落款日期与编号
-    abs({ left: 80, top: 1356, width: 70, height: 70, backgroundColor: C.card, ...center }, img(assets.qrUri, 66, 66)),
-    abs({ left: 168, top: 1356, width: 420, height: 70, flexDirection: 'column', justifyContent: 'center' }, [
-      el({ fontSize: 24, lineHeight: 1.3, color: C.cream }, model.scan),
-      el({ marginTop: 4, fontSize: 18, lineHeight: 1.3, color: alpha(C.cream, 0.6) }, model.note),
-    ], 'box:footer'),
-    abs({ left: 560, top: 1356, width: 440, height: 70, flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-end' }, [
-      el({ fontSize: 22, lineHeight: 1.3, color: C.cream }, model.dateText),
-      el({ marginTop: 4, fontSize: 18, lineHeight: 1.3, color: alpha(C.cream, 0.6) }, `${model.serialLabel} ${model.serial}`),
-    ], 'box:date'),
-    stamp(model),
+    ...cardFooter({ qrUri: assets.qrUri, scan: model.scan, note: model.note, dateText: model.dateText, serial: `${model.serialLabel} ${model.serial}` }),
+    sealStamp(CERT_SCENE.stamp, model.tag ? model.tag.replace(/\s/g, '') : null, model.code),
   ])
 }
 

@@ -19,6 +19,7 @@
 
 - 默认是所选花色的照片，登记在 `species/<id>/portraits.json` 的 `certificate`（图在 `public/pets/<物种>/cert-*.webp`，摄影师署名自动出现在关于页）。
 - 用户传了照片就换成他自己的猫：经 `components/art/own-pet.ts` 的 `swapPet` 在本机抠图并存在浏览器里，记下是哪只猫（起了名字就只给同名的那只用），可删；抠不干净时放进金线圆窗。照片不上传。
+- 抠出来的图贴上去前做一遍柔化（`lib/card/soften.ts`：边缘向里羽化、下缘略淡、边上透一点底色），强弱在 `geometry.ts` 的 `SOFT`；合盘图用同一套。圆窗里的整张照片不处理。
 
 ## 页面样式
 
