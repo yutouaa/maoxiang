@@ -9,6 +9,8 @@ export type AdmitKind = "create" | "photo" | "reading" | "edit";
 export interface AdmitContext {
   /** 请求方标识（已哈希的 IP 摘要），只用于计数，不进日志原文。 */
   client: string;
+  /** 登录的账号；给了就按账号再记一道数，换网络地址绕不过去。 */
+  account?: string | null;
 }
 
 export type Admission = { ok: true; release(): void } | { ok: false; retryAfterSec: number };
@@ -36,8 +38,13 @@ export interface CreditGate {
   charge(userId: string | null, readingId: string): void;
   /** 结账：delivered 为真（拿到完整的 AI 解读）算用掉，否则退回。没扣过、已经结过的什么都不做，可以重复调。 */
   settle(readingId: string, delivered: boolean): void;
+  /**
+   * 结账的另一种：已经看到 AI 写的正文、没等写完就断开了。每个账号每天只退一次；不退的那次算付过，
+   * 同一份结果再生成不另扣。不限次数地退，就能反复「看完就断开」，一点不花。
+   */
+  settleCut(readingId: string): void;
 }
 
-export const openCredits: CreditGate = { requireEnough() {}, charge() {}, settle() {} };
+export const openCredits: CreditGate = { requireEnough() {}, charge() {}, settle() {}, settleCut() {} };
 export const openGuard: RequestGuard = { admit: () => ({ ok: true, release() {} }) };
 export const openBudget: BudgetBreaker = { tripped: () => false, record() {} };

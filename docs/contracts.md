@@ -56,7 +56,7 @@
 | `invalid_features` | 400 | 特征名或取值不在该物种词表里 |
 | `photo_too_large` | 413 | 照片超过上限 |
 | `photo_unreadable` | 422 | 照片无法解码 |
-| `rate_limited` | 429 | IP 日限或全局并发限，带 `Retry-After` |
+| `rate_limited` | 429 | 每日次数（登录了的按账号、没登录的按来源）或全局并发限，带 `Retry-After` |
 | `internal` | 500 | 未预期的服务端错误 |
 
 **没有一项故障变成 5xx**：模型 500、超时、JSON 非法、审核失败、限流（解读额度）、预算超，都返回可展示的结果——盘面加条文加降级标记（`degraded` 事件与 `generatedBy: "rules"`）。

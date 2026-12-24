@@ -136,6 +136,109 @@ describe("扣与退", () => {
     expectConsistent("a");
   });
 
+  describe("看到正文再断开（settleCut）", () => {
+    const DAY = 24 * 3600 * 1000;
+
+    it("每个账号每天只退一次，换别的结果也一样；第二天又有一次；别的账号不受影响", () => {
+      ledger.grant("a", { kind: "adjust", points: 100, key: "x" });
+      const cut = (id: string) => {
+        ledger.charge("a", id);
+        ledger.settleCut(id);
+        return ledger.balance("a");
+      };
+      expect(cut("r1")).toBe(115); // 退了
+      expect(cut("r2")).toBe(105); // 今天退过了
+      expect(cut("r3")).toBe(95);
+      later(DAY);
+      expect(cut("r4")).toBe(95); // 新的一天，退了
+      expect(cut("r5")).toBe(85);
+      ledger.charge("b", "r6");
+      ledger.settleCut("r6");
+      expect(ledger.balance("b")).toBe(15);
+      expect(count("credit_holds")).toBe(0);
+      expectConsistent("a");
+    });
+
+    it("按上海的日历日算，不是按 24 小时", () => {
+      ledger.grant("a", { kind: "adjust", points: 100, key: "x" });
+      const at = (iso: string) => void (now = fixedClock(iso));
+      const cut = (id: string) => {
+        const before = ledger.balance("a");
+        ledger.charge("a", id);
+        ledger.settleCut(id);
+        return ledger.balance("a") - before;
+      };
+      at("2026-12-23T15:59:00Z"); // 上海 23:59
+      expect(cut("r1")).toBe(0);
+      expect(cut("r2")).toBe(-10);
+      at("2026-12-23T16:01:00Z"); // 上海次日 00:01
+      expect(cut("r3")).toBe(0);
+    });
+
+    it("没退的那次算付过：同一份结果再生成不另扣，余额不够也能接着来，写成了就结清", () => {
+      ledger.charge("a", "r0");
+      ledger.settleCut("r0"); // 今天的一次用掉
+      ledger.charge("a", "r1");
+      ledger.settleCut("r1");
+      expect(ledger.balance("a")).toBe(5);
+      expect(isCreditError(thrown(() => ledger.requireEnough("a", "r2")))).toBe(true);
+      expect(isCreditError(thrown(() => ledger.requireEnough("b2", "r1")))).toBe(true); // 别人不能用这一笔
+      ledger.requireEnough("a", "r1");
+      ledger.charge("a", "r1");
+      expect([ledger.balance("a"), ledger.pending("a")]).toEqual([5, true]);
+      ledger.settle("r1", true);
+      expect(ledger.balance("a")).toBe(5);
+      expectConsistent("a");
+    });
+
+    it("付过的那次再生成时模型失败：退回一次，之后再来要重新扣", () => {
+      ledger.charge("a", "r0");
+      ledger.settleCut("r0");
+      ledger.charge("a", "r1");
+      ledger.settleCut("r1");
+      ledger.charge("a", "r1");
+      ledger.settle("r1", false);
+      expect(ledger.balance("a")).toBe(15);
+      ledger.charge("a", "r1");
+      expect(ledger.balance("a")).toBe(5);
+      ledger.settleCut("r1");
+      ledger.charge("a", "r1");
+      ledger.settle("r1", false);
+      expect(ledger.balance("a")).toBe(15);
+      expectConsistent("a");
+    });
+
+    it("付过的那次再生成到一半又断开：还是那一笔，第二天也只退一次", () => {
+      ledger.charge("a", "r0");
+      ledger.settleCut("r0");
+      for (let i = 0; i < 5; i++) {
+        ledger.charge("a", "r1");
+        ledger.settleCut("r1");
+        expect(ledger.balance("a")).toBe(5);
+      }
+      later(DAY);
+      ledger.charge("a", "r1");
+      ledger.settleCut("r1");
+      expect(ledger.balance("a")).toBe(15);
+      ledger.charge("a", "r1");
+      ledger.settleCut("r1");
+      expect(ledger.balance("a")).toBe(5);
+      expectConsistent("a");
+    });
+
+    it("没扣过、已经结过的：什么都不做，也不占当天的一次", () => {
+      ledger.settleCut("nope");
+      ledger.charge("a", "r1");
+      ledger.settle("r1", true);
+      ledger.settleCut("r1");
+      expect(ledger.balance("a")).toBe(5);
+      ledger.grant("a", { kind: "adjust", points: 10, key: "x" });
+      ledger.charge("a", "r2");
+      ledger.settleCut("r2");
+      expect(ledger.balance("a")).toBe(15);
+    });
+  });
+
   it("扣了还没结又来一次（上次崩了）：接着用那一笔，不扣第二次", () => {
     ledger.charge("a", "r1");
     ledger.charge("a", "r1");

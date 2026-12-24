@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { fixedClock, type Clock, type ModelUsage } from "@/lib/contracts";
 import { createSqliteBudget, tokensOf, withUsageMeter } from "@/lib/platform/budget";
 import { loadPlatformConfig, ConfigError } from "@/lib/platform/config";
-import { createRequestGuard, type LimitsConfig } from "@/lib/platform/limits";
-import { createScriptedModel } from "@/lib/platform/model";
+import { createRequestGuard, SOURCE_FACTOR, type LimitsConfig } from "@/lib/platform/limits";
+import { createScriptedModel, OpenAICompatibleAdapter } from "@/lib/platform/model";
 import { dayKey, openDatabase, secondsUntilNextDay } from "@/lib/platform/sqlite";
+import { json, sse, startFakeLlm, type FakeHandler } from "./helpers/fake-llm";
 
 function mutableClock(iso: string): Clock & { set(iso: string): void } {
   let c = fixedClock(iso);
@@ -35,6 +36,28 @@ describe("请求准入（每日限额与并发上限）", () => {
     expect(guard.admit("photo", { client: "A" }).ok).toBe(true);
     clock.set("2026-12-10T16:00:01Z"); // 上海次日
     expect(guard.admit("create", { client: "A" }).ok).toBe(true);
+  });
+
+  it("登录了的按账号算：换多少个来源都是同一份额度；别的账号从同一个来源来不受牵连", () => {
+    const db = openDatabase(":memory:");
+    const guard = createRequestGuard(db, mutableClock("2026-12-10T10:00:00Z"), LIMITS);
+    for (const client of ["A", "B"]) expect(guard.admit("create", { client, account: "u1" }).ok).toBe(true);
+    for (const client of ["A", "B", "C"]) expect(guard.admit("create", { client, account: "u1" })).toMatchObject({ ok: false });
+    expect(guard.admit("create", { client: "A", account: "u2" }).ok).toBe(true);
+    // 表里没有账号编号的原文
+    const keys = (db.prepare("SELECT client FROM rate_counters").all() as { client: string }[]).map((r) => r.client);
+    expect(keys.some((k) => k.startsWith("u:"))).toBe(true);
+    expect(keys.filter((k) => k.includes("u1") || k.includes("u2"))).toEqual([]);
+  });
+
+  it("来源那一道仍在，放宽到几倍：同一个来源换着账号来，到了也会停；没登录的按原数", () => {
+    const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), LIMITS);
+    const max = LIMITS.dailyLimits.create * SOURCE_FACTOR;
+    for (let i = 0; i < max; i++) expect(guard.admit("create", { client: "A", account: `u${i}` }).ok).toBe(true);
+    expect(guard.admit("create", { client: "A", account: "fresh" }).ok).toBe(false);
+    expect(guard.admit("create", { client: "B", account: "fresh" }).ok).toBe(true); // 被来源拒的那次没占账号的额度
+    expect(guard.admit("create", { client: "B" }).ok).toBe(true);
+    expect(guard.admit("create", { client: "B" }).ok).toBe(false); // 没登录：两次就到，连同账号那次一起数
   });
 
   it("限额为 0 表示不限", () => {
@@ -151,6 +174,90 @@ describe("每日预算熔断", () => {
     await it.return?.(undefined);
     expect(used().calls).toBe(3);
     expect(used().tokens).toBeGreaterThan(200);
+  });
+});
+
+describe("取消或失败的调用也计入预算（对着假的中转站，走真实适配器）", () => {
+  const MAX = 500;
+  const req = (signal?: AbortSignal) => ({ purpose: "t", messages: [{ role: "user" as const, content: "字".repeat(300) }], maxOutputTokens: MAX, signal });
+  const PROMPT = 200; // 300 字按 1.5 字一个 token 估
+
+  async function metered(handler: FakeHandler, run: (model: ReturnType<typeof withUsageMeter>, arrived: () => Promise<void>) => Promise<unknown>) {
+    let hit!: () => void;
+    const arrived = new Promise<void>((r) => (hit = r));
+    const llm = await startFakeLlm((c) => {
+      hit();
+      return handler(c);
+    });
+    const db = openDatabase(":memory:");
+    const inner = new OpenAICompatibleAdapter({
+      endpoint: { baseUrl: llm.url, apiKey: "test-key", model: "m", reasoning: "none", reasoningBudget: 0 } as never,
+      timeoutMs: 150,
+      streamFirstByteMs: 150,
+      streamIdleMs: 150,
+      retries: 0,
+    });
+    try {
+      await run(withUsageMeter(inner, createSqliteBudget(db, 1_000_000), () => new Date("2026-12-10T10:00:00Z")), () => arrived);
+      // node:sqlite 的行是空原型对象，摊开再比
+      return { ...((db.prepare("SELECT tokens, calls FROM usage_daily").get() as object | undefined) ?? { tokens: 0, calls: 0 }) };
+    } finally {
+      db.close();
+      await llm.close();
+    }
+  }
+  const hang: FakeHandler = () => {};
+  const drain = async (it: AsyncIterable<unknown>) => {
+    for await (const e of it) void e;
+  };
+
+  it("发出去之后取消、超时：提示词按字数估，输出按上限算", async () => {
+    const cancelled = await metered(hang, async (m, arrived) => {
+      const ctl = new AbortController();
+      const p = m.complete(req(ctl.signal));
+      await arrived();
+      ctl.abort();
+      await expect(p).rejects.toMatchObject({ code: "aborted" });
+    });
+    expect(cancelled).toEqual({ tokens: PROMPT + MAX, calls: 1 });
+    expect(await metered(hang, (m) => expect(m.complete(req())).rejects.toMatchObject({ code: "timeout" }))).toEqual({ tokens: PROMPT + MAX, calls: 1 });
+    expect(await metered(hang, (m) => expect(drain(m.stream(req()))).rejects.toMatchObject({ code: "timeout" }))).toEqual({ tokens: PROMPT + MAX, calls: 1 });
+  });
+
+  it("流式：一个字都没收到就取消也记；收到过的按收到的算", async () => {
+    const nothing = await metered(hang, async (m, arrived) => {
+      const ctl = new AbortController();
+      const it = m.stream(req(ctl.signal))[Symbol.asyncIterator]();
+      const first = it.next().catch(() => {});
+      await arrived();
+      ctl.abort();
+      await first;
+      await it.return?.(undefined);
+    });
+    expect(nothing).toEqual({ tokens: PROMPT + MAX, calls: 1 });
+    const some = await metered(({ res }) => sse(res, ["字".repeat(30), "字".repeat(30)], { delayMs: 40 }), async (m) => {
+      const it = m.stream(req())[Symbol.asyncIterator]();
+      await it.next();
+      await it.return?.(undefined);
+    });
+    expect(some).toEqual({ tokens: 220, calls: 1 });
+  });
+
+  it("回了话但用不了的（不是合法 JSON、内容为空）：照记", async () => {
+    const reply = (content: string): FakeHandler => ({ res }) => json(res, 200, { choices: [{ message: { content }, finish_reason: "stop" }], usage: { completion_tokens_details: { reasoning_tokens: 40 } } });
+    expect(await metered(reply(""), (m) => expect(m.complete(req())).rejects.toMatchObject({ code: "empty_content" }))).toEqual({ tokens: PROMPT + MAX + 40, calls: 1 });
+    expect(await metered(reply("不是 JSON"), (m) => expect(m.complete({ ...req(), json: { mode: "object" } })).rejects.toMatchObject({ code: "invalid_json" }))).toMatchObject({ calls: 1 });
+    expect(await metered(({ res }) => void res.writeHead(200).end("<html>"), (m) => expect(m.complete(req())).rejects.toMatchObject({ code: "http_error" }))).toMatchObject({ calls: 1 });
+  });
+
+  it("没花钱的失败不记：被拒绝、上游故障、限流、连不上、发出去之前就取消了", async () => {
+    for (const status of [400, 401, 404, 429, 500, 503]) {
+      const run = (m: ReturnType<typeof withUsageMeter>) => Promise.all([expect(m.complete(req())).rejects.toBeTruthy(), expect(drain(m.stream(req()))).rejects.toBeTruthy()]);
+      expect(await metered(({ res }) => json(res, status, { error: { message: "x" } }), run), String(status)).toEqual({ tokens: 0, calls: 0 });
+    }
+    expect(await metered(({ req: r }) => void r.socket.destroy(), (m) => expect(m.complete(req())).rejects.toBeTruthy())).toEqual({ tokens: 0, calls: 0 });
+    const before = AbortSignal.abort();
+    expect(await metered(hang, (m) => Promise.all([expect(m.complete(req(before))).rejects.toBeTruthy(), expect(drain(m.stream(req(before)))).rejects.toBeTruthy()]))).toEqual({ tokens: 0, calls: 0 });
   });
 });
 

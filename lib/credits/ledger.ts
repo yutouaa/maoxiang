@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { AuthError } from "@/lib/auth/errors";
 import type { Clock } from "@/lib/contracts";
 import type { CreditGate } from "@/lib/platform/guards";
-import { atomic, withDurableWrites } from "@/lib/platform/sqlite";
+import { atomic, dayKey, withDurableWrites } from "@/lib/platform/sqlite";
 import { CreditError } from "./errors";
 import { READING_COST, SIGNUP_GRANT, type CreditEntry, type CreditKind } from "./rules";
 
@@ -13,6 +13,9 @@ import { READING_COST, SIGNUP_GRANT, type CreditEntry, type CreditKind } from ".
  * 一次解读的点数怎么走：先扣（charge，记一笔流水、挂一条未完成），写完再结（settle）：
  * 拿到完整的 AI 解读就摘掉未完成，否则把那一笔退回。进程在中途崩了，未完成的那条还在库里，
  * 同一份结果重试时接着用它、不会再扣一次；没人重试就由 releaseStale 退回。
+ *
+ * 看到了 AI 写的正文再断开的（settleCut），每个账号每天只退一次。不退的那次算付过了：
+ * 这份结果再生成时接着用那一笔，不另扣。
  */
 export interface CreditLedger extends CreditGate {
   /** 当前余额。读之前会把该送的先送上、把崩溃留下的退回，所以读到的就是能用的。 */
@@ -56,6 +59,7 @@ export function createCreditLedger({ db, secret, clock, log }: CreditLedgerDeps)
   const claimed = db.prepare("SELECT 1 FROM credit_signup_claims WHERE phone_hash = ?");
   const claim = db.prepare("INSERT OR IGNORE INTO credit_signup_claims (phone_hash, at) VALUES (?, ?)");
   const holdOf = db.prepare("SELECT reading_id, user_id, entry_id, points FROM credit_holds WHERE reading_id = ?");
+  const lastFor = db.prepare("SELECT id, kind, delta FROM credit_entries WHERE user_id = ? AND reading_id = ? ORDER BY id DESC LIMIT 1");
   const anyHold = db.prepare("SELECT 1 FROM credit_holds WHERE user_id = ? LIMIT 1");
   const putHold = db.prepare("INSERT INTO credit_holds (reading_id, user_id, entry_id, points, at) VALUES (?, ?, ?, ?, ?)");
   const touchHold = db.prepare("UPDATE credit_holds SET at = ? WHERE reading_id = ?");
@@ -83,6 +87,15 @@ export function createCreditLedger({ db, secret, clock, log }: CreditLedgerDeps)
   const close = (hold: Hold, delivered: boolean): void => {
     dropHold.run(hold.reading_id);
     if (!delivered) append(hold.user_id, "refund", hold.points, { readingId: hold.reading_id, key: `refund:${hold.entry_id}` });
+  };
+
+  /**
+   * 这个账号为这份结果付过、还没退的那一笔：正在写的，或看到正文断开、当天已经退过一次的。没有就是 undefined。
+   * 只在解读还没写好时问（写好的不会再走到扣点这一步），所以付过就是还欠着一份解读。
+   */
+  const paidFor = (userId: string, readingId: string): { id: number; points: number } | undefined => {
+    const e = lastFor.get(userId, readingId) as { id: number; kind: CreditKind; delta: number } | undefined;
+    return e?.kind === "reading" ? { id: e.id, points: -e.delta } : undefined;
   };
 
   /**
@@ -139,9 +152,8 @@ export function createCreditLedger({ db, secret, clock, log }: CreditLedgerDeps)
     requireEnough(maybeUser, readingId) {
       const userId = signedIn(maybeUser);
       const have = balance(userId);
-      if (have >= READING_COST) return;
-      const hold = readingId ? (holdOf.get(readingId) as Hold | undefined) : undefined;
-      if (hold?.user_id !== userId) throw new CreditError(have);
+      if (have >= READING_COST || (readingId && paidFor(userId, readingId))) return;
+      throw new CreditError(have);
     },
 
     charge(maybeUser, readingId) {
@@ -154,12 +166,28 @@ export function createCreditLedger({ db, secret, clock, log }: CreditLedgerDeps)
           return;
         }
         if (hold) close(hold, false); // 别的账号留下的：先退给人家
+        const paid = paidFor(userId, readingId);
+        if (paid) {
+          putHold.run(readingId, userId, paid.id, paid.points, nowIso()); // 上次看到一半断开、没退：这份已经付过，不另扣
+          return;
+        }
         const entryId = append(userId, "reading", -READING_COST, { readingId });
         putHold.run(readingId, userId, entryId, READING_COST, nowIso());
       });
     },
 
     settle,
+
+    settleCut(readingId) {
+      atomic(db, () => {
+        const hold = holdOf.get(readingId) as Hold | undefined;
+        if (!hold) return;
+        dropHold.run(readingId);
+        // 一天一次由幂等键保证：键里是账号和日期（上海日历日），当天第二次就记不进去了
+        const key = `cut:${hold.user_id}:${dayKey(clock.now())}`;
+        if (!byKey.get(key)) append(hold.user_id, "refund", hold.points, { readingId, key });
+      });
+    },
 
     pending: (userId) => anyHold.get(userId) !== undefined,
 

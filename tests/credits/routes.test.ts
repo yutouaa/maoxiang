@@ -167,6 +167,107 @@ describe("没拿到完整的 AI 解读就退", () => {
     await expect.poll(async () => (await credits(cookie)).balance).toBe(15);
   });
 
+  describe("看完正文再断开：每个账号每天只退一次", () => {
+    const TEXT = "字".repeat(60);
+    /** 把整篇正文写完，再等一会儿才给最终版：断开的人有足够的时间在最后一步之前走掉 */
+    const slowFinish = (finish: { now: boolean }) =>
+      writer(async function* (ctx): AsyncGenerator<ReadingEvent> {
+        for (let i = 0; i < TEXT.length; i += 10) yield { type: "delta", data: { sectionKey: "overview", text: TEXT.slice(i, i + 10) } };
+        while (!finish.now && !ctx.signal?.aborted) await new Promise((r) => setTimeout(r, 5));
+        yield { type: "reading", data: buildFallbackReading(ctx, { generatedBy: "llm", degradedReason: null }) };
+      });
+    /** 读到正文全部到手就断开，返回收到的正文 */
+    async function readAndLeave(cookie: string, id: string) {
+      const reader = (await read(cookie, id)).body!.getReader();
+      let raw = "";
+      const text = () => raw.split("\n").filter(Boolean).map((l) => JSON.parse(l) as { type: string; data: { text?: string } }).filter((e) => e.type === "delta").map((e) => e.data.text).join("");
+      while (text().length < TEXT.length) raw += new TextDecoder().decode((await reader.read()).value);
+      await reader.cancel();
+      await expect.poll(async () => (await credits(cookie)).pending).toBe(false);
+      return text();
+    }
+
+    it("反复看完就断开：只有第一次不花点数，点数用完就开不了新的", async () => {
+      const h = install({ writer: slowFinish({ now: false }) });
+      const { cookie } = await h.signIn();
+      expect(await readAndLeave(cookie, await create(cookie))).toBe(TEXT);
+      expect((await credits(cookie)).balance).toBe(15);
+      expect(await readAndLeave(cookie, await create(cookie))).toBe(TEXT);
+      expect((await credits(cookie)).balance).toBe(5);
+      expect((await api.create("cat", catInput(), headers(cookie))).status).toBe(402);
+      expect(await flow(cookie)).toEqual([
+        ["signup", 15],
+        ["reading", -10],
+        ["refund", 10],
+        ["reading", -10],
+      ]);
+    });
+
+    it("没退的那次，同一份结果再点生成：不另扣，写完能存下来", async () => {
+      const finish = { now: false };
+      const h = install({ writer: slowFinish(finish) });
+      const { cookie } = await h.signIn();
+      await readAndLeave(cookie, await create(cookie));
+      const id = await create(cookie);
+      await readAndLeave(cookie, id);
+      expect((await credits(cookie)).balance).toBe(5);
+      finish.now = true;
+      expect((await events(await read(cookie, id))).at(-1)?.type).toBe("done");
+      expect((await credits(cookie)).balance).toBe(5);
+      expect(((await (await api.get("cat", id)).json()) as { status: string }).status).toBe("ready");
+    });
+
+    it("还没看到正文就断开：不限次数，全退", async () => {
+      const h = install({
+        writer: writer(async function* (ctx): AsyncGenerator<ReadingEvent> {
+          while (!ctx.signal?.aborted) await new Promise((r) => setTimeout(r, 5));
+        }),
+      });
+      const { cookie } = await h.signIn();
+      const id = await create(cookie);
+      for (let i = 0; i < 3; i++) {
+        const reader = (await read(cookie, id)).body!.getReader();
+        await reader.read(); // lore
+        await reader.cancel();
+        await expect.poll(async () => (await credits(cookie)).balance).toBe(15);
+      }
+    });
+
+    it("降级之后断开：给不出完整的 AI 解读，照样不限次数全退", async () => {
+      const h = install({
+        writer: writer(async function* (): AsyncGenerator<ReadingEvent> {
+          yield { type: "delta", data: { sectionKey: "overview", text: "半截" } };
+          yield { type: "degraded", data: { reason: "model_error", fallback: "rules" } };
+          await new Promise((r) => setTimeout(r, 200));
+        }),
+      });
+      const { cookie } = await h.signIn();
+      const id = await create(cookie);
+      for (let i = 0; i < 3; i++) {
+        const reader = (await read(cookie, id)).body!.getReader();
+        let raw = "";
+        while (!raw.includes('"degraded"')) raw += new TextDecoder().decode((await reader.read()).value);
+        await reader.cancel();
+        await expect.poll(async () => (await credits(cookie)).pending).toBe(false);
+        expect((await credits(cookie)).balance).toBe(15);
+      }
+    });
+
+    it("连着不读、想拖到被当成崩溃退掉：到点就断，按看到正文断开算", async () => {
+      const h = install({ writer: slowFinish({ now: false }), generationLockMs: 60 });
+      const { cookie } = await h.signIn();
+      await readAndLeave(cookie, await create(cookie)); // 今天的一次用掉
+      const id = await create(cookie);
+      const reader = (await read(cookie, id)).body!.getReader();
+      for (let i = 0; i < 4; i++) await reader.read(); // 看到了几段正文，之后不读也不关
+      await expect.poll(async () => (await credits(cookie)).pending).toBe(false);
+      expect((await credits(cookie)).balance).toBe(5);
+      h.clock.set("2026-12-10T04:30:00Z"); // 过了「陈旧」的时限，也没有东西可退
+      h.rt.housekeep();
+      expect((await credits(cookie)).balance).toBe(5);
+    });
+  });
+
   it.each([
     ["响应还没开始发就断了（Next 会丢下响应体，不读也不取消）", false],
     ["请求进来时已经断了", true],

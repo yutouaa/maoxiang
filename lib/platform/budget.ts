@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { ModelAdapter, ModelRequest, ModelUsage } from "@/lib/contracts";
+import { isModelError, type ModelAdapter, type ModelRequest, type ModelUsage } from "@/lib/contracts";
 import type { BudgetBreaker } from "./guards";
 import { dayKey } from "./sqlite";
 
@@ -37,29 +37,53 @@ const charsOf = (req: ModelRequest): number =>
   req.messages.reduce((n, m) => n + (typeof m.content === "string" ? m.content.length : m.content.reduce((k, p) => k + (p.type === "text" ? p.text.length : 800), 0)), 0);
 
 /**
- * 给模型适配器套一层用量计量：每次调用结束后把 token 数记到预算里。
+ * 请求多半已经在上游跑过、会算钱的失败：取消、超时、断流，以及回了话但用不了的（内容为空、不是合法 JSON）。
+ * 被直接拒绝的（4xx、5xx、限流、配置不对）和连都没连上的不算：上游故障时照记，几百次失败就会把当天的预算耗光，
+ * 故障过去了全站还停在规则版。
+ */
+const BILLED_FAILURES: ReadonlySet<string> = new Set(["aborted", "timeout", "stream_interrupted", "empty_content", "invalid_json"]);
+const wasBilled = (e: unknown): boolean => isModelError(e) && (BILLED_FAILURES.has(e.code) || (e.status !== undefined && e.status < 400));
+
+/** 没有用量、也不知道写了多少的调用：提示词按字数估，输出按这次允许的上限算，宁可多记。 */
+const worstCase = (req: ModelRequest, e?: unknown): number =>
+  tokensOf(null, charsOf(req)) + (req.maxOutputTokens ?? 0) + ((isModelError(e) ? e.reasoningTokens : null) ?? 0);
+
+/**
+ * 给模型适配器套一层用量计量：每次调用不管成败，结束后都把 token 数记到预算里（没花钱的失败除外）。
  * 适配器内部的重试不会逐次计入（只记最终那次的用量），所以预算是略偏低的估计，留足余量即可。
  */
 export function withUsageMeter(inner: ModelAdapter, budget: BudgetBreaker, now: () => Date): ModelAdapter {
   return {
     info: inner.info,
     async complete(req) {
-      const r = await inner.complete(req);
-      budget.record(tokensOf(r.usage, charsOf(req) + r.text.length), now());
-      return r;
+      if (req.signal?.aborted) return inner.complete(req); // 还没发出去就取消了：适配器自己会抛，不记
+      try {
+        const r = await inner.complete(req);
+        budget.record(tokensOf(r.usage, charsOf(req) + r.text.length), now());
+        return r;
+      } catch (e) {
+        if (wasBilled(e)) budget.record(worstCase(req, e), now());
+        throw e;
+      }
     },
     async *stream(req) {
+      if (req.signal?.aborted) return yield* inner.stream(req);
       let usage: ModelUsage | null = null;
       let outChars = 0;
+      let failure: unknown;
       try {
         for await (const ev of inner.stream(req)) {
           if (ev.type === "usage") usage = ev.usage;
           if (ev.type === "delta") outChars += ev.text.length;
           yield ev;
         }
+      } catch (e) {
+        failure = e;
+        throw e;
       } finally {
-        // 中途取消或出错也要记：已经发出去的请求与收到的内容是花了钱的（没有 usage 时按字数估）
+        // 中途取消（调用方不再往下读，没有异常）或出错也要记：已经发出去的请求与收到的内容是花了钱的
         if (outChars > 0 || usage) budget.record(tokensOf(usage, charsOf(req) + outChars), now());
+        else if (failure === undefined || wasBilled(failure)) budget.record(worstCase(req, failure), now());
       }
     },
   };
