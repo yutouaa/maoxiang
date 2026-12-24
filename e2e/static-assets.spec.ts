@@ -22,6 +22,13 @@ test.describe("静态图的缓存头与请求 id", () => {
     expect(res.headers()["x-request-id"]).toBeUndefined();
   });
 
+  test("图片优化接口是关着的：站内图片、分享卡地址都取不到", async ({ request }) => {
+    for (const src of ["/art/damask.webp", "/api/brand/og.png"]) {
+      const res = await request.get(`/_next/image?url=${encodeURIComponent(src)}&w=640&q=75`);
+      expect(res.status(), src).toBe(404);
+    }
+  });
+
   test("页面与接口仍带 x-request-id", async ({ request }) => {
     for (const path of ["/cat", "/api/health"]) expect((await request.get(path)).headers()["x-request-id"], path).toBeTruthy();
   });

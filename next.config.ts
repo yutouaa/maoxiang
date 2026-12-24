@@ -44,6 +44,9 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   // 含原生依赖或 wasm 的包不进打包，运行时直接 require
   serverExternalPackages: ["sharp", "@resvg/resvg-js"],
+  // 站内没有用 next/image。不关的话 /_next/image 仍对外开着：谁都能让服务器缩图，还会把缩过的分享卡另存一份缓存，
+  // 结果删除后从那里仍取得到。设成不优化，这个地址就直接 404
+  images: { unoptimized: true },
   async headers() {
     return [
       {

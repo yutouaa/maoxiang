@@ -54,7 +54,7 @@ describe("照片处理：sanitizePhoto", () => {
   });
 
   it(`长边缩到 ${MAX_LONG_EDGE} 以内，小图不放大`, async () => {
-    const big = new Uint8Array(await sharp({ create: { width: 4000, height: 3000, channels: 3, background: "#888" } }).jpeg().toBuffer());
+    const big = new Uint8Array(await sharp({ create: { width: 2800, height: 2100, channels: 3, background: "#888" } }).jpeg().toBuffer());
     const r = await sanitizePhoto({ bytes: big, mimeType: "image/jpeg" });
     expect(r.ok && [r.width, r.height]).toEqual([1280, 960]);
     const small = await sanitizePhoto({ bytes: await jpegWithGps(100, 80), mimeType: "image/jpeg" });
@@ -77,6 +77,22 @@ describe("照片处理：sanitizePhoto", () => {
     expect(bomb.byteLength).toBeLessThan(2 * 1024 * 1024); // 小文件，巨大画面
     const r = await sanitizePhoto({ bytes: bomb, mimeType: "image/jpeg" });
     expect(r).toEqual({ ok: false, failure: "too_many_pixels" });
+  });
+
+  it("隔行扫描或 16 位的 PNG：拒绝，不解码（几百 KB 就能占上百 MB 内存）", async () => {
+    const make = (space: "srgb" | "rgb16", progressive: boolean) =>
+      sharp({ create: { width: 64, height: 48, channels: 4, background: "#c87828" } }).toColourspace(space).png({ progressive }).toBuffer();
+    for (const [space, interlaced] of [["srgb", true], ["rgb16", false], ["rgb16", true]] as const) {
+      const bytes = new Uint8Array(await make(space, interlaced));
+      const head = await sharp(bytes).metadata();
+      expect([head.depth, head.isProgressive]).toEqual([space === "rgb16" ? "ushort" : "uchar", interlaced]);
+      expect(await sanitizePhoto({ bytes, mimeType: "image/png" })).toEqual({ ok: false, failure: "unsupported_encoding" });
+    }
+    expect((await sanitizePhoto({ bytes: new Uint8Array(await make("srgb", false)), mimeType: "image/png" })).ok).toBe(true);
+    // 渐进式 JPEG 很常见，照收
+    const jpeg = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#c87828" } }).jpeg({ progressive: true }).toBuffer();
+    expect((await sharp(jpeg).metadata()).isProgressive).toBe(true);
+    expect((await sanitizePhoto({ bytes: new Uint8Array(jpeg), mimeType: "image/jpeg" })).ok).toBe(true);
   });
 
   it("不是图片、被截断：无法解码", async () => {

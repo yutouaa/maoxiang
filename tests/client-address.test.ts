@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientAddress, trustedProxyHops } from "@/lib/platform/client-address";
+import { clientAddress, sourceOf, trustedProxyHops } from "@/lib/platform/client-address";
 import { clientKey } from "@/lib/platform/http";
 
 const h = (init: Record<string, string>) => new Headers(init);
@@ -39,6 +39,30 @@ describe("请求方地址（限流计数的依据）", () => {
   });
 });
 
+describe("归并成来源（sourceOf）", () => {
+  it("IPv6 只看前 64 位：同一网段换尾号还是同一个来源，写法不同也一样", () => {
+    const same = ["2001:db8:1:2::1", "2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:0DB8:0001:0002:0:0:0:9", "[2001:db8:1:2::7]", "[2001:db8:1:2::7]:51234", "2001:db8:1:2::5%eth0"];
+    expect(new Set(same.map(sourceOf))).toEqual(new Set(["2001:db8:1:2::/64"]));
+    expect(sourceOf("2001:db8:1:3::1")).toBe("2001:db8:1:3::/64");
+    expect(sourceOf("::1")).toBe("0:0:0:0::/64");
+    expect(sourceOf("2001:db8::")).toBe("2001:db8:0:0::/64");
+  });
+
+  it("IPv4 按整个地址；套在 IPv6 里的写法、带端口的写法与直接写的是同一个来源", () => {
+    for (const a of ["203.0.113.9", "203.0.113.9:4431", "::ffff:203.0.113.9", "::ffff:cb00:7109", "[::FFFF:203.0.113.9]:80"]) expect(sourceOf(a), a).toBe("203.0.113.9");
+    expect(sourceOf("203.0.113.10")).not.toBe(sourceOf("203.0.113.9"));
+  });
+
+  it("认不出是地址的原样返回", () => {
+    for (const a of ["unknown", "1.2.3", "2001:db8", "_hidden", "::ffff:999.1.1.1", ""]) expect(sourceOf(a)).toBe(a);
+  });
+
+  it("clientAddress 给的已经是归并后的来源", () => {
+    expect(clientAddress(h({ "x-forwarded-for": "1.1.1.1, 2001:db8:1:2:aaaa::1" }), 1)).toBe("2001:db8:1:2::/64");
+    expect(clientAddress(h({ "x-real-ip": "2001:db8:1:2:bbbb::1" }), 1)).toBe("2001:db8:1:2::/64");
+  });
+});
+
 describe("clientKey", () => {
   const req = (xff?: string) => new Request("http://localhost/x", { headers: xff ? { "x-forwarded-for": xff } : {} });
 
@@ -55,6 +79,11 @@ describe("clientKey", () => {
     expect(clientKey(req("203.0.113.10"), "salt")).not.toBe(a);
     expect(clientKey(req("203.0.113.9"), "other")).not.toBe(a);
     expect(a).not.toContain("203");
+  });
+
+  it("同一段 IPv6 里换着尾号来，落在同一个桶", () => {
+    const keys = new Set(Array.from({ length: 30 }, (_, i) => clientKey(req(`2001:db8:1:2::${(i + 1).toString(16)}`), "salt")));
+    expect(keys.size).toBe(1);
   });
 
   it("没有任何代理头时归到同一个桶", () => {
