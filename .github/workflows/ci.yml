@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+# 只读：安装依赖会执行第三方脚本，令牌不该能改仓库
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
