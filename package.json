@@ -71,7 +71,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
     "fonteditor-core": "2.6.3",
-    "license-checker-rseidelsohn": "4.4.2",
+    "license-checker-rseidelsohn": "5.0.1",
     "lunar-javascript": "1.7.9",
     "subset-font": "2.10.0",
     "tailwindcss": "4.3.5",
