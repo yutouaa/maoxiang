@@ -9,6 +9,7 @@
  * 2. POST   /api/{species}/readings/{id}/photo    （可选）上传照片，返回识别结果；质检不过也是 200，status 为 rejected
  * 3. PUT    /api/{species}/readings/{id}/features 用户手改特征（全量替换）
  * 4. POST   /api/{species}/readings/{id}/reading  生成解读，NDJSON 事件流；已完成的记录再 POST 会重放，不再调模型
+ *    2、3、4 只认起盘的人：结果在登录的账号名下，或带着 header X-Delete-Token；否则 403
  * 5. GET    /api/{species}/readings/{id}          取记录（刷新恢复、结果页、分享页）
  * 6. DELETE /api/{species}/readings/{id}          凭 header X-Delete-Token 删除，成功 204
  */

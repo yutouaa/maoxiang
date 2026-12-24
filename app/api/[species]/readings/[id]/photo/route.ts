@@ -1,4 +1,4 @@
-import { MAX_PHOTO_BYTES, PHOTO_FIELD } from "@/lib/contracts";
+import { DELETE_TOKEN_HEADER, MAX_PHOTO_BYTES, PHOTO_FIELD } from "@/lib/contracts";
 import { userIdForAction } from "@/lib/platform/auth-http";
 import { clientKey, errorBody, jsonResponse, readBodyCapped } from "@/lib/platform/http";
 import { handle } from "@/lib/platform/route";
@@ -6,7 +6,7 @@ import { handle } from "@/lib/platform/route";
 /** 表单边界与字段头等开销，留在照片上限之外。 */
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
-/** POST /api/{species}/readings/{id}/photo：multipart 字段 photo，≤ 2 MB；质检不过也是 200（status 为 rejected）。 */
+/** POST /api/{species}/readings/{id}/photo：multipart 字段 photo，≤ 2 MB；质检不过也是 200（status 为 rejected）。只有起盘的人能传。 */
 export async function POST(req: Request, { params }: { params: Promise<{ species: string; id: string }> }) {
   return handle(req, async (rt) => {
     const { species, id } = await params;
@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ species
     }
     if (!(file instanceof File)) return jsonResponse(errorBody("invalid_input", "请求里没有照片"), 400);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const features = await rt.orchestrator.uploadPhoto(species, id, { bytes, mimeType: file.type }, { client: clientKey(req), signal: req.signal, ownerId });
+    const features = await rt.orchestrator.uploadPhoto(species, id, { bytes, mimeType: file.type }, { client: clientKey(req), signal: req.signal, ownerId, deleteToken: req.headers.get(DELETE_TOKEN_HEADER) });
     return jsonResponse(features);
   });
 }

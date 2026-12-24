@@ -9,7 +9,7 @@ export const ERROR_CODES = [
   "invalid_input", // 请求体不符合契约，或违反输入规则（未来日期等）
   "unknown_species", // 物种不存在或未启用
   "not_found", // 记录不存在、已删除或已过期
-  "forbidden", // 删除凭证不对
+  "forbidden", // 不是起盘的人，或删除凭证不对
   "conflict", // 状态不允许：如解读正在生成
   "invalid_features", // 特征名或取值不在该物种的词表里
   "photo_too_large", // 照片超过大小上限

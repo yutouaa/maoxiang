@@ -4,7 +4,7 @@
  */
 import { API_PATHS } from "@/lib/contracts/api-paths";
 import { readEventStream, type StreamEvent } from "@/lib/contracts/events";
-import { request } from "./client";
+import { ownerHeaders, request } from "./client";
 import { ApiError } from "./errors";
 
 /**
@@ -13,7 +13,7 @@ import { ApiError } from "./errors";
  */
 export async function* streamReading(species: string, id: string, signal?: AbortSignal): AsyncGenerator<StreamEvent> {
   // 不设响应头超时（传 null）：解读本身可以很久，断流由下面的「没等到 done 或 error」判断
-  const res = await request(API_PATHS.reading(species, id), { method: "POST", signal }, null);
+  const res = await request(API_PATHS.reading(species, id), { method: "POST", headers: ownerHeaders(id), signal }, null);
   const body = res.body;
   if (!body) throw new ApiError("stream_interrupted", "解读中断了，请重试。", 0);
   let ended = false;

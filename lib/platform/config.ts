@@ -187,7 +187,7 @@ export interface PlatformConfig {
   databasePath: string;
   retentionDays: number;
   /** 同一请求方每天（Asia/Shanghai 日历日）各类请求的上限，0 为不限。 */
-  dailyLimits: { create: number; photo: number; reading: number };
+  dailyLimits: { create: number; photo: number; reading: number; edit: number };
   /** 全局并发上限，0 为不限。 */
   concurrency: { photo: number; reading: number };
   /** 每日模型 token 预算，0 为不限。用尽后解读走规则版、照片质检失败即关闭。 */
@@ -211,6 +211,7 @@ export function loadPlatformConfig(env: Env = process.env): PlatformConfig {
       create: intVar(env, "RATE_DAILY_CREATE", 30, problems, 0, 100_000),
       photo: intVar(env, "RATE_DAILY_PHOTO", 30, problems, 0, 100_000),
       reading: intVar(env, "RATE_DAILY_READING", 20, problems, 0, 100_000),
+      edit: intVar(env, "RATE_DAILY_EDIT", 300, problems, 0, 100_000),
     },
     concurrency: {
       photo: intVar(env, "MAX_CONCURRENT_PHOTOS", 4, problems, 0, 1000),

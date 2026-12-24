@@ -59,6 +59,12 @@ describe("改正识别结果的匿名计数", () => {
     expect(modelCorrections(before, after, false)).toEqual([]);
   });
 
+  it("一次勾上三个以上的不记：取值的组合数没有上限，计数表会越长越大", () => {
+    const pick = (n: number) => ["纯黄", "纯黑", "纯白", "三花"].slice(0, n).map((value) => ({ feature: "毛色", value }));
+    expect(modelCorrections([model("毛色", "纯貍")], pick(3), true)).toHaveLength(1);
+    expect(modelCorrections([model("毛色", "纯貍")], pick(4), true)).toEqual([]);
+  });
+
   it("用户自己选过的再改，不算纠正模型", () => {
     const before = [{ feature: "毛色", value: "纯黄", confidence: 1, source: "user" as const }];
     expect(modelCorrections(before, [{ feature: "毛色", value: "纯黑" }], true)).toEqual([]);

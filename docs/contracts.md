@@ -37,6 +37,7 @@
 
 - 结果页与分享链接：`/{species}/r/{id}`（`resultPath`）。链接只带结果编号，不带生日。
 - `deleteToken` 只在创建时返回一次，服务端只存哈希。
+- **步骤 2、3、4 只认起盘的人**：结果在登录的账号名下，或请求带着 `X-Delete-Token`（创建时返回的那个）。都不满足是 403 `forbidden`；编号会随分享链接流出去，光有编号只能读。写好的结果再 POST 步骤 4 只是重放，不核对。前端由 `components/api/client.ts` 的 `ownerHeaders` 自动带上。
 - `GET` 返回的 `input` 是 `{ name, sex, mode }`，**不含生日**；三柱已足够展示。
 - 步骤 2 之前可以直接做步骤 3（没有照片，纯手选）：此时 `features.status` 为 `manual`，`quality` 为 `null`。
 - 非流式错误统一 JSON：`{ "error": { "code": "...", "message": "中文，可直接展示" } }`，状态码见下表。
@@ -50,7 +51,7 @@
 | `invalid_input` | 400 | 请求体不符合契约，或违反输入规则（未来日期、到家日晚于今天、到家日早于出生月） |
 | `unknown_species` | 404 | 物种不存在或未启用 |
 | `not_found` | 404 | 记录不存在、已删除或已过期 |
-| `forbidden` | 403 | 删除凭证不对 |
+| `forbidden` | 403 | 不是起盘的人，或删除凭证不对 |
 | `conflict` | 409 | 状态不允许（如解读正在生成） |
 | `invalid_features` | 400 | 特征名或取值不在该物种词表里 |
 | `photo_too_large` | 413 | 照片超过上限 |

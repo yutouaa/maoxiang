@@ -62,7 +62,7 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 ## 本机记录
 
-`components/api/local.ts` 在 localStorage 记 `maoxiang.readings.v1`：结果编号、物种、猫名、删除凭证、创建时间，**不含生日**。删除结果时凭证不在本机会说明「只能在起盘的设备上删除」，不发请求。
+`components/api/local.ts` 在 localStorage 记 `maoxiang.readings.v1`：结果编号、物种、猫名、删除凭证、创建时间，**不含生日**。删除结果时凭证不在本机会说明「只能在起盘的设备上删除」，不发请求。 传照片、改面相、生成解读也带上这个凭证，服务端据此认出起盘的人（见 [contracts.md](contracts.md)）；localStorage 写不进时，刚起盘的凭证留在内存里，刷新前都有效。
 
 ## 分享位与分享预览（T6）
 

@@ -35,7 +35,7 @@ export function installRuntime(overrides: RuntimeOverrides = {}): Harness {
   const { env, ...rest } = overrides;
   const rt = createRuntime({
     // 测试用内存库；限流与预算默认关闭、起盘不要求登录（专门的测试再打开）
-    env: { AUTH_REQUIRE_LOGIN: "0", MODEL_MODE: "mock", DATABASE_PATH: ":memory:", SMS_FAKE_ECHO: "0", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", DAILY_TOKEN_BUDGET: "0", ...env },
+    env: { AUTH_REQUIRE_LOGIN: "0", MODEL_MODE: "mock", DATABASE_PATH: ":memory:", SMS_FAKE_ECHO: "0", RATE_DAILY_CREATE: "0", RATE_DAILY_PHOTO: "0", RATE_DAILY_READING: "0", RATE_DAILY_EDIT: "0", DAILY_TOKEN_BUDGET: "0", ...env },
     clock: clock as Clock,
     housekeeping: false,
     log: createLogger({ sink: (l) => logs.push(l), level: "debug" }),
@@ -59,9 +59,21 @@ export const catInput = (over: Record<string, unknown> = {}) => ({
 });
 export const dogInput = (over: Record<string, unknown> = {}) => catInput({ species: "fixture-dog", name: "旺财", ...over });
 
+/**
+ * 起盘时拿到的删除凭证，编号 → 凭证。改草稿的请求默认带上它，和起盘的那台设备一样；
+ * 要扮别人，就在请求头里显式写 x-delete-token（空串等于不带）。
+ */
+const tokens = new Map<string, string>();
+const ownerHeaders = (id: string, headers: Record<string, string>) => {
+  const own = tokens.get(id);
+  return { ...(own ? { "x-delete-token": own } : {}), ...headers };
+};
+/** 不带凭证：点开别人链接的人 */
+export const NO_TOKEN = { "x-delete-token": "" };
+
 export const api = {
-  create: (species: string, body: unknown, headers: Record<string, string> = {}) =>
-    createRoute.POST(
+  create: async (species: string, body: unknown, headers: Record<string, string> = {}) => {
+    const res = await createRoute.POST(
       new Request(url(`/api/${species}/readings`), {
         method: "POST",
         // 真实请求一定带 Host；同源检查拿它与 Origin 比
@@ -69,7 +81,13 @@ export const api = {
         body: typeof body === "string" ? body : JSON.stringify(body),
       }),
       ctx({ species }),
-    ),
+    );
+    if (res.status === 200) {
+      const { id, deleteToken } = (await res.clone().json()) as { id: string; deleteToken: string };
+      tokens.set(id, deleteToken);
+    }
+    return res;
+  },
   get: (species: string, id: string) => recordRoute.GET(new Request(url(`/api/${species}/readings/${id}`)), ctx({ species, id })),
   del: (species: string, id: string, token?: string) =>
     recordRoute.DELETE(
@@ -79,19 +97,19 @@ export const api = {
   photo: (species: string, id: string, bytes: Uint8Array | null, mimeType = "image/jpeg", headers: Record<string, string> = {}) => {
     const form = new FormData();
     if (bytes) form.set("photo", new File([bytes as BlobPart], "p", { type: mimeType }));
-    return photoRoute.POST(new Request(url(`/api/${species}/readings/${id}/photo`), { method: "POST", headers, body: form }), ctx({ species, id }));
+    return photoRoute.POST(new Request(url(`/api/${species}/readings/${id}/photo`), { method: "POST", headers: ownerHeaders(id, headers), body: form }), ctx({ species, id }));
   },
-  features: (species: string, id: string, body: unknown) =>
+  features: (species: string, id: string, body: unknown, headers: Record<string, string> = {}) =>
     featuresRoute.PUT(
       new Request(url(`/api/${species}/readings/${id}/features`), {
         method: "PUT",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", host: "localhost", ...ownerHeaders(id, headers) },
         body: JSON.stringify(body),
       }),
       ctx({ species, id }),
     ),
   reading: (species: string, id: string, signal?: AbortSignal, headers: Record<string, string> = {}) =>
-    readingRoute.POST(new Request(url(`/api/${species}/readings/${id}/reading`), { method: "POST", signal, headers }), ctx({ species, id })),
+    readingRoute.POST(new Request(url(`/api/${species}/readings/${id}/reading`), { method: "POST", signal, headers: ownerHeaders(id, headers) }), ctx({ species, id })),
 };
 
 export async function createOk(species: string, body: unknown): Promise<CreateReadingResponse> {

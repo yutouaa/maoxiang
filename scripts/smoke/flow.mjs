@@ -46,7 +46,7 @@ export async function runFlow(base) {
 
   if (created) {
     await step('生成解读（事件流）', async () => {
-      const r = await post(`/api/${SPECIES}/readings/${state.id}/reading`)
+      const r = await post(`/api/${SPECIES}/readings/${state.id}/reading`, undefined, { 'x-delete-token': state.token })
       if (r.status !== 200) return [`状态码 ${r.status}`]
       if (!(r.headers.get('content-type') ?? '').includes('x-ndjson')) return [`Content-Type 是 ${r.headers.get('content-type')}`]
       const types = (await r.text()).split('\n').filter(Boolean).map((l) => JSON.parse(l).type)

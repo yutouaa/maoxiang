@@ -18,7 +18,7 @@ export function startServer({ mode = 'dev', port = 3200, timeoutMs = 240_000 } =
   const server = spawn(cmd, args, {
     cwd: ROOT,
     // 内存库：不留文件、不留记录；日限额设 0（不限），免得反复冒烟撞上 429
-    env: { ...process.env, MODEL_MODE: 'mock', NEXT_TELEMETRY_DISABLED: '1', DATABASE_PATH: ':memory:', RATE_DAILY_CREATE: '0', RATE_DAILY_PHOTO: '0', RATE_DAILY_READING: '0', AUTH_REQUIRE_LOGIN: '0' },
+    env: { ...process.env, MODEL_MODE: 'mock', NEXT_TELEMETRY_DISABLED: '1', DATABASE_PATH: ':memory:', RATE_DAILY_CREATE: '0', RATE_DAILY_PHOTO: '0', RATE_DAILY_READING: '0', RATE_DAILY_EDIT: '0', AUTH_REQUIRE_LOGIN: '0' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: process.platform !== 'win32',
   })
