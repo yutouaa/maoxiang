@@ -57,8 +57,15 @@ export function ndjsonResponse(opened: OpenedReading, abort: AbortController): R
   const encoder = new TextEncoder();
   const iterator = opened.events;
   let stopped: Promise<void> | undefined;
+  // 到点就按断开处理：只连着、不往下读的，不能一直占着锁、名额和那笔还没结的点数
+  const expiry = opened.maxMs === undefined ? undefined : setTimeout(() => abort.abort(), opened.maxMs);
+  expiry?.unref();
+  const dispose = () => {
+    clearTimeout(expiry);
+    opened.dispose();
+  };
   // 先等生成器自己停下再 dispose：提早放锁，旧的写作器还没停、同一份就能再开一个
-  const stop = bindRequestContext(() => (stopped ??= iterator.return(undefined).then(opened.dispose, opened.dispose)));
+  const stop = bindRequestContext(() => (stopped ??= iterator.return(undefined).then(dispose, dispose)));
   if (abort.signal.aborted) void stop();
   else abort.signal.addEventListener("abort", () => void stop(), { once: true });
   // pull、cancel 由读取方（HTTP 服务器）驱动，不在请求的调用栈里：绑上请求上下文，流里的日志才带请求 id
@@ -68,12 +75,12 @@ export function ndjsonResponse(opened: OpenedReading, abort: AbortController): R
         const { value, done } = await iterator.next();
         if (done) {
           controller.close();
-          opened.dispose();
+          dispose();
           return;
         }
         controller.enqueue(encoder.encode(encodeEvent(value as StreamEvent)));
       } catch {
-        opened.dispose();
+        dispose();
         controller.error(new Error("事件流中断"));
       }
     }),

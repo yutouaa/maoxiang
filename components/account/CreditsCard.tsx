@@ -96,7 +96,7 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
                   {balance} 点
                 </p>
                 <p className="mt-2 leading-7 text-paper-dim">
-                  {left > 0 ? `还够解读 ${left} 次，` : "不够一次解读，"}每次用 {READING_COST} 点；没拿到完整的 AI 解读会自动退回。
+                  {left > 0 ? `还够解读 ${left} 次，` : "不够一次解读，"}每次用 {READING_COST} 点；没写成会自动退回，中途关掉的每天退一次。
                   {left === 0 && TOP_UP_NOTE}
                 </p>
               </>

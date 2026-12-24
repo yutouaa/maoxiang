@@ -53,7 +53,8 @@ import type { ReadingStore, StoredReading } from "./store";
  * - 写作器给的 reading 必须通过 schema 与引文不变式才会发给前端，否则换成兜底的规则版；
  * - 生日只在创建时用于排盘，不落库；照片只在内存里传给看图适配器；
  * - 草稿只有起盘的人能动（传照片、改特征、生成解读），编号会随分享链接流出去，光有编号不算数；
- * - 点数在调模型之前扣，只有存下完整的 AI 解读才算用掉，其余任何结局都退回。
+ * - 点数在调模型之前扣，存下完整的 AI 解读才算用掉，没写成就退回；
+ *   看到了 AI 写的正文再断开的，每个账号每天只退一次（见 CreditGate.settleCut）。
  */
 
 export interface RequestContext {
@@ -91,6 +92,11 @@ export interface OpenedReading {
   events: AsyncGenerator<StreamEvent>;
   /** 释放解读锁与准入名额；幂等。流自然结束、出错、被取消都会调用，路由在取消时也应调用。 */
   dispose(): void;
+  /**
+   * 最长开多久（毫秒），到点由路由按断开处理。比解读锁先到：不然连着不读的人能把锁和那笔扣点拖到「陈旧」，
+   * 被当成崩溃留下的退掉。重放已写好的解读没有这个限制。
+   */
+  maxMs?: number;
 }
 
 const NO_FEATURES_MODEL = { provider: "none", name: "none", promptVersion: "-" } as const;
@@ -151,7 +157,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
   };
 
   const admit = (kind: AdmitKind, ctx: RequestContext) => {
-    const a = guard.admit(kind, { client: ctx.client });
+    const a = guard.admit(kind, { client: ctx.client, account: ctx.ownerId });
     if (!a.ok) throw new RateLimitedError(a.retryAfterSec);
     return a;
   };
@@ -433,22 +439,25 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       throw e;
     }
     let settled = false;
-    /** 结这一次的账，只结一次。存完解读马上结；没走到那一步（出错、断开）由 dispose 退回。 */
-    const settle = (delivered: boolean) => {
+    /** AI 写的正文已经发出去过，而且没有降级：这时断开，和没看到就断开的不一样算。 */
+    let sawText = false;
+    /** 结这一次的账，只结一次。存完解读马上结；没走到那一步（出错、断开）由 dispose 结。 */
+    const settle = (outcome: "delivered" | "failed" | "cut") => {
       if (settled) return;
       settled = true;
       try {
-        credits.settle(id, delivered);
+        if (outcome === "cut") credits.settleCut(id);
+        else credits.settle(id, outcome === "delivered");
       } catch (e) {
         // 未完成的那条还在库里，定时清理会补上，不影响这次的响应
-        log.error("credits.settle_failed", { id, delivered, message: e instanceof Error ? e.message : String(e) });
+        log.error("credits.settle_failed", { id, outcome, message: e instanceof Error ? e.message : String(e) });
       }
     };
     let disposed = false;
     const dispose = () => {
       if (disposed) return;
       disposed = true;
-      settle(false);
+      settle(sawText ? "cut" : "failed");
       locks.delete(id);
       admission.release();
     };
@@ -491,6 +500,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
             if (ev.type === "degraded") {
               if (degradedSeen) continue;
               degradedSeen = true;
+              sawText = false; // 降级了就给不出完整的 AI 解读，这时断开照样全退
               yield ev;
             } else if (ev.type === "reading") {
               const r = readingSchema.safeParse(ev.data);
@@ -505,6 +515,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
               break;
             } else {
               if (degradedSeen) continue; // degraded 之后不再收 delta、reset
+              if (ev.type === "delta") sawText = true;
               yield ev;
             }
           }
@@ -517,6 +528,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
         if (!reading) {
           failure ??= "model_error";
+          sawText = false;
           if (!degradedSeen) {
             degradedSeen = true;
             yield { type: "degraded", data: { reason: failure, fallback: "rules" } };
@@ -525,7 +537,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         }
 
         deps.store.complete(id, reading);
-        settle(reading.generatedBy === "llm"); // 降级成规则版的退回；在发 reading 之前结，前端随后读到的余额就是对的
+        settle(reading.generatedBy === "llm" ? "delivered" : "failed"); // 降级成规则版的退回；在发 reading 之前结，前端随后读到的余额就是对的
         log.info("reading.done", {
           species,
           id,
@@ -538,14 +550,14 @@ export function createOrchestrator(deps: OrchestratorDeps) {
         yield doneEvent;
       } catch (e) {
         log.error("reading.failed", { species, id, message: e instanceof Error ? e.message : String(e) });
-        settle(false);
+        settle("failed");
         yield { type: "error", data: { code: "internal", message: "服务出了点问题，请稍后再试" } };
       } finally {
         dispose();
       }
     })();
 
-    return { events, dispose };
+    return { events, dispose, maxMs: Math.floor(lockMs * 0.9) };
   }
 
   // ------------------------------------------------------------------ 5、6. 读取与删除
