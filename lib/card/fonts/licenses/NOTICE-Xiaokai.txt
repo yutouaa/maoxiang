@@ -1,0 +1,13 @@
+网页标题用的两款小楷，都不是开源许可，是作者声明的免费商用。本站把它们裁成网页用的分片，
+调了字的大小和位置，第二款还精简了轮廓上看不出差别的点；没有改写字形，也不单独分发字体。
+
+一、宋仁宗内府小楷（SongRenzongNeifuXiaokai），Version 0.1，25-11-2026
+    版权栏原文：润植家艺术工作室（可关注公众号免费商用)
+    设计：杨柳　　网址：http://www.runzhijia.art
+    来源：由项目所有者提供的字体文件，并确认可以商用
+
+二、演示悠然小楷（slideyouran），Version 1.000
+    版权栏原文：Copyright © 2020 by keynoteart x mengxiangyuan x QiuyePPT. All rights reserved.
+    作者：人生哥 × 孟祥媛
+    授权：作者声明「演示悠然小楷献给全社会永久免费使用，包括商用」，企业、个人均可免费商用，用途含网站
+    见 https://www.zishuai.com/freefonts/3521.html

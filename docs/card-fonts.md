@@ -43,33 +43,42 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 - `lib/card/fonts/*.ttf`：satori 用
 - `lib/card/fonts/*.glyphs.txt`：每个字体实际覆盖的字符表，运行时用来过滤猫名
 - `lib/card/fonts/manifest.json`：源包版本、源文件 SHA-256、输出体积、输入指纹
-- `public/fonts/kai.css`、`song.css`、`kai-*.woff2`、`song-*.woff2` 与 `OFL-*.txt`：网页楷体、宋体的分片及其许可文本（OFL 要求随字体分发）
+- `public/fonts/kai.css`、`song.css`、`kai-*.woff2`、`song-*.woff2`、`youran-*.woff2` 与许可文本：网页楷体、标题小楷的分片及其许可文本（OFL 要求随字体分发；小楷的授权说明在 `NOTICE-Xiaokai.txt`）
 
 ## 网页字体
 
-全站两种字（`app/theme.css`，用户 2026-12-23 在三版对比里选定）：宋体写标题、按钮、干支，楷体写正文、说明与古籍引文，不再用系统黑体。`app/layout.tsx` 用 `<link>` 引 `public/fonts/song.css`、`kai.css`。
+全站两种字（`app/theme.css`）：毛笔小楷写标题、按钮、干支，楷体写正文、说明与古籍引文，不用系统黑体。`app/layout.tsx` 用 `<link>` 引 `public/fonts/song.css`、`kai.css`。
 
-- 楷体把本站的 `"Maoxiang Kai"` 排在系统楷体前面：Windows 的楷体笔画细，正文大小时发虚，各台设备看到的也不一样。系统楷体只在字体没下完时顶一下。
-- 宋体先认系统里的思源宋体（同一套字形，装了就不下载），再用 `"Maoxiang Song"`。
-- 两种字都自带空格（`spaceIn`），并各写一组 `metrics`（`ascent-override`、`descent-override`）：行高与基线由自己的字体定，不落到系统字体上；两组的总高相同，宋体的字面略高，所以放低约 0.04em。按钮（宋体）和下拉（楷体）并排时，字才在同一条线上。Safari 不认 `ascent-override`，会差 1px 左右。
+- **两种都只用常规粗细，标题靠大小、颜色和字距分层，不靠加粗。** 2026-12-23 用户看了自己电脑（一倍屏）上的截图说「感觉很硬」：思源宋体 SemiBold 横平竖直，霞鹜文楷的加粗那一份在一倍屏上笔锋糊掉，每一笔都成了一样粗的直杠。`body` 上写了 `font-synthesis-weight: none`，系统字体顶着的那一下也不会人工加粗。
+- **比较字体时按一倍屏截图**（`deviceScaleFactor: 1`）。二倍图上笔锋清楚，看不出这个毛病。
+- 都把本站自带的排在系统字体前面，各台设备看到的才一样。系统字体只在字体没下完时顶一下。
+- **小楷由两款拼成。** 用户 2026-12-24 给了「宋仁宗内府小楷」（0.1 版），看过三种用法的对比图后选定「标题用它，正文用文楷，标题全是简体」。这个文件只有三千多个汉字，「猫」「咪」和地支「卯、戌、亥」都没有，有些字还画错了（「从」画成「以」、「汪」画成「迋」、「庆」画成「戾」），「说」是空白，许多简体字画成繁体。所以只收 `scripts/fonts/neifu-chars.txt` 里逐字看过的 1479 个，其余汉字由字形相近的「演示悠然小楷」补（字体栈里排第二），再没有的几个生僻字由文楷补。标题用字 606 个，334 个来自内府小楷。
+- **换内府小楷的新版本时要重新核对**：把新字体的每个字和 GB2312 对照着看一遍（字形对不对、是不是简体），更新 `neifu-chars.txt`，换掉 `scripts/fonts/src/` 里的 TTF。没核对过的字不要加进去：猫名是用户随手填的，错字会直接出现在标题上。
+- 两款小楷的字面只占字框六成，直接用比文楷小一大圈。构建时由 `scripts/fonts/fit.mjs` 放大（1.45、1.35 倍）、挪正，字宽统一成一个 em。悠然小楷的轮廓是描出来的，一个字有近七百个点，按千分之二 em 的容差精简，文件小六成，看不出差别。
+- 标点、数字、字母和空格不由小楷出，由文楷出：行高和基线就跟着文楷（浏览器按「第一个区间里含空格的字体」定），按钮（小楷）和下拉（文楷）并排时，字才在同一条线上。Safari 不认 `ascent-override`，会差 1px 左右。
 - 楷体的字面比黑体小一圈，所以 `--text-xs`、`--text-sm`、`--text-base` 都比 Tailwind 的默认值大一点（14、15、17px）。
 
-| 面 | 字体 | 字重 | 用在 | 源包（devDependencies，OFL-1.1） |
+| 面 | 字体 | 字重 | 用在 | 源 |
 |---|---|---|---|---|
-| `kai`（Maoxiang Kai） | 霞鹜文楷简体版，加粗的那一份（包里记作 700） | 400 到 900（只此一个字重，浏览器不人工加粗） | 正文、说明、输入框、古籍引文 | `@fontsource/lxgw-wenkai@5.3.1`（分享卡用同一个包的常规字重） |
-| `song`（Maoxiang Song） | 思源宋体 SemiBold | 500 到 900（只此一个字重，600 与 700 都用它，浏览器不人工加粗） | 标题、按钮、干支、猫名 | `@expo-google-fonts/noto-serif-sc@0.4.4` |
+| `kai`（Maoxiang Kai） | 霞鹜文楷简体版，常规（包里记作 500） | 声明成 400 到 900（只此一个字重，浏览器不人工加粗） | 正文、说明、输入框、古籍引文 | `@fontsource/lxgw-wenkai@5.3.1`，OFL-1.1（分享卡用同一份） |
+| `song`（Maoxiang Neifu） | 宋仁宗内府小楷 0.1 版 | 同上 | 标题、按钮、干支、猫名 | `scripts/fonts/src/SongRenzongNeifuXiaokai-0.1.ttf`，作者声明免费商用，用户提供并确认可商用 |
+| `youran`（Maoxiang Youran） | 演示悠然小楷 | 同上 | 上一款不写的汉字 | `@fontpkg/slideyouran@1.0.0`，作者声明免费商用 |
+
+`song` 是沿用的旧名（文件名、`--font-song`、样式类 `font-song`）。两款小楷的声明写在同一个 `song.css`，授权说明在 `lib/card/fonts/licenses/NOTICE-Xiaokai.txt`。
 
 ### 分片
 
 `scripts/fonts/web.mjs` 按 unicode-range 把每个面切片，浏览器只下页面上真出现的那几片。每个面有若干「常用字集」（`sets`）和 rest 兜底。
 
-宋体只写标题一类的短字，两片就够：
+小楷只写标题一类的短字，也按页面分，分法与楷体用同一份字表。两款各有同样的几片，大小写成「内府 + 悠然」：
 
 | 片 | 内容 | 大小 |
 |---|---|---|
-| `title` | ASCII 与标点、干支五行、`copy.json` 等里 16 字以内的短文案、页面与组件源码里写死的短中文、`components/site.ts` 的全部字符串、旺相休囚死、「貌」 | 724 字，约 118 KB |
-| `lore` | 古籍引文、雅号、书名里另外用到的字（词条页 H1 没有雅号时取引文前 16 字，所以宋体也要有引文字） | 363 字，约 71 KB |
-| `rest-N` | 其余常用字（GB2312 一二级字）；猫名这类用户输入的字落到哪片下哪片 | 96 片，每片约 15 KB |
+| `title` | 干支五行，和标题用字里首页、起盘页也出现的字。首页和起盘页只要这一片 | 约 50 + 40 KB |
+| `shared` | 标题用字里账号、关于、测验、出错页的字 | 约 23 + 29 KB |
+| `result` | 结果页的标题用字，和没有归到哪一类页面的字；古籍两页的雅号里也有（玳瑁、银阴之类） | 约 16 + 28 KB |
+| `lore` | 古籍两页的标题里另外用到的字：雅号、书名、门类，和没有雅号的条目的引文前 16 字（词条页 H1 用它当标题） | 约 27 + 35 KB |
+| `rest-N` | 其余常用字（GB2312 一二级字）；猫名这类用户输入的字落到哪片下哪片 | 32 片每片约 11 KB，128 片每片约 16 KB |
 
 楷体写正文，字多，按「哪些页面用到」分（`scripts/fonts/page-chars.mjs`）。一个字只进一份：
 
@@ -80,23 +89,23 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 | `result`、`quiz`、`info` | 只有结果页、只有测验页、只有关于与免责等页用的字 | 约 34、11、16 KB |
 | `reading` | 解读里常见而界面上没有的字：`reading-chars.txt`、短语库、相处小建议 | 约 93 KB |
 | `lore` | 古籍引文、雅号，和词条页出处表里另外用到的字 | 约 63 KB |
-| `rest-N` | 同宋体 | 96 片，每片约 16 KB |
+| `rest-N` | 同小楷 | 96 片，每片约 16 KB |
 
 `reading-chars.txt` 是评测录制（`tests/reading/eval/recordings`）里至少两份都出现过的字，重录评测之后跑 `node scripts/fonts/reading-chars.mjs` 更新，忘了跑测试会报。模型写出名单外的字也能显示，只是多下一小片 rest。
 
-同一个 family 里区间重叠时后声明的优先，所以 css 里的顺序是 rest、再按 `sets` 的声明顺序（宋体是 lore、title，楷体是 lore 到 common），rest 片只写首尾区间。分片文件名带内容哈希、长期缓存。
+同一个 family 里区间重叠时后声明的优先，所以 css 里的顺序是 rest、再按 `sets` 的声明顺序（小楷是 lore 到 title，楷体是 lore 到 common），rest 片只写首尾区间，在字体源里没有的、和配置里写明不收的字（`accept`）那里断开；字体栈里前面的面已经写了的字（`taken`）不用断开。分片文件名带内容哈希、长期缓存。
 
-页面上写死的字不能落到 rest。楷体的取字规则：每类页面从哪些文案、数据文件和源码里收字，写在 `page-chars.mjs` 的 `PAGES`，不限长度，注释里的字不收；加了新页面或新文案文件要补进去。宋体 `title` 的取字规则是（`web.mjs` 的 `CHAR_SOURCES.title`）
+页面上写死的字不能落到 rest。楷体的取字规则：每类页面从哪些文案、数据文件和源码里收字，写在 `page-chars.mjs` 的 `PAGES`，不限长度，注释里的字不收；加了新页面或新文案文件要补进去。标题用字的取字规则是（`web.mjs` 的 `CHAR_SOURCES.title`，再按页面分到 `title`、`shared`、`result`）
 
 - `copy.json`、`features.json`、`pack.json`、`card.json`、`care.json`（结果页「相处小建议」卡的标题与印章）里 16 字以内的字符串；
 - `app/`、`components/` 源码里 16 字以内的双引号字符串，和 16 字以内的 JSX 文本（可以跨行，上限别放大：放到 40 会把正文里的字白塞进标题片，正文用楷体，不需要）；
 - `components/site.ts` 里所有双引号字符串，不限长度（`SITE_CLOSING` 有 17 字）；
-- `lib/contracts/chart.ts` 的 `SEASON_STATES`（盘面「在月令中为「囚」」用宋体）；读不到那一行会直接报错；
+- `lib/contracts/chart.ts` 的 `SEASON_STATES`（盘面「在月令中为「囚」」用标题字）；读不到那一行会直接报错；
 - `web.mjs` 里的 `BASE`：标点、干支五行，和代码里拼出来、扫描扫不到的字（「貌」：降级解读与 mock 的小节标题「相貌与毛色」，在 `lib/platform/fallback-reading.ts`）。
 
-`hepan.json`、`quiz.json` 不在 title 的扫描里：它们的字只在合盘页、测验页用，并进 title 会让所有页面多下（`quiz.json` 并进去 title 涨约 21 KB），这两页的生僻字走细 rest 片（每片 9 到 20 KB）。哪天要给某个页面单独一片，在 `config.mjs` 给面加一个 `sets` 项就行（见下面）。
+`hepan.json`、`quiz.json` 不在标题用字的扫描里：它们的字只在合盘页、测验页用，这两页的生僻字走细 rest 片。哪天要给某个页面单独一片，在 `config.mjs` 给面加一个 `sets` 项就行（见下面）。
 
-守卫：`tests/card/fonts.test.ts`（取字规则、分片、特性、哈希 css、配置驱动）与 `e2e/fonts.spec.ts`（真实页面只请求预期的分片：首页、`/cat`、关于、免责、账号、404、合盘页宋体只要 `song-title`，楷体首页与 `/cat` 只要 `kai-common`，其余几页再加 `kai-shared` 或自己那一片；十二个生日的结果页没有 rest；生成解读后没有 rest；猫名只拉细 rest 片）。改了文案漏字，e2e 里会看到多出来的 `rest` 片。
+守卫：`tests/card/fonts.test.ts`（取字规则、分片、特性、哈希 css、配置驱动）与 `e2e/fonts.spec.ts`（真实页面只请求预期的分片：首页与 `/cat` 只要两款小楷的 `title` 和 `kai-common`，关于、免责、账号、404 再加 `shared` 或自己那一片，结果页要 `title`、`shared`、`result` 三组标题字；十二个生日的结果页没有 rest；生成解读后没有 rest；猫名只拉细 rest 片）。改了文案漏字，e2e 里会看到多出来的 `rest` 片。
 
 ### 子集保留的排版特性
 
@@ -123,7 +132,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
   css: path.join(WEB_DIR, 'kai.css'), license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
   sets: [                      // 常用字集，声明靠后的优先；同一个字只留在最后一个含它的集里
     { name: 'body', source: (ctx) => readMyCharList(ctx.root) },   // 来源可以是函数（ctx.root 是仓库根）
-    { name: 'title', source: 'title' },                           // 也可以是 web.mjs 的 CHAR_SOURCES 里的名字（title、lore）
+    { name: 'title', source: 'title' },                           // 也可以是 web.mjs 的 CHAR_SOURCES 里的名字（title-common、lore）
   ],
   restBlocks: 24,              // 其余字平均切几片兜底；0 是不要兜底
   // spaceIn: 'title',         // 可选，空格放进哪一片：写正文的面要放，行高与基线才由这个字体定，不随系统字体变
@@ -140,4 +149,4 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 ## 许可
 
-两个字体都是 SIL OFL 1.1，可嵌入、可子集化、可商用，不得单独出售字体本身。许可全文在 `lib/card/fonts/licenses/`，已登记到 `THIRD_PARTY_NOTICES`。字体的版权行里没有声明保留字体名（Reserved Font Name），所以子集化不要求改名。
+三种字体都是 SIL OFL 1.1，可嵌入、可子集化、可商用，不得单独出售字体本身。许可全文在 `lib/card/fonts/licenses/`，已登记到 `THIRD_PARTY_NOTICES`。字体的版权行里没有声明保留字体名（Reserved Font Name），所以子集化不要求改名。

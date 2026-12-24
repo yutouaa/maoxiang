@@ -29,52 +29,56 @@ async function fontsOf(page: Page, open: () => Promise<void>) {
   return slices.sort((a, b) => a.name.localeCompare(b.name));
 }
 const names = (s: { name: string }[]) => s.map((x) => x.name);
+/** 标题字由两款小楷拼成（song、youran），同一组片各有一份 */
+const TITLE = /^(song|youran)-/;
+const titles = (s: { name: string }[]) => names(s).filter((n) => TITLE.test(n));
+const pair = (...sets: string[]) => ["song", "youran"].flatMap((f) => sets.map((x) => `${f}-${x}`));
 const rest = (s: { name: string }[]) => names(s).filter((n) => /-rest-/.test(n));
 
 test.describe("字体分片：页面上写死的字不拉 rest 片", () => {
-  test("首页：宋体只要标题片，楷体只要共用片", async ({ page }) => {
+  test("首页：标题字只要 title 一片，楷体只要共用片", async ({ page }) => {
     const got = await fontsOf(page, async () => void (await page.goto("/")));
-    expect(names(got)).toEqual(["kai-common", "song-title"]);
+    expect(names(got)).toEqual(["kai-common", ...pair("title")]);
   });
 
-  for (const [title, url, kai] of [
-    ["起盘页 /cat", "/cat", ["kai-common"]],
-    ["关于 /cat/about", "/cat/about", ["kai-common", "kai-info", "kai-shared"]],
-    ["说明与免责 /cat/legal", "/cat/legal", ["kai-common", "kai-info", "kai-shared"]],
-    ["账号页 /account", "/account", ["kai-common", "kai-shared"]],
-    ["合盘页（没有起过盘的猫）/cat/hepan", "/cat/hepan", ["kai-common", "kai-shared"]],
-    ["404（回到首页）", "/no-such-page", ["kai-common", "kai-shared"]],
-    ["不存在的古籍条目（404）", "/cat/lore/no-such-entry", ["kai-common", "kai-shared"]],
+  for (const [name, url, kai, title] of [
+    ["起盘页 /cat", "/cat", ["kai-common"], pair("title")],
+    ["关于 /cat/about", "/cat/about", ["kai-common", "kai-info", "kai-shared"], pair("shared", "title")],
+    ["说明与免责 /cat/legal", "/cat/legal", ["kai-common", "kai-info", "kai-shared"], pair("shared", "title")],
+    ["账号页 /account", "/account", ["kai-common", "kai-shared"], ["song-title", "youran-shared", "youran-title"]],
+    ["合盘页（没有起过盘的猫）/cat/hepan", "/cat/hepan", ["kai-common", "kai-shared"], pair("title")],
+    ["404（回到首页）", "/no-such-page", ["kai-common", "kai-shared"], ["song-title", "youran-shared", "youran-title"]],
+    ["不存在的古籍条目（404）", "/cat/lore/no-such-entry", ["kai-common", "kai-shared"], ["song-title", "youran-shared", "youran-title"]],
   ] as const) {
-    test(`${title}：宋体只要标题片，楷体只要 ${kai.map((k) => k.slice(4)).join("、")}`, async ({ page }) => {
+    test(`${name}：标题字只要 ${title.join("、")}，楷体只要 ${kai.map((k) => k.slice(4)).join("、")}`, async ({ page }) => {
       const got = await fontsOf(page, async () => void (await page.goto(url)));
-      expect(names(got)).toEqual([...kai, "song-title"]);
+      expect(names(got)).toEqual([...kai, ...title]);
     });
   }
 
-  test("古籍总表与词条页（有雅号、没有雅号）：宋体只有标题片与古籍片，都没有 rest", async ({ page }) => {
+  test("古籍总表与词条页（有雅号、没有雅号）：标题字只有界面那几片与古籍片，都没有 rest", async ({ page }) => {
     const dir = path.join(process.cwd(), "species", "cat", "lore");
     const shown = readdirSync(dir)
       .filter((n) => /^03-条目-.+\.json$/.test(n))
       .flatMap((n) => JSON.parse(readFileSync(path.join(dir, n), "utf8")) as { id: string; entry_name?: string; polarity: string; site_hidden?: boolean }[])
       .filter((e) => !e.site_hidden && (e.polarity === "褒" || e.polarity === "中性"));
     const named = shown.find((e) => e.entry_name)!;
-    // 没有雅号的词条，H1 取引文前 16 字，用宋体显示：所以宋体的古籍片里要有引文字
+    // 没有雅号的词条，H1 取引文前 16 字，用标题字显示：所以标题字的古籍片里要有引文字
     const unnamed = shown.find((e) => !e.entry_name)!;
     for (const url of ["/cat/lore", `/cat/lore/${named.id}`, `/cat/lore/${unnamed.id}`]) {
       const got = await fontsOf(page, async () => void (await page.goto(url)));
       expect(rest(got), url).toEqual([]);
-      expect(names(got).filter((n) => n.startsWith("song-") && !["song-title", "song-lore"].includes(n)), url).toEqual([]);
+      expect(titles(got).filter((n) => !pair("title", "shared", "result", "lore").includes(n)), url).toEqual([]);
     }
   });
 
-  test("测验页：宋体用到的生僻字落在细 rest 片里（每片小于 30 KB），不拉古籍片；楷体不要 rest", async ({ page }) => {
+  test("测验页：标题字用到的生僻字落在细 rest 片里（每片小于 30 KB），不拉古籍片；楷体不要 rest", async ({ page }) => {
     const got = await fontsOf(page, async () => void (await page.goto("/cat/quiz")));
     expect(names(got)).toContain("song-title");
     for (const n of names(got).filter((n) => n.startsWith("kai-"))) expect(["kai-common", "kai-shared", "kai-quiz"], n).toContain(n);
     for (const s of got) {
-      if (s.name === "song-title" || s.name.startsWith("kai-")) continue;
-      expect(s.name, "测验页的宋体字只落在 rest 片").toMatch(/^song-rest-\d+$/);
+      if (pair("title", "shared").includes(s.name) || s.name.startsWith("kai-")) continue;
+      expect(s.name, "测验页的标题字只落在 rest 片").toMatch(/^(song|youran)-rest-\d+$/);
       expect(s.bytes, s.name).toBeLessThan(30 * 1024);
     }
   });
@@ -102,7 +106,7 @@ async function createReading(request: APIRequestContext, body: object) {
 }
 
 test.describe("结果页的字体请求", () => {
-  test("十二个生日（三种起盘方式、月令五种旺衰）：宋体只要标题片，楷体没有 rest", async ({ page, request }) => {
+  test("十二个生日（三种起盘方式、月令五种旺衰）：标题字只要界面那三片，都没有 rest", async ({ page, request }) => {
     const states = new Set<string>();
     for (const b of BIRTHS) {
       const id = await createReading(request, b);
@@ -110,7 +114,7 @@ test.describe("结果页的字体请求", () => {
         await page.goto(`/cat/r/${id}`);
         await page.locator("#chart").waitFor();
       });
-      expect(names(got).filter((n) => n.startsWith("song-")), `${JSON.stringify(b)}`).toEqual(["song-title"]);
+      expect(titles(got), `${JSON.stringify(b)}`).toEqual(pair("result", "shared", "title"));
       expect(rest(got), `${JSON.stringify(b)}`).toEqual([]);
       const m = (await page.locator("#chart").innerText()).match(/为「(旺|相|休|囚|死)」/);
       if (m) states.add(m[1]);
@@ -127,7 +131,7 @@ test.describe("结果页的字体请求", () => {
     });
     expect(names(got)).toContain("song-title");
     const slices = got.filter((s) => /-rest-/.test(s.name));
-    for (const face of ["song", "kai"]) {
+    for (const face of ["song", "youran", "kai"]) {
       const own = slices.filter((s) => s.name.startsWith(`${face}-`));
       expect(own.length, `${face}：糯、米、汤三个字，最多三个 rest 片`).toBeLessThanOrEqual(3);
     }
@@ -136,7 +140,7 @@ test.describe("结果页的字体请求", () => {
     }
   });
 
-  test("带照片生成解读（mock，有引文）：宋体仍只要标题片，楷体没有 rest", async ({ page }) => {
+  test("带照片生成解读（mock，有引文）：标题字仍只要界面那三片，都没有 rest", async ({ page }) => {
     test.slow();
     await page.goto("/cat");
     await page.getByLabel("猫名").fill("雪团");
@@ -158,11 +162,11 @@ test.describe("结果页的字体请求", () => {
     });
     expect(await main.locator("q").count(), "解读里要有引文，守卫才有意义").toBeGreaterThan(0);
     expect(rest(got)).toEqual([]);
-    expect(names(got).filter((n) => n.startsWith("song-") && n !== "song-title")).toEqual([]);
+    expect(titles(got).filter((n) => !pair("result", "shared", "title").includes(n))).toEqual([]);
     // 页面加载时的字体请求也算：刷新后再看一遍
     const reloaded = await fontsOf(page, async () => void (await page.reload()));
     expect(rest(reloaded)).toEqual([]);
-    expect(names(reloaded).filter((n) => n.startsWith("song-"))).toEqual(["song-title"]);
+    expect(titles(reloaded)).toEqual(pair("result", "shared", "title"));
   });
 });
 

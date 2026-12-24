@@ -192,7 +192,7 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 - **线只画在要填字的地方**：输入框和下拉下面一道淡线，右头化开；聚焦或填错时换成朱笔划的一道（`--brush-line`），填错另有文字说明。两道线都画在 `background-image` 里，因为输入框没有伪元素。
 - **笔触**：圈（`--ring`）、横划（`--brush-line`）、竖点（`--brush-dot`）都是有粗细变化的闭合形状，不是等宽的描边；换形状时改 `app/theme.css` 里的这三个。
 - **选中不只靠颜色**：圈是形状，灰度下、色弱用户也分得出；圈是 `mask` 画的，减少动效时直接出现，Windows 高对比模式下换成系统的选中色。没有边框的信笺、按钮在高对比模式和「增强对比度」下会补上轮廓线。
-- **字要落在框的正中**：按钮是宋体、下拉是楷体，两种字的基线靠 `@font-face` 的 `ascent-override` 对齐（[card-fonts.md](card-fonts.md)「网页字体」）。改字体后量一次，别用 `padding-top` 去凑。
+- **字要落在框的正中**：按钮是小楷、下拉是文楷，小楷在构建时就挪到和文楷同一条中线，行高和基线都由文楷定（[card-fonts.md](card-fonts.md)「网页字体」）。改字体后量一次，别用 `padding-top` 去凑。
 
 ## skill 审查后的约定（12-15）
 
