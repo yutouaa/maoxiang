@@ -33,11 +33,11 @@
   --color-deep-2: #73202c;
   --color-deep-3: #8a2d39;
 
-  /* 两种字：仿宋写标题、按钮、干支，楷体写正文与古籍原文。引文和正文同一种字，靠金色、引号和左侧的朱线认出来。
-     两种都只有常规粗细，标题靠大小、颜色和字距分层，不靠加粗：粗笔画在一倍屏上笔锋会糊成直杠，看着硬。
-     一律先用本站自带的（朱雀仿宋、霞鹜文楷），各台设备看到的才一样。系统字体只在字体没下完时顶一下；
-     仿宋里没有的生僻字由系统仿宋补，再没有就用楷体 */
-  --font-song: "Maoxiang Fangsong", "FangSong", "STFangsong", "仿宋", "Maoxiang Kai", "Noto Serif CJK SC", serif;
+  /* 两种字：毛笔小楷写标题、按钮、干支，文楷写正文与古籍原文。引文和正文同一种字，靠金色、引号和左侧的朱线认出来。
+     都只有常规粗细，标题靠大小、颜色和字距分层，不靠加粗：粗笔画在一倍屏上笔锋会糊成直杠，看着硬。
+     小楷由两款拼成：内府小楷为主，它没有的和画错的字由悠然小楷补；标点、数字、英文字母由文楷出（scripts/fonts/config.mjs）。
+     一律先用本站自带的，各台设备看到的才一样。系统字体只在字体没下完时顶一下 */
+  --font-song: "Maoxiang Neifu", "Maoxiang Youran", "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif CJK SC", serif;
   --font-kai: "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", serif;
 
   /* 楷体的字面比黑体小一圈，同样的字号看着更小，所以正文三档都放大一点 */

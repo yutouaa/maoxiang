@@ -1,8 +1,8 @@
-// 网页字体（T6-1 的延伸）：楷体给古籍引文与正文，仿宋给标题、按钮与干支。各台设备都用这两种，看到的才一样。
+// 网页字体（T6-1 的延伸）：楷体给古籍引文与正文，小楷给标题、按钮与干支（两款小楷拼成，见 config.mjs）。各台设备都用这几种，看到的才一样。
 // 配置驱动：config.mjs 的 WEB_FACES 列出每个字体面（族名、字重、字体源、常用字集、rest 片数），本文件按列表出片与 css，
 // 不认识具体的哪一个字体。加一个面、加一个字重，只改 config.mjs。
 // 按 unicode-range 切成几片，浏览器只下页面上真出现的那几片：
-//   常用字集（sets）                      仿宋：title（首页与起盘页的标题、干支、界面短句）、shared、result 与 lore；楷体：全站共用的 common 一片，加上各页自己的一片
+//   常用字集（sets）                      小楷：title（首页与起盘页的标题、干支、界面短句）、shared、result 与 lore；楷体：全站共用的 common 一片，加上各页自己的一片
 //   rest-N                               其余常用字，猫名这类用户输入的字落到哪片下哪片
 // CSS 里同一个 font-family 范围重叠时，后声明的优先，所以顺序是 rest、再按 sets 的声明顺序。
 import crypto from 'node:crypto'
@@ -11,20 +11,21 @@ import path from 'node:path'
 import subsetFont from 'subset-font'
 import { readCmap } from './cmap.mjs'
 import { ROOT, WEB_KEEP_FEATURES, isIgnorableChar } from './config.mjs'
+import { fitTrueType } from './fit.mjs'
 import { pageChars } from './page-chars.mjs'
 import { addChars, readJson, speciesDirs, strings, walkFiles } from './sources.mjs'
 
 // 标题字集的固定部分：标点、干支五行，和代码里拼出来、扫描扫不到的字。
 // 「」『』：lib/reading/citations.ts 的 defaultRender 给引文套的括号，结果页用楷体显示（tests/card/fonts.test.ts 核对每个字都取得到）。
-// 貌：解读生成失败时的降级解读（lib/platform/fallback-reading.ts）与 mock 模式的小节标题「相貌与毛色」，用仿宋显示。
+// 貌：解读生成失败时的降级解读（lib/platform/fallback-reading.ts）与 mock 模式的小节标题「相貌与毛色」，用标题字显示。
 const BASE = '，。、；：？！“”‘’（）《》〈〉·—…〔〕「」『』〇×％%＋－' + '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无' + '貌'
-/** 超过这个长度的文案是正文，正文用楷体（用字另由 page-chars.mjs 收），不算进仿宋的标题片（万一用到，也会由 rest 片补上）。多行 JSX 文本也按这个上限，别放大：放到 40 会把正文里的字白塞进标题片 */
+/** 超过这个长度的文案是正文，正文用楷体（用字另由 page-chars.mjs 收），不算进标题片（万一用到，也会由 rest 片补上）。多行 JSX 文本也按这个上限，别放大：放到 40 会把正文里的字白塞进标题片 */
 const SHORT = 16
 /** 这些文件里所有双引号字符串都算进标题片，不看长度：站名、口号、首页收尾句等跨页面共用的常量，其中有一句 17 字（SITE_CLOSING） */
 const WHOLE_FILE_LITERALS = ['components/site.ts']
 /** 每个物种目录下，里面 16 字以内的字符串都算进标题片的文件。新增一份页面用的文案/数据文件（如 care.json 的卡片标题、印章字）要加在这里，e2e/fonts.spec.ts 的页面请求表会兜底 */
 const TITLE_SPECIES_FILES = ['copy.json', 'features.json', 'pack.json', 'card.json', 'care.json']
-/** 旺相休囚死的出处：lib/contracts/chart.ts 的 SEASON_STATES，盘面「在月令中为「囚」」用仿宋显示 */
+/** 旺相休囚死的出处：lib/contracts/chart.ts 的 SEASON_STATES，盘面「在月令中为「囚」」用标题字显示 */
 const SEASON_STATES_FILE = 'lib/contracts/chart.ts'
 
 /** 读 SEASON_STATES（旺相休囚死）。文件在却找不到那一行就报错：悄悄漏字正是这里要防的事 */
@@ -77,7 +78,7 @@ function titleChars({ root }) {
   return title
 }
 
-/** 古籍条目里要显示的文字：textOf 取哪几段不同，仿宋与楷体收的范围就不同 */
+/** 古籍条目里要显示的文字：textOf 取哪几段不同，标题字与楷体收的范围就不同 */
 function entryChars({ root }, textOf) {
   const out = new Set()
   for (const dir of speciesDirs(root)) {
@@ -130,21 +131,23 @@ const byCodepoint = (a, b) => a.codePointAt(0) - b.codePointAt(0)
 
 /**
  * 一个字体面的字集：各常用字集（后声明的优先，同一个字只留在最后一个含它的集里；空集不出片）与 rest（all 里其余的字，按码位排）。
+ * face.accept 不收的、face.taken 里的字两边都没有。
  * @returns {{ sets: { name: string, chars: string[] }[], rest: string[] }}
  */
 export function faceCharsets(face, all, root = ROOT) {
   const ctx = { root }
+  const mine = (c) => (!face.accept || face.accept(c)) && !face.taken?.has(c)
   const named = face.sets.map((s) => {
     const fn = typeof s.source === 'function' ? s.source : CHAR_SOURCES[s.source]
     if (!fn) throw new Error(`字体面 ${face.id}：字集 ${s.name} 的来源 ${String(s.source)} 不存在（已有：${Object.keys(CHAR_SOURCES).join('、')}，或写一个函数）`)
-    return { name: s.name, chars: new Set([...fn(ctx)].filter((c) => !isIgnorableChar(c))) }
+    return { name: s.name, chars: new Set([...fn(ctx)].filter((c) => !isIgnorableChar(c) && mine(c))) }
   })
   const claimed = new Set()
   for (let i = named.length - 1; i >= 0; i--) {
     named[i].chars = new Set([...named[i].chars].filter((c) => !claimed.has(c)))
     for (const c of named[i].chars) claimed.add(c)
   }
-  const rest = [...all].filter((c) => !claimed.has(c)).sort(byCodepoint)
+  const rest = [...all].filter((c) => mine(c) && !claimed.has(c)).sort(byCodepoint)
   return { sets: named.filter((s) => s.chars.size > 0).map((s) => ({ name: s.name, chars: [...s.chars].sort(byCodepoint) })), rest }
 }
 
@@ -177,12 +180,13 @@ function spanRange(from, to, holes) {
 
 /**
  * 一个面要出的片，按 CSS 声明顺序：rest 在前，常用字集按配置顺序在后。
- * supported 是字体源里真有的字。源里没有的字不能写进任何一片的区间：写了，浏览器会为它下一片，下完才发现没有，再去找下一个字体。
+ * supported 是字体源里真有的字。源里没有、或不归这个面写的字不能写进任何一片的区间：写了，浏览器会为它下一片，下完才发现没有，再去找下一个字体。
  */
 function planSlices(face, all, root, supported) {
   const charsets = faceCharsets(face, all, root)
   const has = (c) => supported.has(c.codePointAt(0))
-  const missing = new Set([...charsets.rest, ...charsets.sets.flatMap((s) => s.chars)].filter((c) => !has(c)))
+  // 不归这个面写的字：源里没有的，和 face.accept 不收的。face.taken 里的不算：浏览器先问前面的面，轮不到这里
+  const missing = new Set([...all].filter((c) => !face.taken?.has(c) && (!has(c) || (face.accept && !face.accept(c)))))
   const sets = charsets.sets.map((s) => ({ ...s, chars: s.chars.filter(has) }))
   const rest = charsets.rest.filter(has)
   const slices = []
@@ -192,7 +196,7 @@ function planSlices(face, all, root, supported) {
     const cut = (n) => Math.floor((n * rest.length) / blocks)
     for (let n = 0; n < blocks; n++) {
       const chars = rest.slice(cut(n), cut(n + 1))
-      // rest 片只写首尾区间：中间夹着的常用字由后声明的那些片优先匹配；只在源里没有的字那里断开
+      // rest 片只写首尾区间：中间夹着的常用字由后声明的那些片优先匹配；只在不归这个面写的字那里断开
       slices.push({ name: `rest-${slices.length}`, kind: 'rest', chars, range: spanRange(chars[0].codePointAt(0), chars.at(-1).codePointAt(0), missing) })
     }
   }
@@ -205,8 +209,8 @@ function planSlices(face, all, root, supported) {
 
 /** 给输入指纹用：每个面的每个常用字集的字，加上出片规则里会随配置变的部分 */
 export function faceFingerprintParts(face, all, root = ROOT) {
-  const { sets } = faceCharsets(face, all, root)
-  return [`web:${face.id}:${face.family}:${face.weight}:rest${face.restBlocks}:space=${face.spaceIn ?? ''}:metrics=${face.metrics ?? ''}:features=${(face.keepFeatures ?? WEB_KEEP_FEATURES).join(',')}:sets=${face.sets.map((s) => s.name).join(',')}`, ...sets.map((s) => `web-set:${face.id}:${s.name}:${s.chars.join('')}`)]
+  const { sets, rest } = faceCharsets(face, all, root)
+  return [`web:${face.id}:${face.family}:${face.weight}:rest${face.restBlocks}:space=${face.spaceIn ?? ''}:metrics=${face.metrics ?? ''}:features=${(face.keepFeatures ?? WEB_KEEP_FEATURES).join(',')}:fit=${JSON.stringify(face.fit ?? null)}:sets=${face.sets.map((s) => s.name).join(',')}`, ...(face.accept || face.taken ? [`web-rest:${face.id}:${rest.join('')}`] : []), ...sets.map((s) => `web-set:${face.id}:${s.name}:${s.chars.join('')}`)]
 }
 
 async function buildFace({ face, data, all, root, log, produced }) {
@@ -214,7 +218,9 @@ async function buildFace({ face, data, all, root, log, produced }) {
   const t0 = performance.now()
   // 先裁出全部要用的字、转成 TrueType，再从它切片：不必每片都把整套源字体解一遍
   const wanted = faceCharsets(face, all, root)
-  const base = await subsetFont(data, [' ', ...wanted.rest, ...wanted.sets.flatMap((s) => s.chars)].join(''), { targetFormat: 'truetype' })
+  const text = [face.spaceIn ? ' ' : '', ...wanted.rest, ...wanted.sets.flatMap((s) => s.chars)].join('')
+  const cut = await subsetFont(data, text, { targetFormat: 'truetype' })
+  const base = face.fit ? fitTrueType(cut, face.fit) : cut
   const slices = planSlices(face, all, root, readCmap(base))
   const keepFeatures = face.keepFeatures ?? WEB_KEEP_FEATURES
   const files = []

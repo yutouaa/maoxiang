@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { Font } from 'fonteditor-core'
 import subsetFont from 'subset-font'
 import { beforeAll, describe, expect, it } from 'vitest'
 import RootLayout from '../../app/layout'
@@ -14,7 +15,8 @@ import { defaultRender } from '../../lib/reading/citations'
 import { ensureFonts } from '../../scripts/fonts/ensure.mjs'
 import { checkCoverage } from '../../scripts/fonts/check.mjs'
 import { collectCharsets } from '../../scripts/fonts/charset.mjs'
-import { FONT_JOBS, PIPELINE_VERSION, ROOT, WEB_FACES, WEB_KEEP_FEATURES, type WebFace } from '../../scripts/fonts/config.mjs'
+import { FONT_JOBS, NEIFU_CHARS, PIPELINE_VERSION, ROOT, WEB_FACES, WEB_KEEP_FEATURES, type WebFace } from '../../scripts/fonts/config.mjs'
+import { fitTrueType } from '../../scripts/fonts/fit.mjs'
 import { readCmap } from '../../scripts/fonts/cmap.mjs'
 import { READING_CHARS_FILE, pageChars, visibleText } from '../../scripts/fonts/page-chars.mjs'
 import { commonReadingChars } from '../../scripts/fonts/reading-chars.mjs'
@@ -22,7 +24,9 @@ import { CHAR_SOURCES, buildWebFonts, faceCharsets, readSeasonStates } from '../
 
 const faceOf = (id: string) => WEB_FACES.find((f) => f.id === id)!
 const KAI = faceOf('kai')
+// 标题的小楷由两款拼成：内府小楷（song）为主，它不写的汉字由悠然小楷（youran）补
 const SONG = faceOf('song')
+const YOURAN = faceOf('youran')
 
 function cmapOf(id: string) {
   const job = FONT_JOBS.find((j) => j.id === id)!
@@ -136,15 +140,13 @@ function layoutFeatureTags(ttf: Buffer): Set<string> {
   return tags
 }
 
-describe.each([KAI, SONG])('网页字体分片：$family', (face) => {
+describe.each([KAI, SONG, YOURAN])('网页字体分片：$family', (face) => {
   let slices: Slices
-  let cmaps: Cmaps
   const dir = path.dirname(face.css)
 
-  beforeAll(async () => {
+  beforeAll(() => {
     slices = webSlices(face)
-    cmaps = await loadCmaps(dir, slices, [...collectCharsets().title].join(''))
-  }, 240_000)
+  })
 
   it('声明的文件都在，family 与 theme.css 的 --font-* 一致', () => {
     expect(slices.length).toBeGreaterThan(2)
@@ -154,7 +156,7 @@ describe.each([KAI, SONG])('网页字体分片：$family', (face) => {
       expect(fs.existsSync(path.join(dir, s.file)), s.file).toBe(true)
     }
     const css = fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')
-    expect(css).toMatch(new RegExp(`--font-${face.id}:[^;]*"${face.family}"`))
+    expect(css).toMatch(new RegExp(`--font-${face === KAI ? 'kai' : 'song'}:[^;]*"${face.family}"`))
     expect(fs.existsSync(face.license)).toBe(true)
   })
 
@@ -164,20 +166,6 @@ describe.each([KAI, SONG])('网页字体分片：$family', (face) => {
     expect(rest).toHaveLength(face.restBlocks)
     expect(names.slice(rest.length)).toEqual(face.sets.map((s) => s.name))
     expect(names.slice(0, rest.length)).toEqual(rest)
-  })
-
-  it('标题字体里的字，网页上也都取得到（仿宋里个别没有的，楷体里有）', async () => {
-    const title = cmapOf('title')
-    const missing = [...collectCharsets().title].filter((c) => title.has(c.codePointAt(0)!) && !sliceFor(c, slices, cmaps))
-    if (face === KAI) return expect(missing).toEqual([])
-    expect(missing.length, missing.join('')).toBeLessThanOrEqual(8)
-    const kai = webSlices(KAI)
-    const kaiCmaps = await loadCmaps(path.dirname(KAI.css), kai, missing.join(''))
-    expect(missing.filter((c) => !sliceFor(c, kai, kaiCmaps))).toEqual([])
-    // 源里没有的字不在任何一片的区间里：在的话浏览器会白下一片，才发现没有
-    for (const c of missing) expect(slices.filter((s) => s.ranges.some(([a, b]) => c.codePointAt(0)! >= a && c.codePointAt(0)! <= b)).map((s) => s.file), c).toEqual([])
-    // 字体栈里楷体排在仿宋后面，缺的字才轮得到它
-    expect(fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')).toMatch(new RegExp(`--font-song: "${SONG.family}",[^;]*"${KAI.family}"`))
   })
 
   it('每个字只有声明靠后的那个常用字集带它，rest 片里没有常用字集的字', () => {
@@ -274,37 +262,97 @@ describe('网页楷体分片', () => {
   })
 })
 
-describe('网页标题字（仿宋）分片', () => {
-  let slices: Slices
+describe('网页标题字（两款小楷）分片', () => {
+  let slices: Record<'song' | 'youran' | 'kai', Slices>
   let cmaps: Cmaps
+  const all = () => [...collectCharsets().title]
 
   beforeAll(async () => {
-    slices = webSlices(SONG)
-    cmaps = await loadCmaps(path.dirname(SONG.css), slices, [...collectCharsets().title].join(''))
+    slices = { song: webSlices(SONG), youran: webSlices(YOURAN), kai: webSlices(KAI) }
+    const text = all().join('')
+    cmaps = new Map([...(await loadCmaps(path.dirname(SONG.css), [...slices.song, ...slices.youran], text)), ...(await loadCmaps(path.dirname(KAI.css), slices.kai, text))])
   }, 240_000)
 
-  it('rest 切 128 片，每片都不大（猫名里的生僻字只拉一个小片）', () => {
-    const rest = slices.filter((s) => s.file.startsWith('song-rest-'))
-    expect(rest).toHaveLength(128)
-    for (const s of rest) expect(fs.statSync(path.join(path.dirname(SONG.css), s.file)).size, s.file).toBeLessThan(30 * 1024)
+  /** 标题的字体栈：内府小楷、悠然小楷、文楷，前一个没有才问后一个 */
+  const fileFor = (ch: string) => (sliceFor(ch, slices.song, cmaps) ?? sliceFor(ch, slices.youran, cmaps) ?? sliceFor(ch, slices.kai, cmaps))?.file
+
+  it('字体栈的顺序：内府小楷、悠然小楷、文楷', () => {
+    expect(fs.readFileSync(path.join(ROOT, 'app', 'theme.css'), 'utf8')).toMatch(new RegExp(`--font-song: "${SONG.family}", "${YOURAN.family}", "${KAI.family}",`))
+  })
+
+  it('标题里的每个字都取得到；两款小楷都没有的只有几个古籍里的生僻字，由文楷补，也不会为它们白下一片', () => {
+    const title = cmapOf('title')
+    const chars = all().filter((c) => title.has(c.codePointAt(0)!))
+    expect(chars.filter((c) => !fileFor(c))).toEqual([])
+    const byKai = chars.filter((c) => /\p{Script=Han}/u.test(c) && fileFor(c)!.startsWith('kai-'))
+    expect(byKai.length, byKai.join('')).toBeLessThanOrEqual(12)
+    for (const c of byKai) {
+      const cp = c.codePointAt(0)!
+      expect([...slices.song, ...slices.youran].filter((s) => s.ranges.some(([a, b]) => cp >= a && cp <= b)).map((s) => s.file), c).toEqual([])
+    }
+  })
+
+  it('内府小楷只写核对过的字：画错的、空白的、画成繁体的都不进它的区间', async () => {
+    const source = readCmap(fs.readFileSync(SONG.file))
+    expect([...NEIFU_CHARS].filter((c) => !source.has(c.codePointAt(0)!))).toEqual([])
+    // 「从」画成「以」、「汪」画成「迋」、「庆」画成「戾」、「说」是空白、「丑」画成「醜」、「为盘观读」画成繁体
+    for (const ch of '从汪庆尖油获营邮币说丑只为盘观读') {
+      expect(NEIFU_CHARS.has(ch), ch).toBe(false)
+      const cp = ch.codePointAt(0)!
+      expect(slices.song.some((s) => s.ranges.some(([a, b]) => cp >= a && cp <= b)), ch).toBe(false)
+      expect(fileFor(ch), ch).toMatch(/^youran-/)
+    }
+    for (const ch of '毛相命古籍甲乙丙丁子寅辰巳午未申酉') expect(fileFor(ch), ch).toMatch(/^song-/)
+  })
+
+  it('标点、数字、字母与空格由文楷出：行高和基线跟正文一样', () => {
+    for (const ch of '，。、：「」『』（）0123456789abcXYZ ') {
+      const cp = ch.codePointAt(0)!
+      expect([...slices.song, ...slices.youran].filter((s) => s.ranges.some(([a, b]) => cp >= a && cp <= b)).map((s) => s.file), ch).toEqual([])
+    }
+    for (const ch of '，。「」『』09aZ') expect(fileFor(ch), ch).toMatch(/^kai-common\./)
+  })
+
+  it('猫名里的生僻字只拉一小片：rest 每片不超过 30 KB', () => {
+    for (const [face, list] of [[SONG, slices.song], [YOURAN, slices.youran]] as const) {
+      const rest = list.filter((s) => s.file.startsWith(`${face.id}-rest-`))
+      expect(rest).toHaveLength(face.restBlocks)
+      for (const s of rest) expect(fs.statSync(path.join(path.dirname(face.css), s.file)).size, s.file).toBeLessThan(30 * 1024)
+    }
   })
 
   it('页面上写死的字不落到 rest：翻看古籍、三步成盘、也、就、回到首页、先登录、旺相休囚死、相貌与毛色', () => {
-    for (const ch of '翻步也就首先旺相休囚死貌') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-(title|shared|result)\./)
+    for (const ch of '翻步也就首先旺相休囚死貌') expect(fileFor(ch), ch).toMatch(/^(song|youran)-(title|shared|result)\./)
   })
 
-  it('首页与起盘页的标题只要 title 一片：毛相、为猫咪起盘、翻看古籍、三步成盘、出生日期', () => {
-    for (const ch of '毛相为猫咪起盘翻看古籍三步成出生日期') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-title\./)
+  it('首页与起盘页的标题、干支、五行只要 title 片：毛相、为猫咪起盘、翻看古籍、三步成盘、出生日期', () => {
+    for (const ch of '毛相为猫咪起盘翻看古籍三步成出生日期甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无') expect(fileFor(ch), ch).toMatch(/^(song|youran)-title\./)
   })
 
-  it('干支、五行、标点与 ASCII 都在标题片', () => {
-    for (const ch of '甲乙丙丁戊己庚辛壬癸子丑寅卯辰巳午未申酉戌亥金木水火土无「」『』0123456789abcXYZ') expect(sliceFor(ch, slices, cmaps)?.file, ch).toMatch(/^song-title\./)
+  it('标题片足够小：两款加起来不超过 110 KB', () => {
+    const title = [slices.song, slices.youran].map((list) => list.at(-1)!.file)
+    expect(title.map((f) => f.split('.')[0])).toEqual(['song-title', 'youran-title'])
+    expect(title.reduce((n, f) => n + fs.statSync(path.join(path.dirname(SONG.css), f)).size, 0)).toBeLessThan(110 * 1024)
   })
 
-  it('标题片足够小', () => {
-    const title = slices.at(-1)!
-    expect(title.file).toMatch(/^song-title\./)
-    expect(fs.statSync(path.join(path.dirname(SONG.css), title.file)).size).toBeLessThan(120 * 1024)
+  it('两款小楷调成一样的字宽，字面中心对得齐，和文楷也对得齐（差不到 0.03em）', async () => {
+    const center = async (face: WebFace, chars: string) => {
+      const cut = await subsetFont(fs.readFileSync(face.pkg ? path.join(ROOT, 'node_modules', face.pkg, face.file) : face.file), chars, { targetFormat: 'truetype' })
+      const ttf = Font.create(face.fit ? fitTrueType(cut, face.fit) : cut, { type: 'ttf', compound2simple: true }).get()
+      const glyphs = ttf.glyf.filter((g) => g.contours?.length)
+      expect(glyphs.length).toBeGreaterThan(20)
+      const em = ttf.head.unitsPerEm
+      if (face.fit) expect(new Set(glyphs.map((g) => g.advanceWidth))).toEqual(new Set([em]))
+      const mean = (f: (g: (typeof glyphs)[number]) => number) => glyphs.reduce((n, g) => n + f(g), 0) / glyphs.length / em
+      return { x: mean((g) => (g.xMin + g.xMax) / 2), y: mean((g) => (g.yMin + g.yMax) / 2) }
+    }
+    const [a, b, k] = await Promise.all([
+      center(SONG, '毛相命面年月日柱起古籍知看解格甲乙丙丁戊己庚辛壬癸子寅辰巳午未申酉'),
+      center(YOURAN, '为猫咪盘观读讲丑卯戌亥团糯汤圆缘时阳阴长银纯无号账总评测图条'),
+      center(KAI, '毛相命面年月日柱起古籍知看解格甲乙丙丁戊己庚辛壬癸子寅辰巳午未申酉'),
+    ])
+    for (const x of [a.x, b.x]) expect(Math.abs(x - 0.5)).toBeLessThan(0.03)
+    for (const y of [a.y, b.y]) expect(Math.abs(y - k.y)).toBeLessThan(0.03)
   })
 })
 
@@ -362,8 +410,8 @@ describe('网页字体取字规则（web.mjs）', () => {
     }
   })
 
-  it('取字规则变了要改 PIPELINE_VERSION：这一版是 8（web.mjs、page-chars.mjs 的代码不进输入指纹）', () => {
-    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(8)
+  it('取字规则变了要改 PIPELINE_VERSION：这一版是 9（web.mjs、page-chars.mjs、fit.mjs 的代码不进输入指纹）', () => {
+    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(9)
   })
 })
 
@@ -457,7 +505,7 @@ describe('配置驱动：加一个字体面只改配置', () => {
   it('web.mjs、build.mjs、ensure.mjs 里没有写死具体的字体面', () => {
     for (const f of ['web.mjs', 'build.mjs', 'ensure.mjs']) {
       const code = fs.readFileSync(path.join(ROOT, 'scripts', 'fonts', f), 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
-      expect(code, f).not.toMatch(/\b(kai|song)\b/i)
+      expect(code, f).not.toMatch(/\b(kai|song|youran|neifu)\b/i)
     }
   })
 
@@ -471,14 +519,14 @@ describe('配置驱动：加一个字体面只改配置', () => {
       // 一个用命名来源（title，读 tmp 里的 species/x/copy.json），一个用函数来源
       fs.mkdirSync(path.join(tmp, 'species', 'x'), { recursive: true })
       fs.writeFileSync(path.join(tmp, 'species', 'x', 'copy.json'), JSON.stringify({ a: '天地' }))
-      const source = { pkg: SONG.pkg, file: SONG.file, licenseFile: SONG.licenseFile }
+      const source = { pkg: KAI.pkg, file: KAI.file, licenseFile: KAI.licenseFile }
       const faces: WebFace[] = [
         // early 的字全被后声明的 late 认走，所以不出片；late 里 地 也在 title 里，归声明靠后的 late
         { ...source, id: 'x400', family: 'Test Face', weight: '400', css: path.join(out, 't.css'), license: path.join(out, 'OFL-t.txt'), restBlocks: 3, sets: [{ name: 'early', source: () => '地玄' }, { name: 'late', source: (ctx: { root: string }) => `玄黄${ctx.root === tmp ? '宇' : ''}` }, { name: 'title', source: 'title' }] },
         { ...source, id: 'x700', family: 'Test Face', weight: '700', css: path.join(out, 't.css'), license: path.join(out, 'OFL-t.txt'), restBlocks: 2, sets: [{ name: 'core', source: () => '日月' }] },
       ]
       const all = new Set([...'天地玄黄宇宙洪荒日月盈昃辰宿列张'])
-      const sourcePkg = createRequire(import.meta.url).resolve(`${SONG.pkg}/package.json`)
+      const sourcePkg = createRequire(import.meta.url).resolve(`${KAI.pkg}/package.json`)
       const srcDir = path.dirname(sourcePkg)
       const manifest = await buildWebFonts({
         faces,
@@ -514,6 +562,29 @@ describe('配置驱动：加一个字体面只改配置', () => {
       fs.rmSync(tmp, { recursive: true, force: true })
     }
   }, 120_000)
+
+  it('accept 与 taken：不收的字不进片，区间在那里断开；前面的面写了的字也不进片，但区间不必断开', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'web-accept-'))
+    try {
+      const face = (id: string, more: Partial<WebFace>): WebFace => ({ ...KAI, id, family: id, css: path.join(tmp, `${id}.css`), license: path.join(tmp, 'l.txt'), restBlocks: 1, spaceIn: undefined, sets: [{ name: 'core', source: () => '一丁' }], ...more })
+      const dir = path.dirname(createRequire(import.meta.url).resolve(`${KAI.pkg}/package.json`))
+      const all = new Set([...'一丁七万丈三上下，'])
+      const manifest = await buildWebFonts({
+        faces: [face('first', { accept: (c) => '一七三'.includes(c) }), face('second', { accept: (c) => c !== '，' && c !== '上', taken: new Set('一七三') })],
+        loadSource: () => ({ data: fs.readFileSync(path.join(dir, KAI.file)), license: path.resolve(dir, KAI.licenseFile) }),
+        all,
+        root: tmp,
+        log: () => {},
+      })
+      expect(manifest.map((m) => [m.face, m.slice, m.chars])).toEqual([['first', 'rest-0', 2], ['first', 'core', 1], ['second', 'rest-0', 3], ['second', 'core', 1]])
+      const covers = (id: string, ch: string) => parseCss(fs.readFileSync(path.join(tmp, `${id}.css`), 'utf8')).some((s) => s.ranges.some(([a, b]) => ch.codePointAt(0)! >= a && ch.codePointAt(0)! <= b))
+      expect([...all].filter((c) => covers('first', c)).join('')).toBe('一七三')
+      // 三夹在万、丈和下中间：由 first 写，second 的区间照样盖过去；上、逗号谁都不收，不在任何区间里
+      expect([...all].filter((c) => covers('second', c)).join('')).toBe('丁万丈三下')
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true })
+    }
+  }, 60_000)
 
   it('id 重复、字集来源不存在都会报错，不会悄悄出错片', async () => {
     const f = { ...SONG, css: '/dev/null/x.css' } as WebFace

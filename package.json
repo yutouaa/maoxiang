@@ -58,7 +58,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@expo-google-fonts/noto-serif-sc": "0.4.4",
-    "@fontpkg/zhuque-fangsong-technical-preview": "0.212.0",
+    "@fontpkg/slideyouran": "1.0.0",
     "@fontsource/lxgw-wenkai": "5.3.1",
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
@@ -70,6 +70,7 @@
     "astronomy-engine": "2.1.19",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
+    "fonteditor-core": "2.6.3",
     "license-checker-rseidelsohn": "4.4.2",
     "lunar-javascript": "1.7.9",
     "subset-font": "2.10.0",

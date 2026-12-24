@@ -31,11 +31,6 @@ body {
   min-height: 100dvh;
 }
 
-/* 标题用的仿宋空格本来就窄（0.2em），不跟着正文再收 */
-:is(h1, h2, h3, .font-song, .seal, .section-mark, .plaque, .field-label, .btn, .ruled__source) {
-  word-spacing: 0;
-}
-
 /* 排版：标题各行长短相近；段落末行避免只剩一两个字 */
 h1,
 h2,

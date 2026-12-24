@@ -16,6 +16,8 @@ const require = createRequire(import.meta.url)
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 
 function resolveSource(job) {
+  // 源字体就在仓库里：版本用文件内容的哈希
+  if (!job.pkg) return { version: sha256(fs.readFileSync(job.file)).slice(0, 16), file: job.file, license: job.licenseFile }
   let pkgJsonPath
   try {
     pkgJsonPath = require.resolve(`${job.pkg}/package.json`)
@@ -36,7 +38,7 @@ export function inputFingerprint(root = ROOT) {
     try {
       version = resolveSource(face).version
     } catch {}
-    parts.push(`${face.pkg}@${version}:${face.file}`, ...faceFingerprintParts(face, cs.title, root))
+    parts.push(`${face.pkg ?? 'repo'}@${version}:${path.basename(face.file)}`, ...faceFingerprintParts(face, cs.title, root))
   }
   for (const job of FONT_JOBS) {
     let version = 'missing'

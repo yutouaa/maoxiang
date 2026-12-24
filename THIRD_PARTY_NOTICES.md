@@ -82,17 +82,21 @@ SOFTWARE.
 |---|---|---|---|
 | Noto Serif SC（思源宋体） | SIL OFL-1.1 | npm 包 `@expo-google-fonts/noto-serif-sc@0.4.4`（Google Fonts 收录版本） | Regular、SemiBold、Black 在构建期裁成项目用字子集 TTF 供服务端 satori 出图 |
 | 霞鹜文楷（LXGW WenKai） | SIL OFL-1.1 | npm 包 `@fontsource/lxgw-wenkai@5.3.1`（上游 <https://github.com/lxgw/LxgwWenKai> v1.311） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示正文与古籍引文（旁附 OFL 文本 `public/fonts/OFL-LXGWWenKai.txt`），并裁成项目用字子集 TTF 供服务端 satori 出图 |
-| 朱雀仿宋（Zhuque Fangsong，预览测试版 v0.212） | SIL OFL-1.1 | npm 包 `@fontpkg/zhuque-fangsong-technical-preview@0.212.0`（上游 <https://github.com/TrionesType/zhuque>） | 构建期按 unicode-range 裁成多片 WOFF2 供网页显示标题、按钮与干支，旁附 OFL 文本 `public/fonts/OFL-ZhuqueFangsong.txt` |
+| 宋仁宗内府小楷（Version 0.1，润植家艺术工作室） | 作者声明免费商用，不是开源许可。字体版权栏原文：「润植家艺术工作室（可关注公众号免费商用)」 | 用户 2026-12-24 提供的字体文件，并确认可商用；存为 `scripts/fonts/src/SongRenzongNeifuXiaokai-0.1.ttf` | 构建期取核对过的 1479 个字，调大小与位置后裁成多片 WOFF2，供网页显示标题、按钮与干支；旁附说明 `public/fonts/NOTICE-Xiaokai.txt` |
+| 演示悠然小楷（人生哥 × 孟祥媛） | 作者声明免费商用，不是开源许可：「献给全社会永久免费使用，包括商用」（<https://www.zishuai.com/freefonts/3521.html>），用途含网站 | npm 包 `@fontpkg/slideyouran@1.0.0` | 同上，补前一款没有的和画错的汉字；构建时精简了轮廓上的点 |
 
-子集化与转格式是 OFL 允许的修改；三种字体的版权行都没有声明保留字体名（Reserved Font Name），子集不需要改名。字体管线见 `docs/card-fonts.md`。完整许可文本也在 `lib/card/fonts/licenses/`。
+两款小楷的授权说明都没有提到裁剪子集和转格式；本站只把裁好的分片随网页下发，不单独提供字体下载。
+
+Noto Serif SC 与霞鹜文楷：子集化与转格式是 OFL 允许的修改；两种字体的版权行都没有声明保留字体名（Reserved Font Name），子集不需要改名。字体管线见 `docs/card-fonts.md`。完整许可文本也在 `lib/card/fonts/licenses/`。
 
 版权声明：
 
 - Noto Serif SC：Copyright 2012 Google Inc. All Rights Reserved.
-- 朱雀仿宋：Copyright (c) 2023, Zhejiang JadeFoci Techonology Co. LTD (<https://www.jadefoci.com/>)
+- 宋仁宗内府小楷：润植家艺术工作室（<http://www.runzhijia.art>），设计：杨柳
+- 演示悠然小楷：Copyright © 2020 by keynoteart x mengxiangyuan x QiuyePPT. All rights reserved.
 - 霞鹜文楷：Copyright 2021-2023 LXGW (<https://github.com/lxgw/LxgwWenKai>)；Copyright 2020 The Klee Project Authors (<https://github.com/fontworks-fonts/Klee>)
 
-SIL Open Font License 1.1 全文（三个字体相同）：
+SIL Open Font License 1.1 全文（Noto Serif SC 与霞鹜文楷相同）：
 
 ```
 -----------------------------------------------------------

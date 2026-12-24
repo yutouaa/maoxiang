@@ -23,7 +23,8 @@ export interface WebFace {
   id: string
   family: string
   weight: string
-  pkg: string
+  /** 不写表示源字体就在仓库里，file 是绝对路径 */
+  pkg?: string
   file: string
   licenseFile: string
   css: string
@@ -32,8 +33,12 @@ export interface WebFace {
   restBlocks: number
   spaceIn?: string
   metrics?: string
+  accept?: (ch: string) => boolean
+  taken?: Set<string>
+  fit?: { scale: number; dx?: number; dy?: number; advance?: number; tolerance?: number }
   keepFeatures?: string[]
 }
+export const NEIFU_CHARS: Set<string>
 export const WEB_KEEP_FEATURES: string[]
 export const WEB_FACES: WebFace[]
 export function isIgnorableChar(ch: string): boolean
