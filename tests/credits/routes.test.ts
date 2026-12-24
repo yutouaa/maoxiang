@@ -242,20 +242,20 @@ describe("不重复扣", () => {
 });
 
 describe("点数不够", () => {
-  it("起盘就拦下，说清要多少、还有多少，什么也不建，也不占当天的次数", async () => {
+  it("起盘时说清要多少、还有多少，什么也不建，也不占当天的次数；起过盘的照样能传照片，到生成解读再看", async () => {
     const h = install({ env: { RATE_DAILY_CREATE: "1", RATE_DAILY_READING: "1" } });
     const { cookie } = await h.signIn();
     await drain(h, cookie, 9);
     const res = await api.create("cat", catInput(), headers(cookie));
     expect(res.status).toBe(402);
-    expect(await errorOf(res)).toEqual({ code: "insufficient_credits", message: "点数不够：解读一次要 10 点，现在还有 9 点。" });
+    expect(await errorOf(res)).toEqual({ code: "insufficient_credits", message: "解读一次用 10 点，现在还有 9 点。" });
     expect(((await (await authApi.readings(cookie)).json()) as { items: unknown[] }).items).toEqual([]);
 
     await drain(h, cookie, 10);
     const id = await create(cookie); // 当天只许起一次盘：刚才被拦的那次没算进去
     await drain(h, cookie, 0);
     expect((await read(cookie, id)).status).toBe(402);
-    expect((await api.photo("cat", id, fakeJpeg(), "image/jpeg", headers(cookie))).status).toBe(402);
+    expect((await api.photo("cat", id, fakeJpeg(), "image/jpeg", headers(cookie))).status).toBe(200);
     await drain(h, cookie, 11);
     expect((await events(await read(cookie, id))).at(-1)?.type).toBe("done");
     expect((await credits(cookie)).balance).toBe(1);

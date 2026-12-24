@@ -195,19 +195,27 @@ export const WALK_PAGES: WalkPage[] = [
     ready: '[data-testid="credit-entries"]',
   },
   {
-    name: "输入页：点数不够",
+    name: "输入页：右上角的余额点开",
     path: "/cat",
-    setup: (page) => mockAccount(page, { user: true, credits: 5 }),
-    ready: 'main form [role="status"]:has-text("点数不够了")',
+    setup: (page) => mockAccount(page, { user: true, credits: 1280 }),
+    act: async (page) => {
+      await page.getByTestId("credit-balance-top").click();
+    },
+    ready: '[data-testid="credit-panel"]',
   },
   {
-    name: "结果页：可以生成，点数够",
+    name: "结果页：点了生成，点数不够",
     path: `/cat/r/${exact.id}`,
     setup: async (page) => {
       await mockApi(page, exact, { record: draft({ features: exact.features, lore: exact.lore }) });
-      await mockAccount(page, { user: true, credits: 15 });
+      await mockAccount(page, { user: true, credits: 5 });
+      await page.route("**/api/cat/readings/*/reading", (r) => r.fulfill(json(402, { error: { code: "insufficient_credits", message: "解读一次用 10 点，现在还有 5 点。" } })));
     },
-    ready: '[data-testid="credit-hint"]',
+    act: async (page) => {
+      await page.getByTestId("credit-balance-top").waitFor();
+      await page.getByRole("button", { name: "生成解读" }).filter({ visible: true }).first().click();
+    },
+    ready: "dialog[open]",
   },
   { name: "猫格测试：起始页", path: "/cat/quiz", ready: "main form" },
   {

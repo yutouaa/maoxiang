@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { CREDITS_PATH, READING_COST, readingsLeft, type CreditEntry, type CreditsResponse } from "@/lib/credits/rules";
 import { request } from "../api/client";
 import { ApiError } from "../api/errors";
-import { TOP_UP_NOTE } from "../credits/CreditHint";
 import { untilSettled } from "../credits/settled";
+import { askingCredits } from "../credits/store";
+import { TOP_UP_NOTE } from "../credits/top-up";
 import { Button } from "../ui/Button";
 import Card from "../ui/Card";
 import Notice from "../ui/Notice";
@@ -28,6 +29,8 @@ export function entryLabel({ kind, petName }: Pick<CreditEntry, "kind" | "petNam
   }
 }
 
+const CARD_ID = "credits";
+
 /** 账号页的「点数」：余额、还够几次、最近的明细。initial 是已经知道的余额，先画出来，不等明细 */
 export default function CreditsCard({ initial }: { initial: number | null }) {
   const [data, setData] = useState<CreditsResponse | null>(null);
@@ -36,8 +39,14 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
       await untilSettled(async () => {
-        const res = await request(CREDITS_PATH, { signal, cache: "no-store" });
-        const next = (await res.json()) as CreditsResponse;
+        const answered = askingCredits(); // 页头右上角的余额跟着这里变
+        let next: CreditsResponse | undefined;
+        try {
+          const res = await request(CREDITS_PATH, { signal, cache: "no-store" });
+          next = (await res.json()) as CreditsResponse;
+        } finally {
+          answered(next && { balance: next.balance, pending: next.pending });
+        }
         if (!signal?.aborted) setData(next);
         return next;
       }, signal);
@@ -53,10 +62,17 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
     return () => ctl.abort();
   }, [load]);
 
+  // 从「看明细」过来：这张卡等登录状态回来才画，浏览器按 #credits 找的时候它还不在，自己滚过去，明细直接展开。
+  // 这个组件只在浏览器里挂载，读地址不会有水合不一致
+  const [wanted] = useState(() => window.location.hash === `#${CARD_ID}`);
+  useEffect(() => {
+    if (wanted) document.getElementById(CARD_ID)?.scrollIntoView();
+  }, [wanted]);
+
   const balance = data?.balance ?? initial;
   const left = readingsLeft(balance ?? 0);
   return (
-    <Card title="点数" id="credits">
+    <Card title="点数" id={CARD_ID}>
       {error ? (
         <div className="space-y-3">
           <Notice tone="error">{error}</Notice>
@@ -88,7 +104,7 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
           </div>
           <div className="mt-2 min-h-11">
             {data && data.entries.length > 0 && (
-              <details className="cite">
+              <details className="cite" open={wanted}>
                 <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">最近的明细</summary>
                 <ul className="fade-rows text-sm leading-7" data-testid="credit-entries">
                   {data.entries.map((e) => (
