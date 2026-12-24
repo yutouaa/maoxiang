@@ -1,6 +1,6 @@
 # 项目内置的开发 skill
 
-仓库的 `.claude/skills/` 里放了几套 Claude Code 的 skill，所有线程开工时自动可用，用来在前端、代码质量和测试上对照现成的规范做检查，不用各线程自己重新发明一遍。它们只是开发期的参考资料和脚本，**不进构建产物，不影响运行时**。
+仓库的 `.claude/skills/` 里放了几套 Claude Code 的 skill，所有线程开工时自动可用，用来在前端、代码质量、测试和安全上对照现成的规范做检查，不用各线程自己重新发明一遍。它们只是开发期的参考资料和脚本，**不进构建产物，不影响运行时**。
 
 ## 装了什么
 
@@ -13,6 +13,7 @@
 | `react-best-practices` | 同上 | MIT | 写或审 React/Next 代码：消除请求瀑布、包体积、服务端性能、重渲染（共 70 条规则） |
 | `composition-patterns` | 同上 | MIT | 组件拆分与组合：别堆布尔属性，用组合和上下文 |
 | `react-view-transitions` | 同上 | MIT | 改页面转场、共享元素动画（`app/template.tsx` 用了 React `ViewTransition`） |
+| `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) `ff8913c` | MIT | 安全审查：审一个改动（只用一个子代理），或整仓审查（几十个子代理，约一小时）。见下面「安全审查怎么跑」 |
 
 许可文本随各 skill 目录放着（`LICENSE`、`LICENSE.txt`）；Vercel 仓库本身没有许可文件，许可以其 README 与各 skill 的 `license: MIT` 为准。登记见 `THIRD_PARTY_NOTICES.md`。
 
@@ -50,6 +51,16 @@ python3 .claude/skills/ui-ux-pro-max/scripts/search.py "image lazy loading suspe
 python3 .claude/skills/webapp-testing/scripts/with_server.py --help
 ```
 
+### 安全审查怎么跑
+
+`security-audit` 按问法选做法：
+
+- **审一个改动**：说「审一下这个分支相对 main 的安全性」。改登录、点数、支付、上传、出图、限流或 CI 时，合并前跑一次。
+- **整仓审查**：说「对整个仓库做安全审查」。它会先跑 `advise.cjs` 报出步骤、子代理数和用时，再开始。
+- 审查只读代码。产物（计划、问题清单、基线）放在仓库外面，**不要提交**：里面写着还没修的问题。
+- 查公开漏洞库那一步要连 `api.osv.dev`，容器默认连不上，用 `npm run check:audit` 代替。
+- 审第三方开发资料没有意义，规划时加 `--exclude .claude/skills`。
+
 ## 怎么更新
 
-重新从上游拷贝对应目录（不要带 `scripts/tests/` 和 `__pycache__`），同时更新本页和 `THIRD_PARTY_NOTICES.md` 里的固定提交，单独一个提交。`.claude/skills/` 下的内容不要手改；要定制，写在本页的「采用规则」里。
+重新从上游拷贝对应目录（不要带 `scripts/tests/`、`*.test.cjs`、`security-audit/examples/` 和 `__pycache__`；上游仓库根目录的 `LICENSE` 要放进 skill 目录），同时更新本页和 `THIRD_PARTY_NOTICES.md` 里的固定提交，单独一个提交。`.claude/skills/` 下的内容不要手改；要定制，写在本页的「采用规则」里。
