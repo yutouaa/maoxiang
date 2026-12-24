@@ -66,7 +66,7 @@ async function main() {
   const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next')
   // 本机自己玩，假模型不花钱，所以日限额默认放开（反复试几十次不会撞上 429）；自己设了就按自己的
   const env = { ...process.env, MODEL_MODE: 'mock', NEXT_TELEMETRY_DISABLED: '1' }
-  for (const k of ['RATE_DAILY_CREATE', 'RATE_DAILY_PHOTO', 'RATE_DAILY_READING']) env[k] ??= '0'
+  for (const k of ['RATE_DAILY_CREATE', 'RATE_DAILY_PHOTO', 'RATE_DAILY_READING', 'RATE_DAILY_EDIT']) env[k] ??= '0'
   console.log(`[dev:mock] 模型模式 mock，不需要任何密钥。启动后打开 http://localhost:${port}`)
   const child = spawn(process.execPath, [nextBin, 'dev', ...args], { cwd: ROOT, env, stdio: 'inherit' })
 

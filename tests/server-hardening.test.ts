@@ -5,7 +5,8 @@ import * as cardRoute from "@/app/api/[species]/card/[id]/route";
 import * as createRoute from "@/app/api/[species]/readings/route";
 import * as photoRoute from "@/app/api/[species]/readings/[id]/photo/route";
 import { ApiError, readApiError } from "@/components/api/errors";
-import { createReading, uploadPhoto } from "@/components/api/client";
+import { createReading, putFeatures, uploadPhoto } from "@/components/api/client";
+import { forgetReading, rememberReading } from "@/components/api/local";
 import { streamReading } from "@/components/api/stream";
 import { catInput, createOk, fakeJpeg, installRuntime, resetRuntime } from "./helpers/api";
 
@@ -92,10 +93,10 @@ describe("请求体上限（服务端边界）", () => {
     });
 
     it("照片：正常的小图仍然通过", async () => {
-      const { id } = await createOk("cat", catInput());
+      const { id, deleteToken } = await createOk("cat", catInput());
       const form = new FormData();
       form.set("photo", new File([fakeJpeg() as BlobPart], "p.jpg", { type: "image/jpeg" }));
-      const res = await photoRoute.POST(new Request(`http://localhost/api/cat/readings/${id}/photo`, { method: "POST", body: form }), {
+      const res = await photoRoute.POST(new Request(`http://localhost/api/cat/readings/${id}/photo`, { method: "POST", headers: { "x-delete-token": deleteToken }, body: form }), {
         params: Promise.resolve({ species: "cat", id }),
       });
       expect(res.status).toBe(200);
@@ -176,6 +177,30 @@ describe("客户端接口层", () => {
     await vi.advanceTimersByTimeAsync(10 * 60_000);
     release();
     await expect(pending).resolves.toEqual({ status: "ok" });
+  });
+
+  it("改草稿的三个请求都带上本机记着的删除凭证；没有凭证（访客、换了设备）就不带这个头", async () => {
+    const sent: Record<string, string>[] = [];
+    globalThis.fetch = vi.fn(async (_url: string, init?: RequestInit) => {
+      sent.push(Object.fromEntries(new Headers(init?.headers)));
+      return new Response("{}", { status: 200 });
+    }) as never;
+    const all = async (id: string) => {
+      await uploadPhoto("cat", id, new Blob(["x"]));
+      await putFeatures("cat", id, []);
+      for await (const e of streamReading("cat", id)) void e;
+    };
+    const mine = "mineAAAAAAAAAAAAAAAAA";
+    // 这里没有 localStorage（和隐私模式一样）：刚起盘的凭证留在内存里
+    rememberReading({ id: mine, species: "cat", name: "雪团", deleteToken: "tok-1234567890abcdef" });
+    await all(mine).catch(() => {}); // 假响应不是合法的事件流，这里只看请求头
+    expect(sent.map((x) => x["x-delete-token"])).toEqual(Array(3).fill("tok-1234567890abcdef"));
+    expect(sent[1]["content-type"]).toBe("application/json");
+
+    sent.length = 0;
+    await all("someoneElseAAAAAAAAAA").catch(() => {});
+    expect(sent.map((x) => x["x-delete-token"])).toEqual([undefined, undefined, undefined]);
+    forgetReading(mine);
   });
 
   it("非 JSON 的 413、429 也给能看懂的中文", async () => {

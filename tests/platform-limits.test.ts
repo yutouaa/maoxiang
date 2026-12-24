@@ -11,7 +11,7 @@ function mutableClock(iso: string): Clock & { set(iso: string): void } {
   return { now: () => c.now(), set: (v) => (c = fixedClock(v)) };
 }
 
-const LIMITS: LimitsConfig = { dailyLimits: { create: 2, photo: 1, reading: 2 }, concurrency: { photo: 1, reading: 2 } };
+const LIMITS: LimitsConfig = { dailyLimits: { create: 2, photo: 1, reading: 2, edit: 2 }, concurrency: { photo: 1, reading: 2 } };
 
 describe("按上海日历日分日", () => {
   it("dayKey 与距离零点的秒数", () => {
@@ -39,7 +39,7 @@ describe("请求准入（每日限额与并发上限）", () => {
 
   it("限额为 0 表示不限", () => {
     const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), {
-      dailyLimits: { create: 0, photo: 0, reading: 0 },
+      dailyLimits: { create: 0, photo: 0, reading: 0, edit: 0 },
       concurrency: { photo: 0, reading: 0 },
     });
     for (let i = 0; i < 100; i++) expect(guard.admit("create", { client: "A" }).ok).toBe(true);
@@ -48,7 +48,7 @@ describe("请求准入（每日限额与并发上限）", () => {
 
   it("全局并发上限：占满后拒绝并建议几秒后重试，释放后恢复；释放幂等", () => {
     const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), {
-      dailyLimits: { create: 0, photo: 0, reading: 0 },
+      dailyLimits: { create: 0, photo: 0, reading: 0, edit: 0 },
       concurrency: { photo: 1, reading: 2 },
     });
     const a = guard.admit("reading", { client: "A" });
@@ -69,7 +69,7 @@ describe("请求准入（每日限额与并发上限）", () => {
 
   it("被日限拒绝的请求不占并发名额", () => {
     const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), {
-      dailyLimits: { create: 0, photo: 0, reading: 1 },
+      dailyLimits: { create: 0, photo: 0, reading: 1, edit: 0 },
       concurrency: { photo: 0, reading: 1 },
     });
     const first = guard.admit("reading", { client: "A" });
@@ -81,7 +81,7 @@ describe("请求准入（每日限额与并发上限）", () => {
 
   it("被并发限拒绝的请求不烧日配额：名额放出来之后同一个请求方还能用满日限", () => {
     const guard = createRequestGuard(openDatabase(":memory:"), mutableClock("2026-12-10T10:00:00Z"), {
-      dailyLimits: { create: 0, photo: 0, reading: 2 },
+      dailyLimits: { create: 0, photo: 0, reading: 2, edit: 0 },
       concurrency: { photo: 0, reading: 1 },
     });
     const holder = guard.admit("reading", { client: "B" }); // 占满唯一的并发名额
@@ -160,7 +160,7 @@ describe("平台配置", () => {
     expect(c).toMatchObject({
       databasePath: ".data/maoxiang.db",
       retentionDays: 180,
-      dailyLimits: { create: 30, photo: 30, reading: 20 },
+      dailyLimits: { create: 30, photo: 30, reading: 20, edit: 300 },
       concurrency: { photo: 4, reading: 8 },
       dailyTokenBudget: 2_000_000,
       credits: true,

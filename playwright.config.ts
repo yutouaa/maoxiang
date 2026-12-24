@@ -12,6 +12,7 @@ const serverEnv = {
   RATE_DAILY_CREATE: "0",
   RATE_DAILY_PHOTO: "0",
   RATE_DAILY_READING: "0",
+  RATE_DAILY_EDIT: "0",
   DAILY_TOKEN_BUDGET: "0",
   // 假短信不回显验证码，改写到文件，e2e 从那里取（e2e/support/sms-outbox.ts）
   SMS_FAKE_ECHO: "0",

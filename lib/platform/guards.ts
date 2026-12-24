@@ -3,7 +3,8 @@
  * 这里给不限流、不收点数的空实现，供单元测试与未配置时使用。
  */
 
-export type AdmitKind = "create" | "photo" | "reading";
+/** create 起盘，photo 照片识别，reading 生成解读，edit 手改特征。 */
+export type AdmitKind = "create" | "photo" | "reading" | "edit";
 
 export interface AdmitContext {
   /** 请求方标识（已哈希的 IP 摘要），只用于计数，不进日志原文。 */

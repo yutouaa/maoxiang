@@ -12,8 +12,8 @@ export interface RememberedReading {
 
 const KEY = "maoxiang.readings.v1";
 const MAX_KEPT = 20;
-// 本次打开里起盘的编号：localStorage 写不进时（隐私模式、配额满），刚起盘的人也不能被当成访客
-const createdHere = new Set<string>();
+// 本次打开里起的盘（编号 → 删除凭证）：localStorage 写不进时（隐私模式、配额满），刚起盘的人也不能被当成访客，还要能接着改、能删
+const createdHere = new Map<string, string>();
 
 function readAll(): RememberedReading[] {
   try {
@@ -34,7 +34,7 @@ function writeAll(list: RememberedReading[]): void {
 }
 
 export function rememberReading(r: Omit<RememberedReading, "createdAt">): void {
-  createdHere.add(r.id);
+  createdHere.set(r.id, r.deleteToken);
   const list = readAll().filter((x) => x.id !== r.id);
   writeAll([{ ...r, createdAt: new Date().toISOString() }, ...list]);
 }
@@ -44,12 +44,12 @@ export function listRemembered(species?: string): RememberedReading[] {
 }
 
 export function getDeleteToken(id: string): string | null {
-  return readAll().find((r) => r.id === id)?.deleteToken ?? null;
+  return readAll().find((r) => r.id === id)?.deleteToken ?? createdHere.get(id) ?? null;
 }
 
-/** 这份结果是不是本机起的盘：结果页据此区分主人与点开分享链接的访客。只是界面上的区分，删除仍以服务端验凭证为准 */
+/** 这份结果是不是本机起的盘：结果页据此区分主人与点开分享链接的访客。只是界面上的区分，能不能改、能不能删以服务端验凭证为准 */
 export function isMine(id: string): boolean {
-  return createdHere.has(id) || getDeleteToken(id) !== null;
+  return getDeleteToken(id) !== null;
 }
 
 export function forgetReading(id: string): void {

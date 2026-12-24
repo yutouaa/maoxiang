@@ -52,6 +52,7 @@ import type { ReadingStore, StoredReading } from "./store";
  * - 模型或写作器的任何失败都以「盘面加条文加降级标记」结束，不返回 5xx；
  * - 写作器给的 reading 必须通过 schema 与引文不变式才会发给前端，否则换成兜底的规则版；
  * - 生日只在创建时用于排盘，不落库；照片只在内存里传给看图适配器；
+ * - 草稿只有起盘的人能动（传照片、改特征、生成解读），编号会随分享链接流出去，光有编号不算数；
  * - 点数在调模型之前扣，只有存下完整的 AI 解读才算用掉，其余任何结局都退回。
  */
 
@@ -59,8 +60,10 @@ export interface RequestContext {
   /** 请求方标识（已哈希），用于限流计数。 */
   client: string;
   signal?: AbortSignal;
-  /** 已登录的账号 id：创建结果时据此把结果归到账号名下，生成解读时从它扣点数（匿名为 null 或不传）。 */
+  /** 已登录的账号 id：创建结果时据此把结果归到账号名下，改草稿时据此认主人，生成解读时从它扣点数（匿名为 null 或不传）。 */
   ownerId?: string | null;
+  /** 请求带来的删除凭证：没登录，或者结果不在这个账号名下时，凭它认起盘的人。 */
+  deleteToken?: string | null;
 }
 
 export interface OrchestratorDeps {
@@ -130,6 +133,21 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     const row = deps.store.get(species, id, deps.clock.now());
     if (!row) throw new ContractError("not_found", "找不到这条结果，可能已过期或被删除");
     return row;
+  };
+
+  /** 删除凭证对不对。比的是哈希，定长比较。 */
+  const tokenMatches = (row: StoredReading, token: string | null | undefined): boolean => {
+    if (!token) return false;
+    const given = Buffer.from(sha256Hex(token), "hex");
+    const stored = Buffer.from(row.deleteTokenHash, "hex");
+    return given.length === stored.length && timingSafeEqual(given, stored);
+  };
+
+  /** 只让起盘的人动草稿：结果在这个账号名下，或者带着起盘时给的删除凭证（它本来就能删掉整份结果）。 */
+  const requireOwner = (row: StoredReading, ctx: RequestContext): void => {
+    if (row.ownerId && row.ownerId === ctx.ownerId) return;
+    if (tokenMatches(row, ctx.deleteToken)) return;
+    throw new ContractError("forbidden", "这份结果不是你起的盘，不能改");
   };
 
   const admit = (kind: AdmitKind, ctx: RequestContext) => {
@@ -269,6 +287,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     ctx: RequestContext,
   ): Promise<FeaturesJSON> {
     const row = requireRecord(species, id);
+    requireOwner(row, ctx);
     if (row.status !== "draft") throw new ContractError("conflict", "解读已经生成，不能再换照片");
     if (generating(id)) throw new ContractError("conflict", "解读正在生成，暂时不能换照片");
     if (upload.bytes.byteLength > MAX_PHOTO_BYTES) throw new ContractError("photo_too_large", "照片太大了，请压缩到 2 MB 以内再试");
@@ -320,17 +339,21 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
   // ------------------------------------------------------------------ 3. 手改特征
 
-  async function editFeatures(species: string, id: string, body: unknown): Promise<FeaturesEditResponse> {
+  async function editFeatures(species: string, id: string, body: unknown, ctx: RequestContext): Promise<FeaturesEditResponse> {
     const row = requireRecord(species, id);
+    requireOwner(row, ctx);
     if (row.status !== "draft") throw new ContractError("conflict", "解读已经生成，不能再改特征");
     if (generating(id)) throw new ContractError("conflict", "解读正在生成，暂时不能改特征");
     const parsed = featuresEditRequestSchema.safeParse(body);
     if (!parsed.success) throw new ContractError("invalid_input", zodMessage(parsed.error));
+    admit("edit", ctx);
 
     const unknown: string[] = [];
     const seen = new Set<string>();
     const chosen: { feature: string; value: string }[] = [];
-    for (const f of parsed.data.features) {
+    for (const raw of parsed.data.features) {
+      // 词表认取值时不管两头的空白，存的却必须是去掉空白的：否则同一个取值能写出无数种，每种在改正计数里占一行
+      const f = { feature: raw.feature, value: raw.value.trim() };
       const key = `${f.feature}\u0000${f.value}`;
       if (seen.has(key)) continue;
       seen.add(key);
@@ -383,7 +406,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
     const row = requireRecord(species, id);
     const doneEvent: StreamEvent = { type: "done", data: { id, shareUrl: resultPath(species, id) } };
 
-    // 已完成的记录直接重放，不调模型、不占名额
+    // 已完成的记录直接重放，不调模型、不占名额。内容与取记录（GET）相同，凭编号就能看，不核对主人
     if (row.status === "ready" && row.reading) {
       const { chart, change } = await currentChart(row);
       const reading = await refreshReading(row, row.reading, chart, change);
@@ -396,6 +419,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
       return { events, dispose() {} };
     }
 
+    requireOwner(row, ctx);
     if (!acquireLock(id)) throw new ContractError("conflict", "解读正在生成中，请稍候");
     let admission: ReturnType<typeof admit> | undefined;
     try {
@@ -540,11 +564,7 @@ export function createOrchestrator(deps: OrchestratorDeps) {
 
   function deleteReading(species: string, id: string, token: string | null): void {
     const row = requireRecord(species, id);
-    const given = Buffer.from(sha256Hex(token ?? ""), "hex");
-    const stored = Buffer.from(row.deleteTokenHash, "hex");
-    if (!token || given.length !== stored.length || !timingSafeEqual(given, stored)) {
-      throw new ContractError("forbidden", "删除凭证不对");
-    }
+    if (!tokenMatches(row, token)) throw new ContractError("forbidden", "删除凭证不对");
     deps.store.delete(species, id);
     log.info("reading.deleted", { species, id });
   }

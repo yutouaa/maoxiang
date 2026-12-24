@@ -12,6 +12,7 @@ import type {
   ReadingRecord,
 } from "@/lib/contracts";
 import { ApiError, TIMEOUT_ERROR_MESSAGE, asApiError, readApiError } from "./errors";
+import { getDeleteToken } from "./local";
 
 /**
  * 「很快就该回来」的请求（起盘、取记录、改特征、删除）等响应头的时间：超过就报超时，
@@ -48,10 +49,16 @@ export async function request(input: string, init?: RequestInit, timeoutMs: numb
   return res;
 }
 
-const json = (body: unknown): RequestInit => ({
+const json = (body: unknown): { headers: Record<string, string>; body: string } => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+/** 改草稿（传照片、改特征、生成解读）只认起盘的人：本机记着删除凭证就带上；没有就靠登录的账号。 */
+export function ownerHeaders(id: string): Record<string, string> {
+  const token = getDeleteToken(id);
+  return token ? { [DELETE_TOKEN_HEADER]: token } : {};
+}
 
 /** 1 创建草稿并排盘 */
 export async function createReading(input: PetInput, signal?: AbortSignal): Promise<CreateReadingResponse> {
@@ -70,7 +77,7 @@ export async function uploadPhoto(species: string, id: string, photo: Blob, sign
   const form = new FormData();
   form.append(PHOTO_FIELD, photo, "photo.jpg");
   // 识别要等模型，服务端自有超时与重试，这里不另设上限
-  const res = await request(API_PATHS.photo(species, id), { method: "POST", body: form, signal }, null);
+  const res = await request(API_PATHS.photo(species, id), { method: "POST", headers: ownerHeaders(id), body: form, signal }, null);
   return (await res.json()) as FeaturesJSON;
 }
 
@@ -81,7 +88,8 @@ export async function putFeatures(
   features: Array<{ feature: string; value: string }>,
   signal?: AbortSignal,
 ): Promise<FeaturesEditResponse> {
-  const res = await request(API_PATHS.features(species, id), { method: "PUT", ...json({ features }), signal });
+  const { headers, body } = json({ features });
+  const res = await request(API_PATHS.features(species, id), { method: "PUT", headers: { ...headers, ...ownerHeaders(id) }, body, signal });
   return (await res.json()) as FeaturesEditResponse;
 }
 

@@ -36,7 +36,7 @@ export function createRequestGuard(db: DatabaseSync, clock: Clock, limits: Limit
         const used = (read.get(day, ctx.client, kind) as { count: number } | undefined)?.count ?? 0;
         if (used >= dailyMax) return { ok: false, retryAfterSec: secondsUntilNextDay(now) };
       }
-      if (kind === "create") {
+      if (kind === "create" || kind === "edit") {
         if (dailyMax > 0) bump.run(day, ctx.client, kind);
         return { ok: true, release() {} };
       }
