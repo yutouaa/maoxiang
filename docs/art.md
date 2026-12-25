@@ -7,7 +7,7 @@
 | 文件 | 内容 | 用在 |
 |---|---|---|
 | `public/art/scroll-wide.webp`（2720×1395）、`scroll-small.webp`（1520×780） | 花卉草虫长卷，绢色调浅，上沿淡进页面底色 | 首屏、起盘页、题头、圆窗、页脚；宽窄屏各用一张 |
-| `public/art/foreground.webp` | 从同一幅画里抠出来的两丛叶子和一丛草 | 盖在脚前（`PetPortrait plants`） |
+| `public/art/foreground-v2.webp` | 从同一幅画里抠出来的两丛叶子和一丛草 | 盖在脚前（`PetPortrait plants`） |
 | `public/art/damask.webp` | 暗花红绫，四边能无缝拼接 | 绛红的大色块（`.damask`、`.page-head`） |
 | `public/art/brocade.webp` | 缠枝织锦，左右能无缝拼接 | `.fret` |
 | `public/pets/<物种>/*.webp` | 默认照片：抠好的透明底图，头像是方图 | 见下 |
@@ -25,6 +25,24 @@
 换照片：放好图，改 `portraits.json`，跑 `node scripts/art/card.mjs`，把 `CARD_TEMPLATE_VERSION` 加一，更新卡片基线，并在 `THIRD_PARTY_NOTICES.md` 登记。`tests/t2/portraits.test.ts` 会查漏。
 
 **换图请换新文件名，不要原位替换。** `/art/*`、`/pets/*`、`/icon.svg` 的缓存头是 `public, max-age=86400, stale-while-revalidate=604800`（`next.config.ts`）：浏览器一天内不再核对，原位替换会让缓存里最长一天的旧图与新的 `portraits.json` 宽高对不上（画面变形）。照片本来就要改 `portraits.json` 里的地址，`art/*.webp` 同理：新文件名、改引用（`app/theme.css` 的 `--art-*`、`ScrollArt`、`lib/card/scene.ts`）、旧文件留一两天再删。
+
+## 透明底照片的瘦身（`-v2` 文件）
+
+抠出来的照片是 VP8X + ALPH + VP8 的 webp，透明度（ALPH）占文件的一成到七成，原先编得很满。`scripts/art/repack-alpha.mjs` 只重打包透明度：颜色（VP8 块）一个字节不动，透明度压到 `alphaQuality` 那一档（约 56 层），每个像素最多差 2/255，再用 VP8L 无损流装回去。16 张合计 1,198,606 → 1,048,526 B（−12.5%），首页用到的三张（`black-longhair`、`white-odd-eyed`、`foreground`）少 24 KB。
+
+```
+node scripts/art/repack-alpha.mjs public/pets/cat/black-longhair.webp public/pets/cat/black-longhair-v2.webp 75
+```
+
+脚本自检颜色块相同、解码后透明度与预期逐字节相同。各张用的档：`black-longhair`、`calico-white`、`ginger-kitten`、`white-odd-eyed`、`cert-black`、`cert-orange` 75；`ginger-white-kitten`、`foreground`、`cert-blackwhite`、`cert-calico`、`cert-gray`、`cert-orangewhite`、`cert-tabby`、`cert-white` 78；`silver-tabby`、`tuxedo` 85（暗色毛的毛边在更低的档上，64×64 小块的相似度掉到 0.97 以下，所以取高一档）。
+
+换完的验收按“看到的画面”算：原图与新图叠在黑、白、灰三种底上，亮度 SSIM ≥ 0.995、任意 64×64 小块 ≥ 0.97（步长 16 滑动），RGB 与色度 PSNR ≥ 40 dB，毛边（透明度 8~247）不出色边；再把毛边、胡须、耳尖放大 3 倍并排看。16 张全部过（最差小块 0.977）。
+
+不要对不带透明的图（画卷、红绫、织锦、card-scene、头像）用这个办法：它们是一代有损编码，任何重编码在同样大小下都更差，要不走样就得大 16%~130%。
+
+分享卡的底图（`lib/card/art`、`species/*/assets/card`）没有重拼：透明度最多差 2/255，拼出来的 JPEG 看不出区别，`CARD_TEMPLATE_VERSION` 没动。下回重拼时 `card.mjs` 读的就是 `-v2` 的文件。
+
+没有 `-v2` 后缀的 16 个旧文件还留在仓库里（按上面“换图换新文件名”的规矩），2026-12-27 以后可以删。
 
 ## 换成用户自家的那只
 

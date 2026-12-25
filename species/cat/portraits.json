@@ -64,7 +64,7 @@
   },
   "photos": {
     "black-longhair": {
-      "src": "/pets/cat/black-longhair.webp",
+      "src": "/pets/cat/black-longhair-v2.webp",
       "width": 431,
       "height": 610,
       "credit": {
@@ -76,7 +76,7 @@
       }
     },
     "white-odd-eyed": {
-      "src": "/pets/cat/white-odd-eyed.webp",
+      "src": "/pets/cat/white-odd-eyed-v2.webp",
       "width": 366,
       "height": 560,
       "credit": {
@@ -88,7 +88,7 @@
       }
     },
     "ginger-white-kitten": {
-      "src": "/pets/cat/ginger-white-kitten.webp",
+      "src": "/pets/cat/ginger-white-kitten-v2.webp",
       "width": 760,
       "height": 440,
       "credit": {
@@ -100,7 +100,7 @@
       }
     },
     "ginger-kitten": {
-      "src": "/pets/cat/ginger-kitten.webp",
+      "src": "/pets/cat/ginger-kitten-v2.webp",
       "width": 453,
       "height": 504,
       "credit": {
@@ -112,7 +112,7 @@
       }
     },
     "calico-white": {
-      "src": "/pets/cat/calico-white.webp",
+      "src": "/pets/cat/calico-white-v2.webp",
       "width": 567,
       "height": 600,
       "edge": "left",
@@ -125,7 +125,7 @@
       }
     },
     "tuxedo": {
-      "src": "/pets/cat/tuxedo.webp",
+      "src": "/pets/cat/tuxedo-v2.webp",
       "width": 680,
       "height": 594,
       "credit": {
@@ -137,7 +137,7 @@
       }
     },
     "silver-tabby": {
-      "src": "/pets/cat/silver-tabby.webp",
+      "src": "/pets/cat/silver-tabby-v2.webp",
       "width": 663,
       "height": 587,
       "edge": "right",
@@ -174,7 +174,7 @@
       }
     },
     "cert-orange": {
-      "src": "/pets/cat/cert-orange.webp",
+      "src": "/pets/cat/cert-orange-v2.webp",
       "width": 820,
       "height": 787,
       "credit": {
@@ -186,7 +186,7 @@
       }
     },
     "cert-calico": {
-      "src": "/pets/cat/cert-calico.webp",
+      "src": "/pets/cat/cert-calico-v2.webp",
       "width": 710,
       "height": 623,
       "credit": {
@@ -198,7 +198,7 @@
       }
     },
     "cert-tabby": {
-      "src": "/pets/cat/cert-tabby.webp",
+      "src": "/pets/cat/cert-tabby-v2.webp",
       "width": 858,
       "height": 800,
       "credit": {
@@ -210,7 +210,7 @@
       }
     },
     "cert-orangewhite": {
-      "src": "/pets/cat/cert-orangewhite.webp",
+      "src": "/pets/cat/cert-orangewhite-v2.webp",
       "width": 668,
       "height": 800,
       "credit": {
@@ -222,7 +222,7 @@
       }
     },
     "cert-blackwhite": {
-      "src": "/pets/cat/cert-blackwhite.webp",
+      "src": "/pets/cat/cert-blackwhite-v2.webp",
       "width": 673,
       "height": 617,
       "credit": {
@@ -234,7 +234,7 @@
       }
     },
     "cert-black": {
-      "src": "/pets/cat/cert-black.webp",
+      "src": "/pets/cat/cert-black-v2.webp",
       "width": 598,
       "height": 691,
       "credit": {
@@ -246,7 +246,7 @@
       }
     },
     "cert-white": {
-      "src": "/pets/cat/cert-white.webp",
+      "src": "/pets/cat/cert-white-v2.webp",
       "width": 526,
       "height": 800,
       "credit": {
@@ -258,7 +258,7 @@
       }
     },
     "cert-gray": {
-      "src": "/pets/cat/cert-gray.webp",
+      "src": "/pets/cat/cert-gray-v2.webp",
       "width": 425,
       "height": 593,
       "credit": {

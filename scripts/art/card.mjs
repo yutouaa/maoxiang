@@ -126,7 +126,7 @@ async function scenes(species, back) {
       const pet = await sharp(at('public', src)).resize({ width: edge ? 600 : 560, height: 520, fit: 'inside' }).modulate({ saturation: 0.92 }).png().toBuffer()
       const m = await sharp(pet).metadata()
       const left = edge === 'left' ? 0 : edge === 'right' ? W - m.width : Math.round((W - m.width) / 2)
-      const plants = await sharp(path.join(ART, 'foreground.webp')).resize({ width: 700 }).extract({ left: 30, top: 0, width: W, height: 195 }).png().toBuffer()
+      const plants = await sharp(path.join(ART, 'foreground-v2.webp')).resize({ width: 700 }).extract({ left: 30, top: 0, width: W, height: 195 }).png().toBuffer()
       const layers = [{ input: pet, left, top: H - m.height }]
       if (!edge) layers.push({ input: plants, left: 0, top: H - 195 })
       await save(sharp(back).composite(layers), at('species', species, 'assets', 'card', `${group}.jpg`), 84)
