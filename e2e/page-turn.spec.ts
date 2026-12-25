@@ -51,6 +51,23 @@ async function holdTransitions(page: Page): Promise<void> {
   });
 }
 
+/** 让过渡停在准备阶段：新页面已经换进来，但动画还没开始（慢机器上等字体就是这样），直到有人按后退 */
+async function stallTransitions(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    const popped = new Promise<void>((resolve) => window.addEventListener("popstate", () => setTimeout(resolve, 100), { once: true }));
+    document.startViewTransition = ((arg: { update: () => unknown }) =>
+      start({
+        ...arg,
+        update: async () => {
+          await arg.update();
+          await popped;
+        },
+      } as unknown as ViewTransitionUpdateCallback)) as typeof document.startViewTransition;
+  });
+}
+
 const transitions = (page: Page) => page.evaluate(() => (window as unknown as { turnLog: TurnLog }).turnLog.turns);
 
 /** 后备的那张绢此刻有没有在动 */
@@ -119,6 +136,32 @@ test("浏览器的后退、前进：方向相反，回到原来滚到的位置�
   expect(left.x).toBeCloseTo(-left.width, 0);
   expect(left.overflow).toBeLessThanOrEqual(0);
 });
+
+for (const viaContents of [false, true]) {
+  test(`刚点开、还没翻起来就按后退：当场往回翻${viaContents ? "（先用过页内目录）" : "，滚动位置还在"}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await stallTransitions(page);
+    await page.goto("/cat/lore");
+    if (viaContents) {
+      await page.getByRole("navigation", { name: "按书与门类跳转" }).getByRole("link").nth(2).click();
+      await expect(page).toHaveURL(/#/);
+    }
+    const row = page.getByTestId("lore-item").nth(20);
+    await row.scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => window.scrollY);
+    await row.click();
+    await expect(page).toHaveURL(/\/cat\/lore\/.+/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/cat\/lore(#.*)?$/);
+    await expect(page.locator(".page-turn")).toHaveAttribute("data-turn", "back");
+    await expect(page.getByTestId("lore-book").first()).toBeVisible();
+    // 地址里带着锚点时，浏览器自己会回到那一节的开头，不归这里管
+    if (!viaContents) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("翻到一半按下：立刻翻完，接着就能点", async ({ page }) => {
   await holdTransitions(page);
