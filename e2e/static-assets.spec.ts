@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 // 缓存头与预载只有在生产构建（next start）里才真正生效：vitest 里只能测配置本身（tests/t2/perf-guards.test.ts）。
 
 test.describe("静态图的缓存头与请求 id", () => {
-  for (const path of ["/art/damask.webp", "/art/scroll-small.webp", "/pets/cat/black-longhair.webp", "/icon.svg"]) {
+  for (const path of ["/art/damask.webp", "/art/scroll-small.webp", "/pets/cat/black-longhair-v2.webp", "/icon.svg"]) {
     test(`${path}：一天内不核对，过期后先用旧的并后台核对；不带 x-request-id（不经过 proxy）`, async ({ request }) => {
       const res = await request.get(path);
       expect(res.status()).toBe(200);

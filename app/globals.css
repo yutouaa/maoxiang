@@ -1296,7 +1296,7 @@ body:has(.wide-page) main {
   bottom: 0;
   width: 128%;
   aspect-ratio: 1040 / 290;
-  background: url("/art/foreground.webp") 50% 100% / 100% auto no-repeat;
+  background: url("/art/foreground-v2.webp") 50% 100% / 100% auto no-repeat;
 }
 .pet--scene {
   left: 27.2%;

@@ -59,21 +59,21 @@ SOFTWARE.
 
 | 作者 | 原图 | 取用 | 改动 |
 |---|---|---|---|
-| GillyBerlin | <https://www.flickr.com/photos/gillyberlin/12053182365> | `public/pets/cat/` 下的 `black-longhair.webp` | 抠图、调色 |
-| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `white-odd-eyed.webp` | 抠图、缩小 |
-| Roham Sheikholeslami | <https://www.flickr.com/photos/roham/14462013485> | `public/pets/cat/` 下的 `ginger-white-kitten.webp` | 抠图、缩小 |
-| Joseph SARDIN | <https://www.flickr.com/photos/14328577@N08/3631887014> | `public/pets/cat/` 下的 `ginger-kitten.webp` | 抠图、裁掉脚下、缩小 |
-| Shogo.M | <https://www.flickr.com/photos/25371883@N06/8832790104> | `public/pets/cat/` 下的 `calico-white.webp`、`calico-face.webp` | 抠图、缩小 |
-| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `tuxedo.webp`、`tuxedo-face.webp` | 抠图、缩小 |
-| 白士 李 | <https://www.flickr.com/photos/pslee999/12748312783> | `public/pets/cat/` 下的 `silver-tabby.webp` | 抠图、缩小 |
-| Monica R. | <https://www.flickr.com/photos/monica_r/9372235876> | `public/pets/cat/` 下的 `cert-orange.webp`（认定书） | 抠图、调色、缩小 |
-| Alan Turkus | <https://www.flickr.com/photos/aturkus/280362827> | `public/pets/cat/` 下的 `cert-calico.webp`（认定书） | 抠图、调色、缩小 |
-| wagwagwoolly | <https://www.flickr.com/photos/26469640@N03/14837586462> | `public/pets/cat/` 下的 `cert-tabby.webp`（认定书） | 抠图、调色、缩小 |
-| Jackie | <https://www.flickr.com/photos/sis/39064580> | `public/pets/cat/` 下的 `cert-orangewhite.webp`（认定书） | 抠图、调色、缩小 |
-| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `cert-blackwhite.webp`（认定书） | 抠图、调色、缩小 |
-| Alisha Vargas | <https://www.flickr.com/photos/alishav/3905493123> | `public/pets/cat/` 下的 `cert-black.webp`（认定书） | 抠图、调色、缩小 |
-| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `cert-white.webp`（认定书） | 抠图、调色、缩小 |
-| MiGowa | <https://www.flickr.com/photos/31265723@N04/13949948072> | `public/pets/cat/` 下的 `cert-gray.webp`（认定书） | 抠图、调色、缩小 |
+| GillyBerlin | <https://www.flickr.com/photos/gillyberlin/12053182365> | `public/pets/cat/` 下的 `black-longhair-v2.webp` | 抠图、调色、重新编码透明度 |
+| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `white-odd-eyed-v2.webp` | 抠图、缩小、重新编码透明度 |
+| Roham Sheikholeslami | <https://www.flickr.com/photos/roham/14462013485> | `public/pets/cat/` 下的 `ginger-white-kitten-v2.webp` | 抠图、缩小、重新编码透明度 |
+| Joseph SARDIN | <https://www.flickr.com/photos/14328577@N08/3631887014> | `public/pets/cat/` 下的 `ginger-kitten-v2.webp` | 抠图、裁掉脚下、缩小、重新编码透明度 |
+| Shogo.M | <https://www.flickr.com/photos/25371883@N06/8832790104> | `public/pets/cat/` 下的 `calico-white-v2.webp`、`calico-face.webp` | 抠图、缩小、重新编码透明度 |
+| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `tuxedo-v2.webp`、`tuxedo-face.webp` | 抠图、缩小、重新编码透明度 |
+| 白士 李 | <https://www.flickr.com/photos/pslee999/12748312783> | `public/pets/cat/` 下的 `silver-tabby-v2.webp` | 抠图、缩小、重新编码透明度 |
+| Monica R. | <https://www.flickr.com/photos/monica_r/9372235876> | `public/pets/cat/` 下的 `cert-orange-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| Alan Turkus | <https://www.flickr.com/photos/aturkus/280362827> | `public/pets/cat/` 下的 `cert-calico-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| wagwagwoolly | <https://www.flickr.com/photos/26469640@N03/14837586462> | `public/pets/cat/` 下的 `cert-tabby-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| Jackie | <https://www.flickr.com/photos/sis/39064580> | `public/pets/cat/` 下的 `cert-orangewhite-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| ObjektivKRAFT | <https://www.flickr.com/photos/objektivkraft/4587233493> | `public/pets/cat/` 下的 `cert-blackwhite-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| Alisha Vargas | <https://www.flickr.com/photos/alishav/3905493123> | `public/pets/cat/` 下的 `cert-black-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| Keith Kissel | <https://www.flickr.com/photos/kakissel/5524798189> | `public/pets/cat/` 下的 `cert-white-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
+| MiGowa | <https://www.flickr.com/photos/31265723@N04/13949948072> | `public/pets/cat/` 下的 `cert-gray-v2.webp`（认定书） | 抠图、调色、缩小、重新编码透明度 |
 
 `lib/card/art/` 与 `species/cat/assets/card/` 的底图由上面这些素材拼成（`scripts/art/card.mjs`）。
 

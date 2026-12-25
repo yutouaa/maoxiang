@@ -74,7 +74,7 @@ async function cutOnce(browser: Browser, baseURL: string, blockPostWorker: boole
 
     const bytes = await page.evaluate(async () => {
       const cat = new Image();
-      cat.src = "/pets/cat/ginger-kitten.webp";
+      cat.src = "/pets/cat/ginger-kitten-v2.webp";
       await cat.decode();
       const c = document.createElement("canvas");
       c.width = 640;

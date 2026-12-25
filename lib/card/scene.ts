@@ -3,7 +3,7 @@
 import { ComposeError, createCanvas } from './compose'
 
 /** 站内的两张底图：没有主角的画、脚前的花草（都是公版藏品，见 docs/art.md） */
-export const SCENE_ART = { back: '/art/card-scene.webp', front: '/art/foreground.webp' } as const
+export const SCENE_ART = { back: '/art/card-scene.webp', front: '/art/foreground-v2.webp' } as const
 
 const W = 640
 const H = 600

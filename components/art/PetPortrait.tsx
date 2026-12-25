@@ -14,6 +14,8 @@ export interface PetPortraitProps {
   name?: string;
   /** 圆窗：没抠成的方形照片也能放 */
   round?: boolean;
+  /** 在首屏之外：不抢首屏的带宽（不预载，靠近了才取）。首屏里的别设 */
+  lazy?: boolean;
   /** 脚前再长几丛画上的花草，挡住坐着的地方；只给坐在画里的用 */
   plants?: boolean;
   className?: string;
@@ -35,7 +37,7 @@ function OwnFigure({ species, name, ...rest }: PetPortraitProps & { species: str
   return <Figure {...rest} />;
 }
 
-function Figure({ portrait, plants, className, own }: Omit<PetPortraitProps, "species" | "name"> & { own?: "cutout" | "photo" }) {
+function Figure({ portrait, plants, className, own, lazy }: Omit<PetPortraitProps, "species" | "name"> & { own?: "cutout" | "photo" }) {
   if (!portrait) return null;
   return (
     // key：换了一张就重新浮现，不是硬切
@@ -49,7 +51,7 @@ function Figure({ portrait, plants, className, own }: Omit<PetPortraitProps, "sp
       style={{ "--pet": `url("${portrait.src}")` } as CSSProperties}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- 已按用途裁好的小图或 blob: 地址，不走图片优化 */}
-      <img src={portrait.src} alt="" width={portrait.width} height={portrait.height} decoding="async" />
+      <img src={portrait.src} alt="" width={portrait.width} height={portrait.height} decoding="async" loading={lazy ? "lazy" : undefined} />
       <span className="pet__silk" />
     </span>
   );

@@ -22,7 +22,7 @@ export function FigurePicture(pet: Pick<PetPortraitProps, "portrait" | "species"
   return (
     <div aria-hidden="true" className="step-picture flex items-end justify-center bg-ink-3">
       <span className="moon-gate">
-        <PetPortrait {...pet} round className="pet--window" />
+        <PetPortrait {...pet} round lazy className="pet--window" />
       </span>
     </div>
   );
