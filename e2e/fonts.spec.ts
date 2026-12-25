@@ -114,7 +114,9 @@ test.describe("结果页的字体请求", () => {
         await page.goto(`/cat/r/${id}`);
         await page.locator("#chart").waitFor();
       });
-      expect(titles(got), `${JSON.stringify(b)}`).toEqual(pair("result", "shared", "title"));
+      // 只许落在这三片里；某一片这次没有字用到，浏览器不去取，也对
+      expect(titles(got).filter((n) => !pair("result", "shared", "title").includes(n)), `${JSON.stringify(b)}`).toEqual([]);
+      expect(titles(got), `${JSON.stringify(b)}`).toEqual(expect.arrayContaining(pair("shared", "title")));
       expect(rest(got), `${JSON.stringify(b)}`).toEqual([]);
       const m = (await page.locator("#chart").innerText()).match(/为「(旺|相|休|囚|死)」/);
       if (m) states.add(m[1]);
