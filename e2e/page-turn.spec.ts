@@ -137,6 +137,38 @@ test("浏览器的后退、前进：方向相反，回到原来滚到的位置�
   expect(left.overflow).toBeLessThanOrEqual(0);
 });
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test.describe(`后退的时机（${reducedMotion === "reduce" ? "减少动效" : "平时"}）`, () => {
+    test.use({ contextOptions: { reducedMotion } });
+
+    // 过渡先准备、再开动、最后散场，每一段里 React 和浏览器的状态都不同。结果不该看时机，所以不同时刻各试一次
+    test("点开后不管隔多久按后退，都当场往回翻，滚动位置还在", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("/cat/lore");
+      await expect(page.getByTestId("lore-item").nth(20)).toBeVisible();
+      for (const delay of [0, 4, 8, 16, 30, 60, 300, 620]) {
+        await page.getByTestId("lore-item").nth(20).scrollIntoViewIfNeeded();
+        const top = await page.evaluate(() => window.scrollY);
+        // 计时放在页面里做，从地址变的那一刻算起；经过 Playwright 来回一趟就太慢了
+        await page.evaluate(async (delay) => {
+          document.querySelectorAll<HTMLElement>("[data-testid=lore-item]")[20].click();
+          while (window.location.pathname === "/cat/lore") await new Promise((resolve) => setTimeout(resolve));
+          if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+          const popped = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+          window.history.back();
+          await popped;
+        }, delay);
+        const when = `隔 ${delay} 毫秒`;
+        await expect(page.locator(".page-turn"), when).toHaveAttribute("data-turn", "back");
+        await expect(page.getByTestId("lore-book").first(), when).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.scrollY), when).toBe(top);
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
 for (const viaContents of [false, true]) {
   test(`刚点开、还没翻起来就按后退：当场往回翻${viaContents ? "（先用过页内目录）" : "，滚动位置还在"}`, async ({ page }) => {
     const errors: string[] = [];
