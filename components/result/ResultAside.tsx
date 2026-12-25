@@ -32,7 +32,7 @@ export default function ResultAside({ labelledBy, children }: { labelledBy: stri
   return (
     <div
       ref={ref}
-      className="result-aside min-w-0 space-y-6"
+      className="result-aside min-w-0 space-y-6 sm:space-y-8"
       {...(scrollable ? { tabIndex: 0, role: "region", "aria-labelledby": labelledBy } : {})}
     >
       {children}

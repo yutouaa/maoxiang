@@ -26,13 +26,13 @@ export default function ShortageDialog({ message, children, onClose }: { message
       onClose={onClose}
       className="frame m-auto max-h-[90dvh] w-[min(88vw,24rem)] overflow-y-auto px-6 py-7 text-paper backdrop:bg-deep/80 sm:px-8 sm:py-8"
     >
-      <h2 id={titleId} className="text-2xl tracking-[0.08em] text-paper">
+      <h2 id={titleId} className="text-card text-paper">
         点数不够了
       </h2>
       <div id={textId}>
-        <p className="mt-3 leading-8">{message}</p>
-        <p className="leading-8">{children}</p>
-        <p className="mt-2 text-sm leading-7 text-paper-dim">{TOP_UP_CLOSED}</p>
+        <p className="mt-3">{message}</p>
+        <p>{children}</p>
+        <p className="mt-2 text-note text-paper-dim">{TOP_UP_CLOSED}</p>
       </div>
       <Button variant="secondary" className="mt-5 w-full" onClick={() => ref.current?.close()}>
         知道了

@@ -40,13 +40,38 @@
   --font-song: "Maoxiang Neifu", "Maoxiang Youran", "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "Noto Serif CJK SC", serif;
   --font-kai: "Maoxiang Kai", "Kaiti SC", "STKaiti", "KaiTi", "楷体", "AR PL UKai CN", "Noto Serif CJK SC", serif;
 
-  /* 楷体的字面比黑体小一圈，同样的字号看着更小，所以正文三档都放大一点 */
-  --text-xs: 0.875rem;
-  --text-xs--line-height: 1.6;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.6;
-  --text-base: 1.0625rem;
-  --text-base--line-height: 1.7;
+  /* 字号按「写什么」取名，一共十一档，全站只用这些；Tailwind 自带的那套清空，写 text-sm 不会生效。
+     行高、字距跟着字号走，组件里不再另写 leading-*、tracking-*。用哪一档见 docs/frontend.md「版式」。
+     文楷写的：tag 小标签、note 说明与出处、body 正文、read 解读与古籍原文；
+     小楷写的：label 项目名与按钮、item 条目名、card 卡片标题、figure 干支与数目、section 首页大节、title 页面标题。
+     小楷笔画细，小了在一倍屏上认不清，所以最小一档就是 label；相邻两级标题差两成以上，一眼分得出高低 */
+  --text-*: initial;
+  --text-tag: 0.875rem;
+  --text-tag--line-height: 1.5;
+  --text-note: 0.9375rem;
+  --text-note--line-height: 1.7;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.8;
+  --text-read: 1.125rem;
+  --text-read--line-height: 1.9;
+  --text-label: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+  --text-label--line-height: 1.5;
+  --text-label--letter-spacing: 0.06em;
+  --text-item: clamp(1.25rem, 1.14rem + 0.45vw, 1.4375rem);
+  --text-item--line-height: 1.45;
+  --text-item--letter-spacing: 0.05em;
+  --text-card: clamp(1.5rem, 1.36rem + 0.6vw, 1.8125rem);
+  --text-card--line-height: 1.4;
+  --text-card--letter-spacing: 0.08em;
+  --text-figure: 2.25rem;
+  --text-figure--line-height: 1.25;
+  --text-figure--letter-spacing: 0.04em;
+  --text-section: clamp(1.875rem, 1.3rem + 2.3vw, 2.875rem);
+  --text-section--line-height: 1.35;
+  --text-section--letter-spacing: 0.05em;
+  --text-title: clamp(2.25rem, 1.6rem + 2.6vw, 3.375rem);
+  --text-title--line-height: 1.25;
+  --text-title--letter-spacing: 0.06em;
 
   /* 摊在桌上的一张纸的影子：带一点绛红，不用纯黑 */
   --shadow-sheet: 0 24px 50px -36px color-mix(in srgb, var(--color-deep) 60%, transparent);

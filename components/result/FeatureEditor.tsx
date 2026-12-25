@@ -34,7 +34,7 @@ function OptionRow({
         onChange={onChange}
         className="mt-1 h-5 w-5 shrink-0 accent-(--color-cinnabar)"
       />
-      <span className="leading-7">{children}</span>
+      <span>{children}</span>
     </label>
   );
 }
@@ -102,10 +102,10 @@ export default function FeatureEditor({
       }}
     >
       <fieldset className="min-w-0 border-0 p-0" disabled={busy}>
-        <legend ref={headingRef} tabIndex={-1} className="font-song text-lg tracking-[0.1em] text-gold outline-none">
+        <legend ref={headingRef} tabIndex={-1} className="font-song text-label text-gold outline-none">
           {fill(adding ? copy.addTitle : copy.editTitle, { feature: feature.id })}
         </legend>
-        <p className="mt-1 text-sm text-paper-dim">{copy.pickOne}</p>
+        <p className="mt-1 text-note text-paper-dim">{copy.pickOne}</p>
         <div className="-mx-2 mt-3 flex flex-col gap-2">
           {options.map((o) => (
             <OptionRow key={o.id} type={type} name={name} checked={picked.includes(o.id)} onChange={() => toggle(o.id)}>
@@ -115,8 +115,8 @@ export default function FeatureEditor({
                 </span>
               )}
               <span className="text-paper">{o.id}</span>
-              {o.plain && <span className="ml-2 text-sm text-gold">{o.plain}</span>}
-              {o.gloss && <span className="ml-2 text-sm text-paper-dim">{o.gloss}</span>}
+              {o.plain && <span className="ml-2 text-note text-gold">{o.plain}</span>}
+              {o.gloss && <span className="ml-2 text-note text-paper-dim">{o.gloss}</span>}
             </OptionRow>
           ))}
           {!feature.many && (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LinkButton } from "../ui/Button";
+import Clauses from "../ui/Clauses";
 import PageHead from "../ui/PageHead";
 
 export interface InfoSectionData {
@@ -36,12 +37,14 @@ export default function InfoPage({
   return (
     <article>
       <PageHead title={title}>
-        <p className="mt-4 leading-8 text-pretty text-paper-dim">{lead}</p>
+        <p className="measure mt-4 text-paper-dim">
+          <Clauses text={lead} />
+        </p>
       </PageHead>
 
       {showToc && (
         <nav aria-label={tocLabel} className="frame mt-10 px-6 py-4 sm:px-8 sm:py-5">
-          <ol className="grid grid-cols-2 gap-x-5 text-base sm:grid-cols-3">
+          <ol className="grid grid-cols-2 gap-x-5 text-body sm:grid-cols-3">
             {sections.map((s) => (
               <li key={s.id}>
                 {/* 用 Link 不用 <a>，原因见 LoreList 的目录 */}
@@ -59,10 +62,10 @@ export default function InfoPage({
           const headingId = `${s.id ?? `s${i + 1}`}-title`;
           return (
             <section key={s.id ?? i} id={s.id} aria-labelledby={headingId} className="scroll-mt-6">
-              <h2 id={headingId} className="brush-mark text-2xl leading-snug tracking-[0.08em] text-balance text-paper">
-                {s.heading}
+              <h2 id={headingId} className="brush-mark text-card text-paper">
+                <Clauses text={s.heading} />
               </h2>
-              <div className="mt-4 space-y-4 text-[1.0625rem] leading-[1.95] text-pretty text-paper">
+              <div className="measure mt-3 space-y-4 text-read text-pretty text-paper">
                 {s.paragraphs.map((p, j) => (
                   <p key={j}>{p}</p>
                 ))}

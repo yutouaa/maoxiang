@@ -5,7 +5,7 @@ import { WALK_PAGES } from "./support/walkthrough";
 import { makeJpeg } from "./support/photos";
 
 /**
- * T2-5 手机走查。同一份用例跑在小屏 / 大屏安卓（Chromium）与 iPhone 小屏 / 大屏（WebKit，E2E_WEBKIT=1）上。
+ * T2-5 手机走查。同一份用例跑在小屏 / 大屏安卓、平板竖放（Chromium）与 iPhone 小屏 / 大屏（WebKit，E2E_WEBKIT=1）上。
  * 真机验证不在本期范围，这里只覆盖设备模拟能验证的：不横向溢出、允许缩放、触控目标够大、主流程在窄屏走得通。
  */
 const exact = catFixtures.exact;

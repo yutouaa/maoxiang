@@ -36,6 +36,8 @@ export interface WebFace {
   accept?: (ch: string) => boolean
   taken?: Set<string>
   fit?: { scale: number; dx?: number; dy?: number; advance?: number; tolerance?: number }
+  /** 两个全角标点挨着时前一个收掉多少，em */
+  squeeze?: number
   keepFeatures?: string[]
 }
 export const NEIFU_CHARS: Set<string>

@@ -12,6 +12,7 @@ import { getSession, listMine } from "@/components/account/client";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import { Button } from "@/components/ui/Button";
 import Choice from "@/components/ui/Choice";
+import Clauses from "@/components/ui/Clauses";
 import InkLoader from "@/components/ui/InkLoader";
 import Notice from "@/components/ui/Notice";
 import { useFileShare, useWeChat } from "@/components/ui/share";
@@ -181,16 +182,17 @@ export default function HepanFlow({ species, data, pets, photoCopy, photoErrors,
             {copy.addPet}
           </Link>
         </div>
-        {mode === "seats" && selected.length >= max && <p className="mt-2 text-sm text-paper-dim">{copy.seatsPick}</p>}
+        {mode === "seats" && selected.length >= max && <p className="mt-2 text-note text-paper-dim">{copy.seatsPick}</p>}
       </div>
 
+      <div className="mt-6 grid gap-6 empty:hidden md:grid-cols-2">
       {selected.map((id, index) => {
         const record = records[id];
         const name = candidates.find((c) => c.id === id)?.name ?? "";
-        if (record === undefined) return <InkLoader key={id} label={copy.loading} className="mt-6" />;
+        if (record === undefined) return <InkLoader key={id} label={copy.loading} />;
         if (typeof record === "string") {
           return (
-            <Notice key={id} tone="error" className="mt-6">
+            <Notice key={id} tone="error">
               <p>
                 {fill(copy.petSection, { name })}：{record === "missing" ? copy.missing : copy.failed}
               </p>
@@ -228,6 +230,7 @@ export default function HepanFlow({ species, data, pets, photoCopy, photoErrors,
           />
         );
       })}
+      </div>
 
       {problem && (
         <Notice tone="error" className="mt-6">
@@ -237,7 +240,7 @@ export default function HepanFlow({ species, data, pets, photoCopy, photoErrors,
       <Button className="mt-7 w-full" onClick={submit} disabled={!ready} sheen={ready}>
         {mode === "pair" ? copy.submitPair : copy.submitSeats}
       </Button>
-      <p className="mt-4 text-center text-sm leading-7 text-paper-dim">{copy.photoHint}</p>
+      <p className="mt-4 text-center text-note text-balance! text-paper-dim">{copy.photoHint}</p>
     </div>
   );
 }
@@ -335,20 +338,22 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
   }
 
   return (
-    <section className="mx-auto mt-6 max-w-md" data-testid="hepan-result">
-      <div className="text-center">
+    <section className="cert-page mt-6" data-testid="hepan-result">
+      <div className="cert-page__head text-center">
         {outcome.mode === "pair" && (
           <p className="text-paper-dim">
             {outcome.names[0]} {copy.and} {outcome.names[1]}
           </p>
         )}
-        <h2 ref={heading} tabIndex={-1} className="font-song mt-1 text-3xl leading-12 font-black tracking-[0.12em] text-paper outline-none">
+        <h2 ref={heading} tabIndex={-1} className="font-song mt-1 text-section font-black text-paper outline-none">
           {title}
         </h2>
         {outcome.mode === "pair" ? (
           <>
-            <p className="mt-2 leading-8 text-paper-dim">{outcome.result.comment}</p>
-            <dl className="mt-4 space-y-1 leading-8">
+            <p className="mt-2 text-paper-dim">
+              <Clauses text={outcome.result.comment} />
+            </p>
+            <dl className="mt-4 space-y-1">
               <div className="flex justify-center gap-3">
                 <dt className="text-paper-dim">{copy.yieldLabel}</dt>
                 <dd className="font-bold text-paper">{outcome.result.yielding.text}</dd>
@@ -362,7 +367,7 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
             </dl>
           </>
         ) : (
-          <ol className="mt-3 space-y-1 leading-8">
+          <ol className="mt-3 space-y-1">
             {outcome.seats.map((s) => (
               <li key={s.id} className="flex justify-center gap-3">
                 <span className="text-paper-dim">{s.title}</span>
@@ -371,11 +376,11 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
             ))}
           </ol>
         )}
-        <p className="mt-3 text-sm text-paper-dim">{note}</p>
-        {rough && <p className="mt-1 text-sm text-paper-dim">{copy.rough}</p>}
+        <p className="mt-3 text-note text-paper-dim">{note}</p>
+        {rough && <p className="mt-1 text-note text-paper-dim">{copy.rough}</p>}
       </div>
 
-      <div className="mt-6">
+      <div className="cert-page__card">
         {failure ? (
           <Notice tone="error">
             <p>{failure}</p>
@@ -400,8 +405,9 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
         )}
       </div>
 
+      <div className="cert-page__foot">
       {card && (
-        <div className="mt-5 flex gap-3">
+        <div className="flex gap-3">
           <a href={card.url} download={fileName} className="btn btn-primary flex-1">
             {copy.save}
           </a>
@@ -412,11 +418,12 @@ function Result({ species, data, outcome, request, subjects, onAgain }: { specie
           )}
         </div>
       )}
-      {card && wechat && <p className="mt-3 text-center text-sm text-paper-dim">在微信里请长按图片保存。</p>}
+      {card && wechat && <p className="mt-3 text-center text-note text-paper-dim">在微信里请长按图片保存。</p>}
       <div className="mt-7 text-center">
         <Button variant="ghost" onClick={onAgain}>
           {copy.again}
         </Button>
+      </div>
       </div>
     </section>
   );

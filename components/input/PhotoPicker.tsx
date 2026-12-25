@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import type { PreparedPhoto } from "../photo/prepare";
@@ -40,6 +40,8 @@ export default memo(function PhotoPicker({
   onBusyChange,
   copy,
   errors,
+  className,
+  children,
 }: {
   value: PreparedPhoto | null;
   onChange: (p: PreparedPhoto | null) => void;
@@ -47,6 +49,10 @@ export default memo(function PhotoPicker({
   onBusyChange?: (busy: boolean) => void;
   copy: PhotoCopy;
   errors: PhotoErrorCopy;
+  /** 起盘表单里它是信笺上的一行（.slip-row），项目名在左、内容在右；别处上下排 */
+  className?: string;
+  /** 接在按钮下面、与按钮左缘对齐的内容 */
+  children?: ReactNode;
 }) {
   const labelId = useId();
   const hintId = useId();
@@ -116,11 +122,11 @@ export default memo(function PhotoPicker({
   }
 
   return (
-    <div role="group" aria-labelledby={labelId} aria-describedby={hintId}>
+    <div role="group" aria-labelledby={labelId} aria-describedby={hintId} className={className}>
       <p className="field-label" id={labelId}>
         {copy.label}
       </p>
-      <p id={hintId} className="mt-1.5 mb-3 text-sm leading-6 text-paper-dim empty:hidden">
+      <p id={hintId} className="measure mt-1.5 mb-4 sm:mt-1 text-note text-pretty text-paper-dim empty:mt-0 empty:mb-2">
         {copy.hint}
       </p>
 
@@ -136,7 +142,7 @@ export default memo(function PhotoPicker({
         onChange={pick}
       />
 
-      <div className={cx(value ? "flex items-center gap-4" : "mt-3")}>
+      <div className={cx(value && "flex items-center gap-4")}>
         {value && (
           // eslint-disable-next-line @next/next/no-img-element -- blob: 预览，不走图片优化
           <img
@@ -150,11 +156,11 @@ export default memo(function PhotoPicker({
         )}
         <div className="min-w-0 flex-1">
           {/* 常驻的状态区：内容从无到有，读屏才会播报「照片已备好」 */}
-          <p role="status" className="text-sm text-gold empty:hidden">
+          <p role="status" className="text-note text-gold empty:hidden">
             {value ? copy.ready : null}
           </p>
           {value && (
-            <p className="mt-1 text-sm text-paper-dim" data-testid="photo-size">
+            <p className="mt-1 text-note text-paper-dim" data-testid="photo-size">
               {fill(copy.sizeNote, { width: value.width, height: value.height, kb: Math.max(1, Math.round(value.bytes / 1024)) })}
             </p>
           )}
@@ -188,6 +194,7 @@ export default memo(function PhotoPicker({
           {error}
         </Notice>
       )}
+      {children}
     </div>
   );
 });

@@ -74,11 +74,11 @@ export default function SignedIn({
       <div ref={root}>
         <Card as="div" className="space-y-4">
           <div>
-            <p className="text-sm tracking-[0.1em] text-paper-dim">当前账号</p>
-            <p className="font-song mt-1 text-[2rem] leading-tight font-semibold tracking-[0.04em] text-paper" data-testid="account-phone">
+            <p className="text-note text-paper-dim">当前账号</p>
+            <p className="font-song mt-1 text-figure font-semibold text-paper" data-testid="account-phone">
               {user.phoneMasked}
             </p>
-            <p className="mt-1 text-sm text-paper-dim">{formatLocalDate(user.createdAt)}注册</p>
+            <p className="mt-1 text-note text-paper-dim">{formatLocalDate(user.createdAt)}注册</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="secondary" loading={busy === "out"} disabled={busy === "delete"} onClick={() => void leave()}>
@@ -100,7 +100,7 @@ export default function SignedIn({
               }}
               className="rounded-(--radius-control) bg-(--wash-alert) p-4"
             >
-              <p id={confirmId} className="leading-7">
+              <p id={confirmId}>
                 {creditsOn
                   ? "注销后，这个账号、名下所有结果和剩下的点数都会被删除，无法恢复；同一个手机号再登录不会再送点数。确定要注销吗？"
                   : "注销后，这个账号和名下所有结果都会被删除，无法恢复。确定要注销吗？"}

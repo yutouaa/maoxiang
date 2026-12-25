@@ -13,8 +13,8 @@ const TONES: Record<ChipTone, string> = {
 };
 
 const SHAPES: Record<ChipVariant, string> = {
-  pill: "px-3 py-1 text-[1rem] leading-6",
-  tag: "px-2 py-0.5 text-xs leading-5",
+  pill: "px-3 py-1 text-body",
+  tag: "px-2 py-0.5 text-tag",
 };
 
 /** 小标签：只读的文字，不能点。能点的选项用 Choice，能改的面相用 FeatureChips 里的行 */

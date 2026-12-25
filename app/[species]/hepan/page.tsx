@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { loadCopy } from "@/components/copy/load";
 import HepanFlow from "@/components/hepan/HepanFlow";
+import Clauses from "@/components/ui/Clauses";
 import PageHead from "@/components/ui/PageHead";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
 import { resolveOrigin } from "@/lib/card/origin";
@@ -46,7 +47,9 @@ export default async function HepanPage({ params }: Props) {
   return (
     <>
       <PageHead title={data.copy.title}>
-        <p className="mt-4 leading-8 text-pretty text-paper-dim">{data.copy.intro}</p>
+        <p className="measure mt-4 text-paper-dim">
+          <Clauses text={data.copy.intro} />
+        </p>
       </PageHead>
       <HepanFlow species={species} data={data} pets={pets} photoCopy={copy.input.photo} photoErrors={copy.input.photoErrors} chartHref={`/${species}`} />
     </>

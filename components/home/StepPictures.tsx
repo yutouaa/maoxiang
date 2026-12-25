@@ -6,9 +6,9 @@ import { SAMPLE_PILLARS } from "../site";
 /** 立柱：三块干支牌 */
 export function PillarsPicture() {
   return (
-    <div aria-hidden="true" className="step-picture on-deep damask flex items-center justify-center gap-5">
+    <div aria-hidden="true" className="step-picture on-deep damask flex items-center justify-center gap-3 lg:gap-5">
       {SAMPLE_PILLARS.map((p, i) => (
-        <span key={p} className="plaque m-0! w-16! py-4! text-[2rem]!" data-self={i === 2 || undefined}>
+        <span key={p} className="plaque m-0! w-14! py-4! lg:w-16!" data-self={i === 2 || undefined}>
           <span>{p[0]}</span>
           <span>{p[1]}</span>
         </span>
@@ -32,7 +32,7 @@ export function FigurePicture(pet: Pick<PetPortraitProps, "portrait" | "species"
 export function QuotePicture({ quotes }: { quotes: string[] }) {
   return (
     <div aria-hidden="true" className="step-picture flex items-center justify-center bg-ink-2">
-      <ul className="ruled text-lg">
+      <ul className="ruled text-body">
         {quotes.map((q) => (
           <li key={q}>{q}</li>
         ))}

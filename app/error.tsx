@@ -26,7 +26,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
     <PageShell>
       <PageHead title="页面出了点问题" titleProps={{ ref: titleRef, tabIndex: -1, "aria-describedby": "error-hint", className: "outline-none" }} />
       <section className="pt-10">
-        <p id="error-hint" className="text-lg leading-9 text-paper">
+        <p id="error-hint" className="text-read text-paper">
           不是你的操作有误，请重试一次；还不行的话，稍后再来。
         </p>
         <div className="mt-8 flex flex-wrap gap-3">

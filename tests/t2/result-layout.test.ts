@@ -36,6 +36,15 @@ describe("结果页宽屏左栏吸顶", () => {
     expect(block).toMatch(/overflow-y:\s*auto/);
   });
 
+  it("平板横放（没有悬停的触屏）不封顶、不在栏里滚：手指在栏里滑会和整页的滚动打架", () => {
+    const touch = block.slice(block.indexOf("@media (hover: none)"));
+    expect(touch).toMatch(/max-height:\s*none/);
+    expect(touch).toMatch(/overflow:\s*visible/);
+    expect(touch).toMatch(/top:\s*auto/);
+    expect(touch).toMatch(/bottom:\s*[\d.]+rem/);
+    expect(touch).toMatch(/align-self:\s*end/); // 吸底要从格子的下沿往上推，不然没有可动空间
+  });
+
   it("结果页的左栏用了这个类，且与两栏网格的 lg 断点一致", () => {
     expect(aside).toMatch(/className="result-aside\b/);
     expect(view).toContain("<ResultAside");

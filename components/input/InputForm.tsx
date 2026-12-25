@@ -315,16 +315,17 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
             )}
           </div>
 
-          <details className="cite py-1 text-sm">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
-            <p className="pb-3 leading-7 text-paper-dim">{copy.noHour.body}</p>
-          </details>
+          <div className="slip-row slip-row--long">
+            <details className="slip-note cite">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">{copy.noHour.summary}</summary>
+              <p className="pt-1">{copy.noHour.body}</p>
+            </details>
+          </div>
         </div>
 
-        <div className="pt-5">
-          <PhotoPicker value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors} />
+        <PhotoPicker className="slip-row slip-row--photo" value={photo} onChange={changePhoto} onBusyChange={setPhotoBusy} copy={copy.photo} errors={copy.photoErrors}>
           <PetSwapNote species={species} copy={petCopy} className="mt-3" />
-        </div>
+        </PhotoPicker>
 
         {submitError && (
           <div ref={submitErrorRef} tabIndex={-1} className="mt-5 outline-none">
@@ -333,7 +334,7 @@ export default function InputForm({ species, copy, petCopy }: { species: string;
         )}
 
         {/* 请求期间、照片处理期间按钮禁用并转圈；其余时候一直可点，缺什么由错误摘要告诉用户 */}
-        <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="mt-7 w-full">
+        <Button type="submit" loading={submitting || photoBusy} sheen={!submitting && !photoBusy} className="mt-8 w-full">
           {submitting ? copy.submitting : copy.submit}
         </Button>
       </form>

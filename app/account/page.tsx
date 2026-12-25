@@ -1,5 +1,6 @@
 import AccountView from "@/components/account/AccountView";
 import { listCopySpecies, loadCopy } from "@/components/copy/load";
+import Clauses from "@/components/ui/Clauses";
 import PageHead from "@/components/ui/PageHead";
 import PageShell from "@/components/ui/PageShell";
 
@@ -23,7 +24,9 @@ export default function AccountPage() {
   return (
     <PageShell>
       <PageHead title="账号">
-        <p className="mt-4 leading-8 text-paper-dim">用手机号登录，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。</p>
+        <p className="measure mt-4 text-paper-dim">
+          <Clauses text="用手机号登录，生成的结果会记在账号名下，换设备、清了浏览器数据也能找回。" />
+        </p>
       </PageHead>
       <section className="pt-10">
         <AccountView species={species} />

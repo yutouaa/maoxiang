@@ -17,6 +17,7 @@ import { checkCoverage } from '../../scripts/fonts/check.mjs'
 import { collectCharsets } from '../../scripts/fonts/charset.mjs'
 import { FONT_JOBS, NEIFU_CHARS, PIPELINE_VERSION, ROOT, WEB_FACES, WEB_KEEP_FEATURES, type WebFace } from '../../scripts/fonts/config.mjs'
 import { fitTrueType } from '../../scripts/fonts/fit.mjs'
+import { squeezePunctuation } from '../../scripts/fonts/squeeze.mjs'
 import { readCmap } from '../../scripts/fonts/cmap.mjs'
 import { READING_CHARS_FILE, pageChars, visibleText } from '../../scripts/fonts/page-chars.mjs'
 import { commonReadingChars } from '../../scripts/fonts/reading-chars.mjs'
@@ -356,6 +357,46 @@ describe('网页标题字（两款小楷）分片', () => {
   })
 })
 
+describe('标点挤压（squeeze.mjs）', () => {
+  /** 照 GPOS 里那条规则，查「前一个字后面跟着后一个字」时字宽加多少（em） */
+  function pairAdjust(ttf: Buffer) {
+    const table = (tag: string) => {
+      for (let i = 0; i < ttf.readUInt16BE(4); i++) {
+        const rec = 12 + i * 16
+        if (ttf.toString('latin1', rec, rec + 4) === tag) return ttf.subarray(ttf.readUInt32BE(rec + 8), ttf.readUInt32BE(rec + 8) + ttf.readUInt32BE(rec + 12))
+      }
+      throw new Error(`没有 ${tag} 表`)
+    }
+    const gpos = table('GPOS')
+    const lookup = gpos.readUInt16BE(8) + gpos.readUInt16BE(gpos.readUInt16BE(8) + 2)
+    const pair = gpos.subarray(lookup + gpos.readUInt16BE(lookup + 6))
+    const classes = (at: number) => new Map(Array.from({ length: pair.readUInt16BE(at + 2) }, (_, i) => [pair.readUInt16BE(at + 4 + i * 6), pair.readUInt16BE(at + 8 + i * 6)]))
+    const [first, second] = [classes(pair.readUInt16BE(8)), classes(pair.readUInt16BE(10))]
+    const glyphs = Font.create(ttf, { type: 'ttf' }).get().cmap
+    const em = table('head').readUInt16BE(18)
+    return ([a, b]: string) => {
+      const [i, j] = [first.get(glyphs[a.codePointAt(0)!]) ?? 0, second.get(glyphs[b.codePointAt(0)!]) ?? 0]
+      return pair.readInt16BE(16 + (i * pair.readUInt16BE(14) + j) * 2) / em
+    }
+  }
+  const source = () => subsetFont(fs.readFileSync(path.join(ROOT, 'node_modules', KAI.pkg!, KAI.file)), '载猫，。、；：！？）」』》〉】〕（「『《〈【〔', { targetFormat: 'truetype' })
+
+  it('两个标点挨着，前一个收掉半个字宽；标点挨着字、后引号紧跟前引号以外的不动', async () => {
+    const adjust = pairAdjust(squeezePunctuation(await source()))
+    for (const two of ['：「', '，《', '》《', '」，', '），', '。」', '（「']) expect(adjust(two), two).toBeCloseTo(-0.5, 2)
+    for (const two of ['载：', '「猫', '猫，', '，猫', '「」']) expect(adjust(two), two).toBe(0)
+  })
+
+  it('字体自己带了字距规则就报错，不悄悄换掉', async () => {
+    const once = squeezePunctuation(await source())
+    expect(() => squeezePunctuation(once)).toThrow(/GPOS/)
+  })
+
+  it('只有写标点的文楷开着', () => {
+    expect(WEB_FACES.filter((f) => f.squeeze).map((f) => f.id)).toEqual(['kai'])
+  })
+})
+
 describe('网页字体取字规则（web.mjs）', () => {
   const fixture = (files: Record<string, string>) => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'web-chars-'))
@@ -410,8 +451,8 @@ describe('网页字体取字规则（web.mjs）', () => {
     }
   })
 
-  it('取字规则变了要改 PIPELINE_VERSION：这一版是 9（web.mjs、page-chars.mjs、fit.mjs 的代码不进输入指纹）', () => {
-    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(9)
+  it('取字规则变了要改 PIPELINE_VERSION：这一版是 10（web.mjs、page-chars.mjs、fit.mjs、squeeze.mjs 的代码不进输入指纹）', () => {
+    expect(PIPELINE_VERSION).toBeGreaterThanOrEqual(10)
   })
 })
 

@@ -23,7 +23,7 @@ export default function LoreList({ species, index, copy }: { species: string; in
         <ul className="space-y-2 lg:space-y-5">
           {groups.map((g) => (
             <li key={g.book} className="flex flex-wrap items-center gap-x-5 lg:block">
-              <Link href={`#${bookAnchor(g.book)}`} className="font-song flex min-h-11 items-center pr-1 text-xl font-semibold text-gold underline-offset-4 hover:underline">
+              <Link href={`#${bookAnchor(g.book)}`} className="font-song flex min-h-11 items-center pr-1 text-item font-semibold text-gold underline-offset-4 hover:underline">
                 《{g.book}》
               </Link>
               {g.men.map((m) => (
@@ -43,22 +43,22 @@ export default function LoreList({ species, index, copy }: { species: string; in
       <div className="min-w-0 space-y-16">
         {groups.map((g) => (
           <section key={g.book} id={bookAnchor(g.book)} aria-labelledby={`${bookAnchor(g.book)}-title`} data-testid="lore-book">
-            <h2 id={`${bookAnchor(g.book)}-title`} className="flex items-baseline gap-4 text-[2rem] tracking-[0.06em] text-paper">
+            <h2 id={`${bookAnchor(g.book)}-title`} className="flex items-baseline gap-4 text-figure text-paper">
               <span className="-ml-[0.45em]">《{g.book}》</span>
-              <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
+              <span className="font-kai text-note font-normal text-paper-dim">{fill(copy.groupCount, { count: g.count })}</span>
             </h2>
             {g.men.map((m) => (
               <div key={m.men} id={menAnchor(g.book, m.men)} className="mt-7">
-                <h3 className="flex items-center gap-3 text-xl tracking-[0.08em] text-paper">
-                  <span className="brush-mark leading-snug">{m.men}</span>
-                  <span className="font-kai text-sm font-normal tracking-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
+                <h3 className="flex items-center gap-3 text-item text-paper">
+                  <span className="brush-mark">{m.men}</span>
+                  <span className="font-kai text-note font-normal text-paper-dim">{fill(copy.groupCount, { count: m.entries.length })}</span>
                 </h3>
                 <ul className="frame fade-rows mt-4 p-2">
                   {m.entries.map((e) => (
                     <li key={e.id}>
                       <Link href={`/${species}/lore/${e.id}`} prefetch={false} data-testid="lore-item" className="lore-row">
-                        {e.entry_name && <span className="font-song mb-1 block text-lg font-semibold text-gold">{e.entry_name}</span>}
-                        <span className="font-kai block text-lg leading-8 text-paper">{e.quote}</span>
+                        {e.entry_name && <span className="font-song mb-1 block text-label font-semibold text-gold">{e.entry_name}</span>}
+                        <span className="font-kai block text-read text-paper">{e.quote}</span>
                       </Link>
                     </li>
                   ))}
