@@ -27,14 +27,14 @@ function inViewTransition(): boolean {
 }
 
 /**
- * 上一次翻页还在走，就让它立刻走完；返回有没有这么做。
+ * 上一次翻页还在走，就让它立刻走完。
  * 只认已经在动的：React 正在换页的那一刻，新的过渡还没有动画，不会被误伤。
  * 不用 skipTransition()：过渡还没准备好时跳过，React 会当成错误报出来。
  */
-function finishRunningTurn(): boolean {
-  const running = document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition"));
-  for (const animation of running) animation.finish();
-  return running.length > 0;
+function finishRunningTurn(): void {
+  for (const animation of document.getAnimations()) {
+    if ((animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")) animation.finish();
+  }
 }
 
 /**
@@ -111,8 +111,10 @@ export default function PageTurn() {
     if (popped) traversal.current = null;
     document.documentElement.dataset.turn = turn;
     // 翻到一半就按了后退：旧的那次先收掉，不然它的快照会盖在新页上接着走
-    const cut = popped !== null && finishRunningTurn();
-    if ((cut || !inViewTransition()) && !popped?.animated) mark.current?.setAttribute("data-turn", turn);
+    if (popped) finishRunningTurn();
+    // 后退、前进总是当场换页，没有自己的过渡；这时就算还查得到一个，也是上一次没散场的，不能拿来判断
+    const sheet = popped ? !popped.animated : !inViewTransition();
+    if (sheet) mark.current?.setAttribute("data-turn", turn);
   }, [path]);
 
   return (
