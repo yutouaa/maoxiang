@@ -85,7 +85,7 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 | `phone-small` | Galaxy S5（360×640） | Chromium | `mobile`、`a11y` | 是 |
 | `phone-large` | Pixel 7（412×839） | Chromium | `mobile`、`a11y`、`network` | 是 |
 | `phone-wechat` | Pixel 7，UA 末尾带 `MicroMessenger/8.0.49` | Chromium | `wechat` | 是 |
-| `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
+| `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y`、`login-gate`、`pet-cutout`、`page-turn` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
 | `webkit-phone-large` | iPhone 14 Pro Max（430×740） | WebKit | `mobile`、`a11y` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
 
 WebKit 要另装：`npx playwright install webkit`（Linux 上再 `npx playwright install-deps webkit`）。WebKit 项目默认不进配置，免得没装就报错；CI 里由单独的 `e2e-webkit` 作业（Linux）安装并跑这两个项目。本机或容器里这样跑：
@@ -151,12 +151,13 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 **上下页切换**（`components/ui/PageTurn.tsx`，样式在 `globals.css`「上下页切换」）：整站当成一卷横着展开的画，去下一页往左展，回上一页往右收，接缝处压一道红绫（手卷里隔开前后两段的「隔水」）。
 
-- **方向自动判断，新页面、新链接什么都不用写**：点链接时回到上级（路径是当前页的前缀）算往前收，其余往后展（`components/ui/page-turn.ts`）；浏览器的后退、前进看历史记录里的先后。方向写在 `html` 的 `data-turn` 上，样式按它选动画。
+- **方向自动判断，新页面、新链接什么都不用写**：点链接时回到上级（路径是当前页的前缀）算往前收，其余往后展（`components/ui/page-turn.ts`）；浏览器的后退、前进看历史记录里的先后（没有 Navigation API 的老浏览器分不出前进，一律当后退）。方向写在 `html` 的 `data-turn` 上，样式按它选动画。
 - **点链接走 View Transitions**：组件在根布局里，路径一变就换 `key`，React 因此开始一次过渡；新旧两页就是 `root` 的两张快照。`html` 上内联写着 `view-transition-name: root`，不写的话 React 会把 `root` 的快照撤掉，整页就不动了。页头靠 `.site-header` 的 `view-transition-name` 留在原地。所以**不要再加 `template.tsx` 或在页面外面包 `<ViewTransition>`**，会和整页滑动打架。
 - **后退、前进走后备**：React 为了还原滚动位置，不给 popstate 做过渡，这时由 `.page-turn` 自己当一张空白的绢，盖住新页再抽走，方向一样；不支持 View Transitions 的浏览器点链接也走这条。iOS 左滑返回这类系统自带动画的手势（`hasUAVisualTransition`）不再叠一层。
 - **曲线单用 `--ease-turn`、时长 `--dur-turn`**（0.62 秒）：横穿整个屏幕的东西用 `ease-ink`，头 60 毫秒就过了一半，看不清怎么走的。只有翻页用它。
-- 过渡期间 `::view-transition` 不拦点击，翻到一半就能点下一处；翻到一半按后退，先收掉上一次再翻。
+- **按下就翻完**：过渡期间浏览器只画快照，页面本身点不到。所以手指或鼠标一按下就把这一次翻完：触屏上这一下照样点中、照样能接着滑；鼠标的这一下只收掉动画，要再点一次。翻到一半按后退，先收掉上一次再往回翻。都靠让动画 `finish()`，**不要用 `skipTransition()`**：过渡还没准备好时跳过，React 会报错；在 popstate 里跳过，还会把 React 压着没提交的下一次换页放出来，弄乱历史记录。
 - 测验里的上一题、下一题同一个方向（`components/quiz/quiz.css` 的 `.quiz-page`）。
+- **页内锚点也用 `Link`**，不写 `<a href="#…">`：原生锚点留下的历史记录不带路由状态，之后从别的页按后退回到它，地址变了页面却不动。跳转链接（「跳到正文」）例外，它要靠原生行为挪焦点。
 - 用例在 `e2e/page-turn.spec.ts`。
 
 **写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。无限循环的动画还要想「在视口外时还跑不跑」：浏览器不会因为元素滚出视口就停它，要么像 `SheenGate` 那样暂停，要么别用无限循环。

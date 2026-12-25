@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { FeaturesJSON } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
@@ -34,9 +35,10 @@ export default function GenerateBar({
       <div className="flex min-h-11 items-center justify-between gap-3 text-sm text-paper-dim">
         <span className="min-w-0 truncate">{summary}</span>
         {!recognizing && (
-          <a href="#features" className="inline-flex min-h-11 shrink-0 items-center text-gold underline underline-offset-4">
+          // 用 Link 不用 <a>，原因见 LoreList 的目录
+          <Link href="#features" className="inline-flex min-h-11 shrink-0 items-center text-gold underline underline-offset-4">
             {values.length > 0 ? copy.bar.review : copy.bar.pick}
-          </a>
+          </Link>
         )}
       </div>
       <Button className="w-full" disabled={recognizing} loading={checking} onClick={onGenerate}>

@@ -1583,10 +1583,9 @@ body:has(.scene) .footer-art {
 .site-header {
   view-transition-name: site-header;
 }
-/* 过渡期间照样能点：点击穿过快照，落到新页面上。底色和页面一样，下面那张变淡时透出来的不是白 */
+/* 底色和页面一样，下面那张变淡时透出来的不是白 */
 ::view-transition {
   background: var(--color-ink);
-  pointer-events: none;
 }
 ::view-transition-group(site-header) {
   animation: none;
@@ -1695,7 +1694,7 @@ body:has(.scene) .footer-art {
     position: fixed;
     inset-block: 0;
     left: 0;
-    width: 100%;
+    width: 100vw; /* 和红绫走的距离同一个单位：有经典滚动条时 100% 会短一截，接缝处露出一道白 */
     background: var(--color-ink);
     animation: turn-sheet var(--dur-turn) var(--ease-ink) both;
   }
@@ -1714,14 +1713,17 @@ body:has(.scene) .footer-art {
     animation-name: turn-band-back, turn-band-fade;
   }
 }
+/* 抽走之后不再画它：停在屏幕边上的绢会印进打印稿的右缘 */
 @keyframes turn-sheet {
   to {
     transform: translateX(-100%);
+    visibility: hidden;
   }
 }
 @keyframes turn-sheet-back {
   to {
     transform: translateX(100%);
+    visibility: hidden;
   }
 }
 
