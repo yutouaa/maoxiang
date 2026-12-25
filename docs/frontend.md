@@ -134,7 +134,7 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 
 ## 动效约定
 
-动效全部是 CSS，不引入动效库；除了主按钮自己扫光那一处挂了几百字节的小脚本（见下表 `.btn-primary`），不增加客户端脚本体积；节奏借鉴青囊的思路（统一一条先快后慢的曲线、入场错开、光泽扫过），素材与文案不借用。变量与类都在 `app/globals.css`：
+动效全部是 CSS，不引入动效库；除了主按钮自己扫光（见下表 `.btn-primary`）与上下页切换（见下面「上下页切换」）两处各挂了一个小组件，不增加客户端脚本体积；节奏借鉴青囊的思路（统一一条先快后慢的曲线、入场错开、光泽扫过），素材与文案不借用。变量与类都在 `app/globals.css`：
 
 | 名称 | 作用 |
 |---|---|
@@ -148,6 +148,16 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 | `.site-header` | 吸顶页头，滚动后才显出底线与阴影；`html` 的 `scroll-padding-top` 给它留位置，键盘聚焦不会被盖住 |
 
 **减少动效**：系统设置里选了「减少动效」时，文件末尾的 `prefers-reduced-motion` 块把所有动画与过渡收成瞬间完成，滚动驱动的入场直接显示。新加动画不用另写这一套，但**不要**依赖 `animationend` 事件。
+
+**上下页切换**（`components/ui/PageTurn.tsx`，样式在 `globals.css`「上下页切换」）：整站当成一卷横着展开的画，去下一页往左展，回上一页往右收，接缝处压一道红绫（手卷里隔开前后两段的「隔水」）。
+
+- **方向自动判断，新页面、新链接什么都不用写**：点链接时回到上级（路径是当前页的前缀）算往前收，其余往后展（`components/ui/page-turn.ts`）；浏览器的后退、前进看历史记录里的先后。方向写在 `html` 的 `data-turn` 上，样式按它选动画。
+- **点链接走 View Transitions**：组件在根布局里，路径一变就换 `key`，React 因此开始一次过渡；新旧两页就是 `root` 的两张快照。`html` 上内联写着 `view-transition-name: root`，不写的话 React 会把 `root` 的快照撤掉，整页就不动了。页头靠 `.site-header` 的 `view-transition-name` 留在原地。所以**不要再加 `template.tsx` 或在页面外面包 `<ViewTransition>`**，会和整页滑动打架。
+- **后退、前进走后备**：React 为了还原滚动位置，不给 popstate 做过渡，这时由 `.page-turn` 自己当一张空白的绢，盖住新页再抽走，方向一样；不支持 View Transitions 的浏览器点链接也走这条。iOS 左滑返回这类系统自带动画的手势（`hasUAVisualTransition`）不再叠一层。
+- **曲线单用 `--ease-turn`、时长 `--dur-turn`**（0.62 秒）：横穿整个屏幕的东西用 `ease-ink`，头 60 毫秒就过了一半，看不清怎么走的。只有翻页用它。
+- 过渡期间 `::view-transition` 不拦点击，翻到一半就能点下一处；翻到一半按后退，先收掉上一次再翻。
+- 测验里的上一题、下一题同一个方向（`components/quiz/quiz.css` 的 `.quiz-page`）。
+- 用例在 `e2e/page-turn.spec.ts`。
 
 **写新动效的规矩**：只动 `transform`、`opacity`、`filter`（走合成层，不触发重排）；用 `--ease-ink` 与三档时长，不另起数字；无限循环的动画只放在装饰层（`aria-hidden`），不能出现在正文上。无限循环的动画还要想「在视口外时还跑不跑」：浏览器不会因为元素滚出视口就停它，要么像 `SheenGate` 那样暂停，要么别用无限循环。
 
@@ -204,7 +214,6 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 - **按钮加载态用 `aria-disabled`**，不用 `disabled`：焦点不会因为按钮变灰而丢失（Playwright 仍把它当作不可用，`toBeEnabled` 能等）。
 - **表单**：校验失败后焦点进错误摘要，摘要里的链接把焦点送进对应字段；同步 `useRef` 锁防重复提交；照片处理中提交按钮转圈而不是悄悄丢掉照片；生日下拉带 `autoComplete="off"`，免得浏览器填用户自己的生日。「拍照」按钮只在粗指针设备（`any-pointer: coarse`）上显示，电脑上它只会弹一个同样的文件框。照片前处理（`prepare`、`exif`）是动态 `import()`，悬停、聚焦、点击时预取。
 - **结果页的拆分**：`ResultView` 只管取记录，`ResultBody` 持有识别、特征、解读流的状态；解读卡 `ReadingCard`、底部操作 `ResultActions` 各自 `memo`，流式生成期间盘面、流年流月、底部操作都不重渲染（用 DevTools hook 数过）。`FeaturePanel` 拆成 `FeatureChips`、`FeatureEditor`、`FeatureAdd`，四个本地状态合成一个 reducer。往结果页加东西，先想它会不会被每个 token 的更新拖着重画。
-- **物种页之间的转场**：`app/[species]/template.tsx` 让物种内部的切换只有 `main` 淡入淡出，页头固定不动（`app/template.tsx` 管首页与物种页之间）。
 - **首页跑马灯能暂停**：滚动内容仍是 `aria-hidden`，上面盖一个透明复选框（点击、轻点、聚焦后按空格切换），悬停只在有悬停能力的设备上暂停；减少动效时静止。
 - **古籍总表不用 `content-visibility: auto`**：整页约 505 个节点，实测页内强制重排从约 1.1 ms 到约 0.1 ms，没有可感知的收益，却带来 paint containment 裁掉焦点环、滚动抖动的风险。总表顶部是「按书与门类跳转」目录，条目页顶部是真面包屑（`nav` + `ol`），两处的锚点由 `components/lore/load.ts` 的 `bookAnchor`、`menAnchor` 共用。
 - **取回命盘的播报**：`ResultView` 外层常驻一个 `role=status`，一开始是空的，记录取回后才写进 `copy.result.ready`（「命盘已取回。」）；live region 要先存在、文字后变化才会被念出来，所以它和骨架、各状态的内容是兄弟，不随状态换掉。

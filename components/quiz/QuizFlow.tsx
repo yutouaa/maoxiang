@@ -4,7 +4,7 @@
 // 认定书的底图由服务端按答案重算后出图，猫在浏览器里贴上去：默认是所选花色的照片，
 // 用户传了照片就换成他自己的猫（components/pet-cutout 在本机抠图，不上传）。
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import LoginDialog from "@/components/account/LoginDialog";
 import type { SpeciesCopy } from "@/components/copy/schema";
 import PhotoPicker from "@/components/input/PhotoPicker";
@@ -16,6 +16,7 @@ import InkLoader from "@/components/ui/InkLoader";
 import { useFileShare, useWeChat } from "@/components/ui/share";
 import { saveSocialSide } from "@/components/hepan/social";
 import Notice from "@/components/ui/Notice";
+import type { Turn } from "@/components/ui/page-turn";
 import { PawProgress } from "./Decor";
 import "./quiz.css";
 import { AUTH_PATHS, type SessionResponse } from "@/lib/auth/api-paths";
@@ -52,6 +53,8 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
   const [name, setName] = useState("");
   /** -1 是起始页，questions.length 是结果页 */
   const [step, setStep] = useState(-1);
+  /** 往哪边翻：下一题从右边来，上一题从左边来 */
+  const [turn, setTurn] = useState<Turn>("next");
   const [answers, setAnswers] = useState<QuizAnswer[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -64,6 +67,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
 
   function go(next: number) {
     moved.current = true;
+    setTurn(next < step ? "back" : "next");
     setStep(next);
   }
 
@@ -142,7 +146,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
           <p className="mt-2 text-sm tabular-nums tracking-[0.2em]">{progress}</p>
         </Banner>
         <section className="mx-auto max-w-md pt-6" data-testid="quiz-question">
-          <div key={step} className="swap-in">
+          <div key={step} className="quiz-page" data-turn={turn}>
             <h2 ref={headingRef} tabIndex={-1} className="flex min-h-24 items-center justify-center text-center text-2xl font-black leading-10 tracking-[0.08em] outline-none">
               <span className="sr-only">{progress}。</span>
               {q.text}
@@ -153,6 +157,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
                   key={i}
                   type="button"
                   className="quiz-choice"
+                  style={{ "--i": i + 1 } as CSSProperties}
                   data-testid="quiz-option"
                   aria-pressed={answers[step] === i}
                   onClick={() => choose(i as QuizAnswer)}

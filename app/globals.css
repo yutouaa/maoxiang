@@ -1575,39 +1575,153 @@ body:has(.scene) .footer-art {
   mask-image: linear-gradient(180deg, transparent, #000 48%);
 }
 
-/* 页面切换（见 app/template.tsx 与 app/[species]/template.tsx）：旧内容快速淡出，新内容浮入。
-   页头是常驻元素：单独成组并冻结，切换时不淡出、不位移；它带 backdrop-filter，旧快照要藏掉，否则闪一下。
-   root（页面底色与没参与切换的部分，如页脚）也不做默认的交叉淡化：两页高度不同时，页脚会在新旧两处各重影一次 */
+/* 上下页切换（见 components/ui/PageTurn.tsx）：整站像一卷横着展开的画，去下一页往左展，回上一页往右收，
+   两页的接缝处压着一道红绫（手卷里隔开前后两段的「隔水」）。方向写在 html 的 data-turn 上：next 是缺省，back 反过来。
+
+   点链接走 View Transitions：root 的新旧两张快照就是新旧两页，一张在上面整页滑动，一张在下面慢慢跟着走（只动 transform、opacity）。
+   页头是常驻元素：单独成组并冻结，不跟着走；它带 backdrop-filter，旧快照要藏掉，否则闪一下 */
 .site-header {
   view-transition-name: site-header;
+}
+/* 过渡期间照样能点：点击穿过快照，落到新页面上。底色和页面一样，下面那张变淡时透出来的不是白 */
+::view-transition {
+  background: var(--color-ink);
+  pointer-events: none;
 }
 ::view-transition-group(site-header) {
   animation: none;
   z-index: 100;
 }
-::view-transition-old(site-header),
-::view-transition-old(root) {
+::view-transition-old(site-header) {
   display: none;
 }
-::view-transition-new(site-header),
-::view-transition-new(root) {
+::view-transition-new(site-header) {
   animation: none;
 }
-::view-transition-old(.page-out) {
-  animation: 140ms var(--ease-ink) both page-fade-out;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: turn-under-out var(--dur-turn) var(--ease-turn) both;
+  mix-blend-mode: normal;
 }
-::view-transition-new(.page-in) {
-  animation: 360ms var(--ease-ink) 80ms both page-fade-in;
+::view-transition-new(root) {
+  animation-name: turn-over-in;
 }
-@keyframes page-fade-out {
+[data-turn="back"]::view-transition-old(root) {
+  z-index: 1;
+  animation-name: turn-over-out;
+}
+[data-turn="back"]::view-transition-new(root) {
+  animation-name: turn-under-in;
+}
+/* 上面那张：整页进、整页出 */
+@keyframes turn-over-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes turn-over-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+/* 下面那张：只挪一小段，暗一点，看得出是被盖住的 */
+@keyframes turn-under-out {
+  to {
+    transform: translateX(-22%);
+    opacity: 0.6;
+  }
+}
+@keyframes turn-under-in {
+  from {
+    transform: translateX(-22%);
+    opacity: 0.6;
+  }
+}
+
+/* 接缝处的红绫。过渡里画在 page-turn 这一组上：.page-turn 本身没有大小，它的快照不用显示 */
+::view-transition-image-pair(page-turn) {
+  display: none;
+}
+::view-transition-group(page-turn) {
+  z-index: 50;
+  width: var(--turn-band);
+  height: 100%;
+  background: var(--turn-silk);
+  box-shadow: var(--turn-shadow);
+  animation:
+    turn-band var(--dur-turn) var(--ease-turn) both,
+    turn-band-fade calc(var(--dur-turn) * 0.3) linear calc(var(--dur-turn) * 0.7) both;
+}
+[data-turn="back"]::view-transition-group(page-turn) {
+  animation-name: turn-band-back, turn-band-fade;
+}
+/* 起止都在屏幕外，和上面那张走同一条曲线，一路盖着它的边 */
+@keyframes turn-band {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes turn-band-back {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+/* 红绫出了屏幕，影子还露一截在里面，收尾时淡掉 */
+@keyframes turn-band-fade {
   to {
     opacity: 0;
   }
 }
-@keyframes page-fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+
+/* 没有过渡可用时（浏览器的后退、前进，老浏览器）：一张空白的绢盖住新页，带着红绫抽走，方向相同。
+   压在页头下面、别的内容上面；不拦点击。这里旧页已经没了，空白不能久留，所以用起步快的 ease-ink */
+.page-turn {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 39;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-turn[data-turn]::before,
+  .page-turn[data-turn]::after {
+    content: "";
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    width: 100%;
+    background: var(--color-ink);
+    animation: turn-sheet var(--dur-turn) var(--ease-ink) both;
+  }
+  .page-turn[data-turn]::after {
+    width: var(--turn-band);
+    background: var(--turn-silk);
+    box-shadow: var(--turn-shadow);
+    animation:
+      turn-band var(--dur-turn) var(--ease-ink) both,
+      turn-band-fade calc(var(--dur-turn) * 0.3) linear calc(var(--dur-turn) * 0.7) both;
+  }
+  .page-turn[data-turn="back"]::before {
+    animation-name: turn-sheet-back;
+  }
+  .page-turn[data-turn="back"]::after {
+    animation-name: turn-band-back, turn-band-fade;
+  }
+}
+@keyframes turn-sheet {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes turn-sheet-back {
+  to {
+    transform: translateX(100%);
   }
 }
 
@@ -1683,10 +1797,14 @@ body:has(.scene) .footer-art {
   .caret::after {
     animation: none;
   }
-  /* 页面切换的伪元素 * 选不到，要单独关：减少动效时直接换页，不淡入淡出 */
+  /* 页面切换的伪元素 * 选不到，要单独关：减少动效时直接换成新页，没有旧页，也没有红绫 */
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-group(page-turn) {
+    display: none;
   }
 }

@@ -36,6 +36,16 @@ describe("动效样式", () => {
   it("页面切换的伪元素 * 选不到，减少动效时要单独关掉", () => {
     expect(block).toMatch(/::view-transition-old\(\*\)/);
     expect(block).toMatch(/::view-transition-new\(\*\)/);
+    // 旧页的快照与红绫没有动画就会停在原地盖住新页，得直接不显示
+    expect(block).toMatch(/::view-transition-old\(root\),\s*::view-transition-group\(page-turn\)\s*\{\s*display:\s*none/);
+  });
+
+  it("后退、前进时盖住新页的那张绢，只在没声明减少动效时才有", () => {
+    const start = css.indexOf(".page-turn[data-turn]::before");
+    expect(start).toBeGreaterThan(0);
+    const media = css.lastIndexOf("@media", start);
+    expect(css.slice(media, css.indexOf("{", media))).toContain("prefers-reduced-motion: no-preference");
+    expect(css.slice(media, start)).not.toMatch(/\n\}/);
   });
 
   it("用到滚动驱动动画的地方都包在 @supports 里，不支持的浏览器直接显示内容", () => {
@@ -49,8 +59,10 @@ describe("动效样式", () => {
     expect(css.slice(0, css.indexOf("body:has(.wide-page)"))).not.toMatch(/@layer\s+[\w-]+\s*\{(?:(?!\n\})[\s\S])*$/);
   });
 
-  it("整站只有一条缓动曲线与三档时长，写在主题变量里", () => {
+  it("整站一条缓动曲线与三档时长，翻页另有自己的一条，都写在主题变量里", () => {
     expect(theme).toMatch(/--ease-ink:\s*cubic-bezier\(0\.16,\s*1,\s*0\.3,\s*1\)/);
+    for (const v of ["--ease-turn", "--dur-turn"]) expect(theme).toContain(`${v}:`);
+    expect(css.match(/cubic-bezier\(/g) ?? []).toEqual([]);
     for (const v of ["--dur-fast", "--dur-base", "--dur-slow"]) expect(theme).toContain(`${v}:`);
   });
 });

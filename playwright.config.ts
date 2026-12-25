@@ -75,7 +75,7 @@ export default defineConfig({
     ...(withWebkit
       ? [
           // iPhone SE（320 宽，最小的屏）与 iPhone 14 Pro Max，WebKit 引擎
-          { name: "webkit-phone-small", testMatch: [mobileSpecs, /login-gate\.spec\.ts/, /pet-cutout\.spec\.ts/], use: { ...devices["iPhone SE"] } },
+          { name: "webkit-phone-small", testMatch: [mobileSpecs, /login-gate\.spec\.ts/, /pet-cutout\.spec\.ts/, /page-turn\.spec\.ts/], use: { ...devices["iPhone SE"] } },
           { name: "webkit-phone-large", testMatch: mobileSpecs, use: { ...devices["iPhone 14 Pro Max"] } },
         ]
       : []),

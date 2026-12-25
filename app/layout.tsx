@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Metadata, Viewport } from "next";
 import { SITE_DISCLAIMER_SHORT, SITE_NAME, SITE_SLOGAN } from "@/components/site";
+import PageTurn from "@/components/ui/PageTurn";
 import "./globals.css";
 
 /**
@@ -55,13 +56,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN">
+    // 内联写明 root 这个名字：React 只给它管着的元素做过渡，换页时会把整页（root）的那张快照撤掉，写明了它就不动（见 PageTurn）
+    <html lang="zh-CN" style={{ viewTransitionName: "root" }}>
       <body className="flex flex-col antialiased">
         {/* 网页小楷（标题）与楷体（正文、古籍原文）的分片声明：构建前由 fonts:ensure 生成，不在打包图里，所以用 link；React 会把它提到 head 里 */}
         {FONT_CSS.map((name) => (
           <link key={name} rel="stylesheet" href={fontCssHref(name)} precedence="default" />
         ))}
         {children}
+        <PageTurn />
       </body>
     </html>
   );
