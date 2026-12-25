@@ -1,12 +1,20 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, ViewTransition } from "react";
+import { useEffect, useInsertionEffect, useLayoutEffect, useReducer, useRef, ViewTransition } from "react";
+import { flushSync } from "react-dom";
 import { turnBetween, type Turn } from "./page-turn";
 
-/** 当前页在历史记录里的位置。TypeScript 自带的 DOM 类型还没有 Navigation API；老浏览器里也没有，回 null */
+/** 浏览器的 Navigation API，只写用到的部分：TypeScript 自带的 DOM 类型还没有它，老浏览器里也没有 */
+type HistoryNavigation = EventTarget & { currentEntry: { index: number } | null };
+
+function historyNavigation(): HistoryNavigation | undefined {
+  return (window as { navigation?: HistoryNavigation }).navigation;
+}
+
+/** 当前页在历史记录里的位置，不知道就回 null */
 function historyIndex(): number | null {
-  return (window as { navigation?: { currentEntry: { index: number } | null } }).navigation?.currentEntry?.index ?? null;
+  return historyNavigation()?.currentEntry?.index ?? null;
 }
 
 /** React 是不是正用 View Transitions 换页。老浏览器不认这个选择器，matches 会抛错 */
@@ -48,13 +56,23 @@ export default function PageTurn() {
   const mark = useRef<HTMLDivElement>(null);
   const shown = useRef(path);
   const index = useRef<number | null>(null);
+  /** 新页面已经换进来、收尾还没做完（过渡在等字体，或者正在动） */
+  const settling = useRef(false);
+  const [, settle] = useReducer((n: number) => n + 1, 0);
   /** 浏览器后退、前进时记下来，等那一页真正换上来再用；按路径与历史记录里的位置认，中间插进来的别的换页不会认错 */
   const traversal = useRef<{ path: string; index: number | null; turn: Turn; animated: boolean } | null>(null);
 
   useEffect(() => {
     index.current = historyIndex();
+    // 页内锚点也占一条历史记录，但路径不变，得在这里跟上；后退、前进留给 popstate，它要拿旧位置来比
+    const onEntryChange = (e: Event) => {
+      if ((e as Event & { navigationType: string | null }).navigationType !== "traverse") index.current = historyIndex();
+    };
     // 捕获阶段：路由也听 popstate，并且会当场换页，方向得赶在它前面记好
     const onPopState = (e: PopStateEvent) => {
+      // 刚点了链接、过渡还在准备就按后退：React 这时不肯当场换页，要等前一次整段翻完，浏览器还原的滚动位置就落在了错的页面上。
+      // 让它先把前一次收尾（没开始的过渡直接作废），后退就和平时一样当场换
+      if (settling.current) flushSync(settle);
       const now = historyIndex();
       const forward = now !== null && index.current !== null && now > index.current;
       index.current = now;
@@ -65,18 +83,29 @@ export default function PageTurn() {
           ? null
           : { path: to, index: now, turn: forward ? "next" : "back", animated: e.hasUAVisualTransition ?? window.matchMedia("(pointer: coarse)").matches };
     };
+    const navigation = historyNavigation();
+    navigation?.addEventListener("currententrychange", onEntryChange);
     window.addEventListener("popstate", onPopState, true);
     window.addEventListener("pointerdown", finishRunningTurn, true);
     return () => {
+      navigation?.removeEventListener("currententrychange", onEntryChange);
       window.removeEventListener("popstate", onPopState, true);
       window.removeEventListener("pointerdown", finishRunningTurn, true);
     };
   }, []);
 
+  // 与路由写历史记录在同一步：在这之前地址还没变，不能催
+  useInsertionEffect(() => {
+    settling.current = true;
+  }, [path]);
+  // 过渡走完（没有过渡就是紧接着）才轮到它
+  useEffect(() => {
+    settling.current = false;
+  }, [path]);
+
   useLayoutEffect(() => {
     if (shown.current === path) return;
-    index.current = historyIndex();
-    const popped = traversal.current?.path === path && traversal.current.index === index.current ? traversal.current : null;
+    const popped = traversal.current?.path === path && traversal.current.index === historyIndex() ? traversal.current : null;
     const turn = popped?.turn ?? turnBetween(shown.current, path);
     shown.current = path;
     if (popped) traversal.current = null;
