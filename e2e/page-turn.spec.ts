@@ -51,6 +51,23 @@ async function holdTransitions(page: Page): Promise<void> {
   });
 }
 
+/** 让过渡停在准备阶段：新页面已经换进来，但动画还没开始（慢机器上等字体就是这样），直到有人按后退 */
+async function stallTransitions(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    const popped = new Promise<void>((resolve) => window.addEventListener("popstate", () => setTimeout(resolve, 100), { once: true }));
+    document.startViewTransition = ((arg: { update: () => unknown }) =>
+      start({
+        ...arg,
+        update: async () => {
+          await arg.update();
+          await popped;
+        },
+      } as unknown as ViewTransitionUpdateCallback)) as typeof document.startViewTransition;
+  });
+}
+
 const transitions = (page: Page) => page.evaluate(() => (window as unknown as { turnLog: TurnLog }).turnLog.turns);
 
 /** 后备的那张绢此刻有没有在动 */
@@ -119,6 +136,64 @@ test("浏览器的后退、前进：方向相反，回到原来滚到的位置�
   expect(left.x).toBeCloseTo(-left.width, 0);
   expect(left.overflow).toBeLessThanOrEqual(0);
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test.describe(`后退的时机（${reducedMotion === "reduce" ? "减少动效" : "平时"}）`, () => {
+    test.use({ contextOptions: { reducedMotion } });
+
+    // 过渡先准备、再开动、最后散场，每一段里 React 和浏览器的状态都不同。结果不该看时机，所以不同时刻各试一次
+    test("点开后不管隔多久按后退，都当场往回翻，滚动位置还在", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto("/cat/lore");
+      await expect(page.getByTestId("lore-item").nth(20)).toBeVisible();
+      for (const delay of [0, 4, 8, 16, 30, 60, 300, 620]) {
+        await page.getByTestId("lore-item").nth(20).scrollIntoViewIfNeeded();
+        const top = await page.evaluate(() => window.scrollY);
+        // 计时放在页面里做，从地址变的那一刻算起；经过 Playwright 来回一趟就太慢了
+        await page.evaluate(async (delay) => {
+          document.querySelectorAll<HTMLElement>("[data-testid=lore-item]")[20].click();
+          while (window.location.pathname === "/cat/lore") await new Promise((resolve) => setTimeout(resolve));
+          if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
+          const popped = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+          window.history.back();
+          await popped;
+        }, delay);
+        const when = `隔 ${delay} 毫秒`;
+        await expect(page.locator(".page-turn"), when).toHaveAttribute("data-turn", "back");
+        await expect(page.getByTestId("lore-book").first(), when).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.scrollY), when).toBe(top);
+      }
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+for (const viaContents of [false, true]) {
+  test(`刚点开、还没翻起来就按后退：当场往回翻${viaContents ? "（先用过页内目录）" : "，滚动位置还在"}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await stallTransitions(page);
+    await page.goto("/cat/lore");
+    if (viaContents) {
+      await page.getByRole("navigation", { name: "按书与门类跳转" }).getByRole("link").nth(2).click();
+      await expect(page).toHaveURL(/#/);
+    }
+    const row = page.getByTestId("lore-item").nth(20);
+    await row.scrollIntoViewIfNeeded();
+    const top = await page.evaluate(() => window.scrollY);
+    await row.click();
+    await expect(page).toHaveURL(/\/cat\/lore\/.+/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/cat\/lore(#.*)?$/);
+    await expect(page.locator(".page-turn")).toHaveAttribute("data-turn", "back");
+    await expect(page.getByTestId("lore-book").first()).toBeVisible();
+    // 地址里带着锚点时，浏览器自己会回到那一节的开头，不归这里管
+    if (!viaContents) await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(top);
+    expect(errors).toEqual([]);
+  });
+}
 
 test("翻到一半按下：立刻翻完，接着就能点", async ({ page }) => {
   await holdTransitions(page);
