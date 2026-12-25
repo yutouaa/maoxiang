@@ -70,7 +70,7 @@ export default function CreditBalance() {
           setOpen(!open);
           if (!open) void refreshCredits(); // 别的页面可能刚用过
         }}
-        className={cx("credit-balance flex min-h-11 min-w-11 items-center justify-center overflow-hidden px-1.5 text-note whitespace-nowrap text-paper-dim tabular-nums transition-colors hover:text-gold sm:px-2", arriving && "credit-arrive")}
+        className={cx("credit-balance flex min-h-11 min-w-11 items-center justify-center overflow-hidden px-1.5 max-[24rem]:px-1 text-note whitespace-nowrap text-paper-dim tabular-nums transition-colors hover:text-gold sm:px-2", arriving && "credit-arrive")}
         data-testid="credit-balance-top"
       >
         <span className="sr-only">点数余额</span>
