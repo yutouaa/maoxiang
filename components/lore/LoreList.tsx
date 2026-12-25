@@ -17,22 +17,23 @@ export default function LoreList({ species, index, copy }: { species: string; in
   const groups = groupLore(index);
   return (
     <div className="wide-page mt-10 grid gap-10 lg:grid-cols-[14rem_1fr] lg:gap-14">
-      {/* 书与门类的目录：整页在手机上有一万多像素，先给一个跳转入口；宽屏放在左边吸顶，看到哪都能跳 */}
+      {/* 书与门类的目录：整页在手机上有一万多像素，先给一个跳转入口；宽屏放在左边吸顶，看到哪都能跳。
+          页内锚点也用 Link：原生的 <a href="#…"> 留下的历史记录不带路由状态，之后从条目页按后退，地址变了页面却不动 */}
       <nav aria-label="按书与门类跳转" className="frame self-start px-5 py-5 lg:sticky! lg:top-24">
         <ul className="space-y-2 lg:space-y-5">
           {groups.map((g) => (
             <li key={g.book} className="flex flex-wrap items-center gap-x-5 lg:block">
-              <a href={`#${bookAnchor(g.book)}`} className="font-song flex min-h-11 items-center pr-1 text-xl font-semibold text-gold underline-offset-4 hover:underline">
+              <Link href={`#${bookAnchor(g.book)}`} className="font-song flex min-h-11 items-center pr-1 text-xl font-semibold text-gold underline-offset-4 hover:underline">
                 《{g.book}》
-              </a>
+              </Link>
               {g.men.map((m) => (
-                <a
+                <Link
                   key={m.men}
                   href={`#${menAnchor(g.book, m.men)}`}
                   className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline lg:pl-3"
                 >
                   {m.men}
-                </a>
+                </Link>
               ))}
             </li>
           ))}

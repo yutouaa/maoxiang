@@ -61,6 +61,30 @@ figure:last-child > .quiz-figcaption {
   opacity: 1;
 }
 
+/* 换题：和整站翻页同一个方向，下一题从右边来，上一题从左边来；题目先到，选项一张跟着一张。
+   位移不超过手机上正文的边距，免得换题那一下撑出横向滚动 */
+.quiz-page {
+  --from: 1.25rem;
+}
+.quiz-page[data-turn="back"] {
+  --from: -1.25rem;
+}
+.quiz-page > h2,
+.quiz-page .quiz-choice {
+  animation: quiz-step 0.5s var(--ease-ink) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes quiz-step {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* 进度：一串交替落下的爪印，答过的填金，当前这步落下时弹一下 */
 .paws {
   display: flex;

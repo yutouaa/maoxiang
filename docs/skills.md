@@ -12,7 +12,7 @@
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) `18e8440` | MIT | 审查界面代码是否合规（无障碍、表单、动效、排版、图片、导航、触控、暗色、i18n），输出 `文件:行号` 形式的问题清单 |
 | `react-best-practices` | 同上 | MIT | 写或审 React/Next 代码：消除请求瀑布、包体积、服务端性能、重渲染（共 70 条规则） |
 | `composition-patterns` | 同上 | MIT | 组件拆分与组合：别堆布尔属性，用组合和上下文 |
-| `react-view-transitions` | 同上 | MIT | 改页面转场、共享元素动画（`app/template.tsx` 用了 React `ViewTransition`） |
+| `react-view-transitions` | 同上 | MIT | 改页面转场、共享元素动画（`components/ui/PageTurn.tsx` 用了 React `ViewTransition`） |
 | `security-audit` | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) `ff8913c` | MIT | 安全审查：审一个改动（只用一个子代理），或整仓审查（几十个子代理，约一小时）。见下面「安全审查怎么跑」 |
 
 许可文本随各 skill 目录放着（`LICENSE`、`LICENSE.txt`）；Vercel 仓库本身没有许可文件，许可以其 README 与各 skill 的 `license: MIT` 为准。登记见 `THIRD_PARTY_NOTICES.md`。

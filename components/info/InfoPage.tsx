@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { LinkButton } from "../ui/Button";
 import PageHead from "../ui/PageHead";
@@ -43,9 +44,10 @@ export default function InfoPage({
           <ol className="grid grid-cols-2 gap-x-5 text-base sm:grid-cols-3">
             {sections.map((s) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="font-song flex min-h-11 items-center font-semibold text-gold underline-offset-4 hover:underline">
+                {/* 用 Link 不用 <a>，原因见 LoreList 的目录 */}
+                <Link href={`#${s.id}`} className="font-song flex min-h-11 items-center font-semibold text-gold underline-offset-4 hover:underline">
                   {s.heading}
-                </a>
+                </Link>
               </li>
             ))}
           </ol>
