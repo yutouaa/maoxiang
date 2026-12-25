@@ -89,13 +89,13 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
       ) : (
         <>
           {/* 余额还不知道（刚登录）时占住两行说明的高度，明细那一行始终占位：取回来时下面的「我的结果」不会被顶下去 */}
-          <div className="min-h-[6.5rem] sm:min-h-20">
+          <div className="min-h-[7.2rem] md:min-h-[5.25rem]">
             {balance !== null && (
               <>
-                <p className="font-song text-[2rem] leading-tight font-semibold tracking-[0.04em] text-paper" data-testid="credit-balance">
+                <p className="font-song text-figure font-semibold text-paper" data-testid="credit-balance">
                   {balance} 点
                 </p>
-                <p className="mt-2 leading-7 text-paper-dim">
+                <p className="mt-2 text-paper-dim">
                   {left > 0 ? `还够解读 ${left} 次，` : "不够一次解读，"}每次用 {READING_COST} 点；没写成会自动退回，中途关掉的每天退一次。
                   {left === 0 && TOP_UP_NOTE}
                 </p>
@@ -106,7 +106,7 @@ export default function CreditsCard({ initial }: { initial: number | null }) {
             {data && data.entries.length > 0 && (
               <details className="cite" open={wanted}>
                 <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-gold">最近的明细</summary>
-                <ul className="fade-rows text-sm leading-7" data-testid="credit-entries">
+                <ul className="fade-rows text-note" data-testid="credit-entries">
                   {data.entries.map((e) => (
                     <li key={e.id} className="flex items-baseline gap-4 py-2">
                       <span className="min-w-0 flex-1 break-words text-paper">

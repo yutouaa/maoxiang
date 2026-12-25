@@ -4,6 +4,7 @@ import { preload } from "react-dom";
 import PetPortrait from "@/components/art/PetPortrait";
 import ScrollArt from "@/components/art/ScrollArt";
 import InputForm from "@/components/input/InputForm";
+import Clauses from "@/components/ui/Clauses";
 import { loadCopy } from "@/components/copy/load";
 import { loadPortraits, toPicture } from "@/lib/portraits";
 
@@ -38,9 +39,11 @@ export default async function InputPage({ params }: Props) {
           <div className="on-paper frame">
             <header className="form-head">
               <h1 className="page-title">{input.title}</h1>
-              <p className="mx-auto mt-3 max-w-sm text-[1rem] leading-7 text-balance! text-paper-dim">{input.intro}</p>
+              <p className="mx-auto mt-3 max-w-md text-balance! text-paper-dim">
+                <Clauses text={input.intro} />
+              </p>
             </header>
-            <div className="px-5 pt-3 pb-7 sm:px-12 sm:pt-5 sm:pb-11">
+            <div className="px-5 pt-4 pb-7 sm:px-12 sm:pt-7 sm:pb-12">
               <InputForm species={species} copy={input} petCopy={copy.pet} />
             </div>
           </div>
@@ -50,11 +53,13 @@ export default async function InputPage({ params }: Props) {
         <ol className="on-deep mt-14 grid gap-8 bg-transparent! sm:grid-cols-3 sm:gap-6" aria-label="起盘三步">
           {input.steps.map((s) => (
             <li key={s.n} className="rule-t pt-5">
-              <strong className="font-song flex items-baseline gap-3 text-lg font-semibold tracking-[0.08em] text-gold">
+              <strong className="font-song flex items-baseline gap-2.5 text-item font-normal text-gold">
                 <span aria-hidden="true">{s.n}</span>
                 {s.title}
               </strong>
-              <span className="mt-2 block text-sm leading-7 text-paper-dim">{s.body}</span>
+              <span className="mt-1.5 block text-note text-paper-dim">
+                <Clauses text={s.body} />
+              </span>
             </li>
           ))}
         </ol>

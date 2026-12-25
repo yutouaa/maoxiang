@@ -97,16 +97,16 @@ function FeatureStatus({
       {recognizing && (
         <span className="mt-4 inline-flex items-center gap-3">
           <InkLoader />
-          <span className="text-sm tracking-[0.2em] text-paper-dim">{copy.recognizing}</span>
+          <span className="text-note text-paper-dim">{copy.recognizing}</span>
         </span>
       )}
       {!recognizing && status && (
-        <p className="mt-4 text-sm leading-7 text-paper" data-testid="feature-status" data-status={status}>
+        <p className="mt-4 text-note text-paper" data-testid="feature-status" data-status={status}>
           {copy.status[status]}
         </p>
       )}
       {!recognizing && status === "rejected" && (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-7 text-paper">
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-note text-paper">
           {(reasons.length > 0 ? reasons : [null]).map((r) => (
             <li key={r ?? "fallback"}>{r ? (copy.reasons[r] ?? copy.reasonFallback) : copy.reasonFallback}</li>
           ))}
@@ -192,7 +192,7 @@ export default function FeaturePanel({
   return (
     <Card id="features" seal="相" title={copy.title}>
       <div ref={rootRef}>
-        <p className="text-sm leading-7 text-paper-dim">{locked ? (lockedNote ?? copy.locked) : copy.intro}</p>
+        <p className="text-note text-paper-dim">{locked ? (lockedNote ?? copy.locked) : copy.intro}</p>
 
         {/* 锁定后不再提「请核对、请补选」这类状态 */}
         <FeatureStatus copy={copy} recognizing={recognizing} status={locked ? undefined : status} reasons={reasons} />
@@ -225,15 +225,15 @@ export default function FeaturePanel({
         )}
 
         {!locked && !recognizing && !features && !uploadError && (
-          <p className="mt-4 text-sm leading-7 text-paper-dim">{copy.noPhoto}</p>
+          <p className="mt-4 text-note text-paper-dim">{copy.noPhoto}</p>
         )}
 
         {!locked && !recognizing && features && items.length === 0 && status !== "rejected" && (
-          <p className="mt-3 text-sm text-paper-dim">{copy.empty}</p>
+          <p className="mt-3 text-note text-paper-dim">{copy.empty}</p>
         )}
 
         {!recognizing && loreCount !== null && loreCount > 0 && (
-          <p className="mt-4 text-sm text-gold" data-testid="lore-count">
+          <p className="mt-4 text-note text-gold" data-testid="lore-count">
             {fill(copy.loreCount, { count: loreCount })}
           </p>
         )}

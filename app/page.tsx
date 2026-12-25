@@ -12,6 +12,7 @@ import QuizEntry from "@/components/quiz/QuizEntry";
 import { loadDisplayLore } from "@/components/lore/load";
 import { SITE_CLOSING, SITE_NAME, SITE_PICK, SITE_SLOGAN, SITE_STEPS } from "@/components/site";
 import { LinkButton } from "@/components/ui/Button";
+import Clauses from "@/components/ui/Clauses";
 import PageShell from "@/components/ui/PageShell";
 import Seal from "@/components/ui/Seal";
 import { buildBrandShareMetadata } from "@/lib/card/brand-meta";
@@ -36,15 +37,6 @@ export async function generateMetadata(_props: unknown, parent: ResolvingMetadat
 
 /** 首屏介绍 */
 const INTRO = "为你的宠物排年、月、日三柱，观面相毛色，再引古籍为据写成解读。每一句都注明依据，仅供娱乐。";
-
-/** 中文没有词间空格：按标点断成子句，换行只发生在子句之间，不把「古籍」「面相」从中间劈开。文字本身一字不改 */
-function Clauses({ text }: { text: string }) {
-  return text.split(/(?<=[，。])/).map((c) => (
-    <span key={c} className="inline-block">
-      {c}
-    </span>
-  ));
-}
 
 interface Quote {
   book: string;
@@ -95,15 +87,15 @@ export default async function Home() {
             <span className="foil-text">{SITE_NAME}</span>
           </h1>
           <div className="reveal" style={{ "--i": 4 } as CSSProperties}>
-            <p className="font-song mt-3 flex flex-wrap justify-center gap-x-6 pl-[0.18em] text-xl font-semibold tracking-[0.18em] text-paper sm:text-[1.65rem]">
+            <p className="hero-slogan">
               {SITE_SLOGAN.split(" · ").map((clause) => (
                 <span key={clause}>{clause}</span>
               ))}
             </p>
-            <p className="mx-auto mt-4 max-w-xl px-5 text-[1rem] leading-7 text-pretty text-paper-dim sm:text-base sm:leading-8">
+            <p className="mx-auto mt-5 max-w-xl px-5 text-pretty text-paper-dim">
               <Clauses text={INTRO} />
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3 px-5 sm:gap-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-3 px-5 sm:gap-4">
               <LinkButton href={start.href} className="min-w-[9.75rem] px-4! sm:min-w-44">
                 {start.label}
               </LinkButton>
@@ -126,33 +118,35 @@ export default async function Home() {
             三步成盘
           </h2>
         </div>
-        <ol className="mt-10 grid gap-6 md:grid-cols-3">
+        <ol className="mt-8 grid gap-6 sm:mt-12 md:grid-cols-3">
           {SITE_STEPS.map((s, i) => (
-            <li key={s.n} className="frame scroll-reveal overflow-hidden pb-2">
+            <li key={s.n} className="step-card frame scroll-reveal overflow-hidden">
               {pictures[i]}
-              <div className="px-5 pt-6 pb-7">
-                <h3 className="flex items-baseline gap-3 text-xl tracking-[0.08em] text-paper">
+              <div className="step-card__text">
+                <h3 className="flex items-baseline gap-2.5 text-item text-paper">
                   <span aria-hidden="true" className="text-cinnabar-text">
                     {s.n}
                   </span>
                   {s.title}
                 </h3>
-                <p className="mt-3 text-[1rem] leading-7 text-paper-dim">
+                <p className="mt-2 text-paper-dim md:max-lg:text-note">
                   <Clauses text={s.body} />
                 </p>
               </div>
             </li>
           ))}
         </ol>
-        <QuizEntry species={entries.map((e) => e.id)} />
-        <HepanEntry species={entries.map((e) => e.id)} />
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <QuizEntry species={entries.map((e) => e.id)} />
+          <HepanEntry species={entries.map((e) => e.id)} />
+        </div>
       </section>
 
       {sources.length > 0 && quotes.length > 0 && (
         <>
           <div aria-hidden="true" className="fret" />
           <section className="on-deep damask" aria-labelledby="lore-title">
-            <div className="home-section grid items-center gap-10 lg:grid-cols-[1fr_1.35fr] lg:gap-16">
+            <div className="home-section grid items-center gap-10 md:grid-cols-[1fr_1.35fr] lg:gap-16">
               <div className="scroll-reveal min-w-0">
                 <div className="flex items-center gap-4">
                   <Seal char="据" />
@@ -160,21 +154,21 @@ export default async function Home() {
                     古籍为据
                   </h2>
                 </div>
-                <p className="mt-6 max-w-md text-base leading-8 text-paper-dim">
+                <p className="mt-6 max-w-md text-read text-balance! text-paper-dim">
                   解读里引的每一句都是书上的原文，逐字照录，点开能看到书名与出处。书里没有明文的地方，会写明是推演。
                 </p>
                 {only && (
                   <Link
                     href={`/${only.id}/lore`}
-                    className="font-song mt-6 inline-flex min-h-11 items-center gap-3 text-lg font-semibold tracking-[0.08em] text-gold underline decoration-(--color-line-strong) underline-offset-8 transition-colors hover:decoration-gold"
+                    className="font-song mt-5 inline-flex min-h-11 items-center gap-3 text-label font-semibold text-gold underline decoration-(--color-line-strong) underline-offset-8 transition-colors hover:decoration-gold"
                   >
-                    {sources.join(" ")}
+                    {sources.join("")}
                     <span className="sr-only">，查看古籍条文</span>
                   </Link>
                 )}
               </div>
-              <div className="on-paper frame scroll-reveal min-w-0 px-5 py-6 sm:px-8 sm:py-8">
-                <ul className="ruled ruled--wide h-[21rem] text-xl sm:h-[25rem] sm:text-[1.375rem]">
+              <div className="on-paper frame scroll-reveal min-w-0 px-5 py-6 sm:p-8 md:max-lg:px-5">
+                <ul className="ruled ruled--wide h-[21rem] sm:h-[25rem]">
                   {quotes.map((q) => (
                     <li key={q.quote}>
                       {q.quote}
@@ -206,8 +200,8 @@ export default async function Home() {
             {entries.map(({ id, copy }) => (
               <li key={id}>
                 <Link href={`/${id}`} className="frame card-hover block p-8">
-                  <span className="font-song block text-3xl font-semibold text-paper">{copy.home.enter}</span>
-                  <span className="mt-3 block text-sm leading-7 text-paper-dim">{copy.home.desc}</span>
+                  <span className="font-song block text-card text-paper">{copy.home.enter}</span>
+                  <span className="mt-3 block text-note text-paper-dim">{copy.home.desc}</span>
                 </Link>
               </li>
             ))}

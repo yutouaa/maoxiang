@@ -9,18 +9,18 @@ export default memo(function CareTips({ data, chart, features }: { data: CareDat
   const { portrait, tips } = pickCare(data, chart, features);
   return (
     <Card id="care" seal={data.copy.seal} title={data.copy.title}>
-      <p className="leading-8">
+      <p className="text-read">
         <span className="text-gold">{portrait.label}</span>，{portrait.text}
       </p>
       <dl className="fade-rows mt-4">
         {tips.map((tip) => (
-          <div key={tip.label} className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-3">
-            <dt className="leading-7 text-paper-dim">{tip.label}</dt>
-            <dd className="leading-7 text-pretty">{tip.text}</dd>
+          <div key={tip.label} className="grid grid-cols-[4.5rem_1fr] gap-x-3 py-3.5 sm:grid-cols-[6rem_1fr]">
+            <dt className="text-paper-dim">{tip.label}</dt>
+            <dd className="text-pretty">{tip.text}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 rule-t pt-3 text-xs leading-6 text-paper-dim">{data.copy.note}</p>
+      <p className="mt-2 rule-t pt-4 text-note text-paper-dim">{data.copy.note}</p>
     </Card>
   );
 });

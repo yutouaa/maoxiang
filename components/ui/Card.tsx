@@ -33,11 +33,11 @@ export default function Card({
 }) {
   const headingId = title && id ? `${id}-title` : undefined;
   return (
-    <Tag id={id} aria-labelledby={headingId} style={style} className={cx(TONES[tone], "px-5 py-6 sm:p-8", className)}>
+    <Tag id={id} aria-labelledby={headingId} style={style} className={cx(TONES[tone], "px-5 py-6 sm:p-9", className)}>
       {title && (
-        <header className="mb-6 flex items-center gap-3">
+        <header className="mb-5 flex items-center gap-3">
           {seal && <Seal char={seal} size="sm" />}
-          <h2 id={headingId} className="text-2xl tracking-[0.12em] text-paper outline-none">
+          <h2 id={headingId} className="text-card text-paper outline-none">
             {title}
           </h2>
           <span aria-hidden="true" className="h-px flex-1 bg-gradient-to-r from-gilt/70 to-transparent" />

@@ -114,7 +114,7 @@ export default function MyReadings({ species }: { species: SpeciesEntry[] }) {
       {claimNote && <Notice tone={claimNote.tone}>{claimNote.text}</Notice>}
 
       <section aria-labelledby="my-readings-title">
-        <h2 id="my-readings-title" ref={headingRef} tabIndex={-1} className="text-2xl tracking-[0.08em] text-paper outline-none">
+        <h2 id="my-readings-title" ref={headingRef} tabIndex={-1} className="text-card text-paper outline-none">
           我的结果
         </h2>
         {loadError ? (
@@ -136,7 +136,7 @@ export default function MyReadings({ species }: { species: SpeciesEntry[] }) {
           </p>
         ) : items.length === 0 ? (
           <Card className="mt-4" as="div">
-            <p className="leading-8 text-paper-dim">账号名下还没有结果。生成之后会自动记在这里，保留期内都能回看。</p>
+            <p className="text-paper-dim">账号名下还没有结果。生成之后会自动记在这里，保留期内都能回看。</p>
             <nav aria-label="开始" className="mt-4 flex flex-wrap gap-3">
               {species.map((s) => (
                 <LinkButton key={s.id} href={`/${s.id}`}>
@@ -193,12 +193,12 @@ const ReadingRow = memo(function ReadingRow({ item, label, onRemoved }: { item: 
   return (
     <li ref={root} className="frame px-5 py-5 sm:px-7" data-testid="my-reading">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="font-song text-xl font-semibold tracking-[0.08em] text-paper">{item.name}</p>
+        <p className="font-song text-item font-semibold text-paper">{item.name}</p>
         <Chip variant="tag" tone={item.status === "ready" ? "gold" : "plain"}>
           {item.status === "ready" ? "已解读" : "未生成解读"}
         </Chip>
       </div>
-      <p className="mt-1 text-sm leading-7 text-paper-dim">
+      <p className="mt-1 text-note text-paper-dim">
         {label} · {formatLocalDate(item.createdAt)}生成 · 保留至 {formatLocalDate(item.expiresAt)}
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -221,7 +221,7 @@ const ReadingRow = memo(function ReadingRow({ item, label, onRemoved }: { item: 
           }}
           className="mt-3 rounded-(--radius-control) bg-(--wash-alert) p-4"
         >
-          <p id={confirmId} className="leading-7">
+          <p id={confirmId}>
             删除后，这条结果和它的分享链接都会失效，无法恢复。
           </p>
           <div className="mt-3 flex flex-wrap gap-3">

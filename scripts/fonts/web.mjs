@@ -14,6 +14,7 @@ import { ROOT, WEB_KEEP_FEATURES, isIgnorableChar } from './config.mjs'
 import { fitTrueType } from './fit.mjs'
 import { pageChars } from './page-chars.mjs'
 import { addChars, readJson, speciesDirs, strings, walkFiles } from './sources.mjs'
+import { squeezePunctuation } from './squeeze.mjs'
 
 // 标题字集的固定部分：标点、干支五行，和代码里拼出来、扫描扫不到的字。
 // 「」『』：lib/reading/citations.ts 的 defaultRender 给引文套的括号，结果页用楷体显示（tests/card/fonts.test.ts 核对每个字都取得到）。
@@ -210,7 +211,7 @@ function planSlices(face, all, root, supported) {
 /** 给输入指纹用：每个面的每个常用字集的字，加上出片规则里会随配置变的部分 */
 export function faceFingerprintParts(face, all, root = ROOT) {
   const { sets, rest } = faceCharsets(face, all, root)
-  return [`web:${face.id}:${face.family}:${face.weight}:rest${face.restBlocks}:space=${face.spaceIn ?? ''}:metrics=${face.metrics ?? ''}:features=${(face.keepFeatures ?? WEB_KEEP_FEATURES).join(',')}:fit=${JSON.stringify(face.fit ?? null)}:sets=${face.sets.map((s) => s.name).join(',')}`, ...(face.accept || face.taken ? [`web-rest:${face.id}:${rest.join('')}`] : []), ...sets.map((s) => `web-set:${face.id}:${s.name}:${s.chars.join('')}`)]
+  return [`web:${face.id}:${face.family}:${face.weight}:rest${face.restBlocks}:space=${face.spaceIn ?? ''}:metrics=${face.metrics ?? ''}:features=${(face.keepFeatures ?? WEB_KEEP_FEATURES).join(',')}:fit=${JSON.stringify(face.fit ?? null)}:squeeze=${face.squeeze ?? ''}:sets=${face.sets.map((s) => s.name).join(',')}`, ...(face.accept || face.taken ? [`web-rest:${face.id}:${rest.join('')}`] : []), ...sets.map((s) => `web-set:${face.id}:${s.name}:${s.chars.join('')}`)]
 }
 
 async function buildFace({ face, data, all, root, log, produced }) {
@@ -220,7 +221,8 @@ async function buildFace({ face, data, all, root, log, produced }) {
   const wanted = faceCharsets(face, all, root)
   const text = [face.spaceIn ? ' ' : '', ...wanted.rest, ...wanted.sets.flatMap((s) => s.chars)].join('')
   const cut = await subsetFont(data, text, { targetFormat: 'truetype' })
-  const base = face.fit ? fitTrueType(cut, face.fit) : cut
+  const fitted = face.fit ? fitTrueType(cut, face.fit) : cut
+  const base = face.squeeze ? squeezePunctuation(fitted, face.squeeze) : fitted
   const slices = planSlices(face, all, root, readCmap(base))
   const keepFeatures = face.keepFeatures ?? WEB_KEEP_FEATURES
   const files = []

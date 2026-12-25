@@ -56,7 +56,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 - **换内府小楷的新版本时要重新核对**：把新字体的每个字和 GB2312 对照着看一遍（字形对不对、是不是简体），更新 `neifu-chars.txt`，换掉 `scripts/fonts/src/` 里的 TTF。没核对过的字不要加进去：猫名是用户随手填的，错字会直接出现在标题上。
 - 两款小楷的字面只占字框六成，直接用比文楷小一大圈。构建时由 `scripts/fonts/fit.mjs` 放大（1.45、1.35 倍）、挪正，字宽统一成一个 em。悠然小楷的轮廓是描出来的，一个字有近七百个点，按千分之二 em 的容差精简，文件小六成，看不出差别。
 - 标点、数字、字母和空格不由小楷出，由文楷出：行高和基线就跟着文楷（浏览器按「第一个区间里含空格的字体」定），按钮（小楷）和下拉（文楷）并排时，字才在同一条线上。Safari 不认 `ascent-override`，会差 1px 左右。
-- 楷体的字面比黑体小一圈，所以 `--text-xs`、`--text-sm`、`--text-base` 都比 Tailwind 的默认值大一点（14、15、17px）。
+- 楷体的字面比黑体小一圈，所以小字、说明、正文是 14、15、17px，比常见的 12、14、16 大一点。全站只有一套字号，见 [frontend.md](frontend.md)「版式」。
 
 | 面 | 字体 | 字重 | 用在 | 源 |
 |---|---|---|---|---|
@@ -113,6 +113,12 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 代价：`app/`、`components/` 的 css 与 tsx 里不能用 `font-variant-east-asian`、`font-feature-settings`（含驼峰写法），否则对应特性（`pwid`、`fwid`、`palt` 等）在网页字体里已经没有了。`tests/card/fonts.test.ts` 有守卫；真要用，先把特性加到白名单里。分享卡用的 TTF（satori）不受影响。
 
+### 标点挤压
+
+两个全角标点挨在一起（「载：「」「（阳），」）时，中间会空出整整一个字宽，行里像断开了一截。按《中文排版需求》，前一个标点应当收掉自己空着的那半个字宽。霞鹜文楷没有带这份数据（`halt`、`chws`、`kern` 都没有），浏览器就不会收，所以构建时由 `scripts/fonts/squeeze.mjs` 给它补一张字距表（GPOS 的 `kern`）：前一个减 0.5em，标点挨着字的不动，只管横排。用 `kern` 不用 `chws`，是因为各家浏览器默认都开字距，`chws` 目前只有 Chrome 认。
+
+在 `config.mjs` 里给面写 `squeeze: 0.5` 打开，现在只有写标点的文楷开着；`kai-common` 因此多 96 字节。换字体源后如果报「GPOS 里已经有规则」，说明新字体自己带了字距，先看它有没有标点挤压，有就把 `squeeze` 去掉。分享卡用的 TTF 不受影响。
+
 ### css 的内容哈希与缓存
 
 `song.css`、`kai.css` 是渲染阻塞的 `<link>`。文件名固定而内容会变，所以 `app/layout.tsx` 读 `public/fonts/<名>.css`，取内容 sha256 的前 8 位，href 写成 `/fonts/song.css?v=<哈希>`；`next.config.ts` 给带 `?v=` 的 `/fonts/(kai|song).css` 设 `public, max-age=31536000, immutable`，和 woff2 一个道理：内容变了地址就变。回访时不用再为它们等一个 304 往返。读不到文件时 href 退回不带参数的地址，这种请求不带 immutable，照旧每次核对。
@@ -135,6 +141,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
     { name: 'title', source: 'title' },                           // 也可以是 web.mjs 的 CHAR_SOURCES 里的名字（title-common、lore）
   ],
   restBlocks: 24,              // 其余字平均切几片兜底；0 是不要兜底
+  // squeeze: 0.5,             // 可选，标点挤压：两个全角标点挨着时前一个收掉多少（见「标点挤压」）
   // spaceIn: 'title',         // 可选，空格放进哪一片：写正文的面要放，行高与基线才由这个字体定，不随系统字体变
   // keepFeatures: [...],      // 可选，缺省用 WEB_KEEP_FEATURES
 }
@@ -144,7 +151,7 @@ npm run fonts:ensure   # 输入没变就跳过，变了就重建，然后检查
 
 - 每个字重都要自己覆盖全部字（常用字集加 rest）：浏览器通常是先按字重选中一个面，这个面里没有的字会落到 `font-family` 里后面的字体，而不是去别的字重里找。
 - 要加新的 css 文件，同时改 `app/layout.tsx` 的 `FONT_CSS`，以及 `next.config.ts` 里字体 css 那条缓存规则的 `source`（现在是 `/fonts/:name(kai|song).css`）。
-- `web.mjs`、`page-chars.mjs` 的代码和取字规则（`BASE`、`SHORT`、`PAGES`、扫描方式）改了，不会进输入指纹，要同时改 `PIPELINE_VERSION`，否则 `fonts:ensure` 会沿用旧产物。
+- `web.mjs`、`page-chars.mjs`、`fit.mjs`、`squeeze.mjs` 的代码和取字规则（`BASE`、`SHORT`、`PAGES`、扫描方式）改了，不会进输入指纹，要同时改 `PIPELINE_VERSION`，否则 `fonts:ensure` 会沿用旧产物。
 - `tests/card/fonts.test.ts` 里有一条用临时配置出两个字重的测试，证明加面不用改 `web.mjs`。
 
 ## 许可

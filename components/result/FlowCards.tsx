@@ -3,6 +3,7 @@ import type { ChartJSON, FlowItem } from "@/lib/contracts";
 import { fill } from "../copy/fill";
 import type { SpeciesCopy } from "../copy/schema";
 import Card from "../ui/Card";
+import Clauses from "../ui/Clauses";
 import { formatDate } from "./format";
 
 type FlowCopy = SpeciesCopy["result"]["flow"];
@@ -11,19 +12,21 @@ type FlowCopy = SpeciesCopy["result"]["flow"];
 function FlowCell({ label, item, copy }: { label: string; item: FlowItem; copy: FlowCopy }) {
   return (
     <div className="min-w-0 py-5 first:pt-0 last:pb-0 min-[30rem]:px-5 min-[30rem]:py-0 min-[30rem]:first:pl-0 min-[30rem]:last:pr-0">
-      <h3 className="text-base tracking-[0.1em] text-paper-dim">{label}</h3>
-      <p className="font-song mt-1 text-[2.5rem] leading-tight font-bold tracking-[0.06em] text-gold">{item.ganzhi}</p>
+      <h3 className="text-label text-paper-dim">{label}</h3>
+      <p className="font-song mt-1 text-figure text-gold">{item.ganzhi}</p>
       <p className="mt-2">
         <span className="text-paper-dim">{copy.tenGodLabel}</span>
         {item.tenGod}
       </p>
-      <p className="mt-1 text-xs leading-6 text-balance text-paper-dim">{fill(copy.range, { from: formatDate(item.from), to: formatDate(item.to) })}</p>
-      <p className="mt-2 text-sm leading-7">
-        {item.relations.length === 0
-          ? copy.none
-          : item.relations
-              .map((r) => fill(copy.relationText, { pillar: copy.pillarWith[r.with], relation: copy.relationTypes[r.type] }))
-              .join("；")}
+      <p className="mt-1 text-note text-balance! text-paper-dim">{fill(copy.range, { from: formatDate(item.from), to: formatDate(item.to) })}</p>
+      <p className="mt-2 text-note">
+        {item.relations.length === 0 ? (
+          copy.none
+        ) : (
+          <Clauses
+            text={item.relations.map((r) => fill(copy.relationText, { pillar: copy.pillarWith[r.with], relation: copy.relationTypes[r.type] })).join("；")}
+          />
+        )}
       </p>
     </div>
   );
@@ -41,7 +44,7 @@ export default memo(function FlowCards({ chart, copy }: { chart: ChartJSON; copy
         <FlowCell label={copy.year} item={chart.flow.year} copy={copy} />
         <FlowCell label={copy.month} item={chart.flow.month} copy={copy} />
       </div>
-      <p className="mt-4 rule-t pt-3 text-xs leading-6 text-paper-dim">{copy.note}</p>
+      <p className="mt-5 rule-t pt-4 text-note text-paper-dim">{copy.note}</p>
     </Card>
   );
 });

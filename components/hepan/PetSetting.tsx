@@ -101,17 +101,17 @@ export default function PetSetting({
   }
 
   return (
-    <fieldset className="frame mt-6 px-5 py-6" data-testid="hepan-pet">
+    <fieldset className="frame min-w-0 px-5 py-6" data-testid="hepan-pet">
       {/* 浮起来的 legend 才会排进框里，不骑在框的上沿上 */}
-      <legend className="font-song float-left mb-5 w-full rule-b pb-3 text-xl font-semibold tracking-[0.08em] text-paper">{fill(copy.petSection, { name })}</legend>
+      <legend className="font-song float-left mb-5 w-full rule-b pb-3 text-item font-semibold text-paper">{fill(copy.petSection, { name })}</legend>
       <div className="clear-both flex flex-col items-center gap-3">
         {src && (
           // eslint-disable-next-line @next/next/no-img-element -- 本机或本站的小图，不走图片优化
           <img src={src} alt="" width={96} height={96} className="size-24 shrink-0 rounded-full border-2 border-gilt bg-ink-3 object-cover object-top" />
         )}
-        {!upload && own && <p className="text-sm leading-7 text-paper-dim">{copy.storedPhoto}</p>}
+        {!upload && own && <p className="text-note text-paper-dim">{copy.storedPhoto}</p>}
         {!upload && !own && pets && pets.coats.length > 1 && (
-          <div className="choices grid! w-full grid-cols-4 justify-items-center gap-1 sm:grid-cols-[repeat(auto-fit,minmax(4.75rem,1fr))]" role="group" aria-label={fill(copy.coatLabel, { name })}>
+          <div className="choices choices--even w-full" role="group" aria-label={fill(copy.coatLabel, { name })}>
             {pets.coats.map((c) => (
               <Choice key={c.group} pressed={c.group === coat} onClick={() => setPicked(c.group)}>
                 {c.label}
@@ -124,7 +124,7 @@ export default function PetSetting({
         <PhotoPicker value={photo} onChange={pick} copy={{ ...photoCopy, label: fill(copy.photoLabel, { name }), hint: "" }} errors={photoErrors} />
       </div>
       {cutting && <InkLoader label={copy.cutting} className="mt-3" />}
-      {cutFailed && <p className="mt-2 text-sm text-paper-dim">{photoErrors.decode_failed}</p>}
+      {cutFailed && <p className="mt-2 text-note text-paper-dim">{photoErrors.decode_failed}</p>}
       {answers &&
         data.seats.questions.map((q, i) => (
           <div key={q.text} className="mt-5" role="group" aria-label={`${name}：${q.text}`}>

@@ -70,7 +70,7 @@ export default function CreditBalance() {
           setOpen(!open);
           if (!open) void refreshCredits(); // 别的页面可能刚用过
         }}
-        className={cx("credit-balance flex min-h-11 min-w-11 items-center justify-center overflow-hidden px-1.5 text-sm whitespace-nowrap text-paper-dim tabular-nums transition-colors hover:text-gold sm:px-2", arriving && "credit-arrive")}
+        className={cx("credit-balance flex min-h-11 min-w-11 items-center justify-center overflow-hidden px-1.5 max-[24rem]:px-1 text-note whitespace-nowrap text-paper-dim tabular-nums transition-colors hover:text-gold sm:px-2", arriving && "credit-arrive")}
         data-testid="credit-balance-top"
       >
         <span className="sr-only">点数余额</span>
@@ -81,7 +81,7 @@ export default function CreditBalance() {
       {open && (
         <div id={panelId} className="absolute top-full right-0 w-max pt-1" data-testid="credit-panel">
           {/* 定位放在外层：.frame 自己定了 position */}
-          <div className="credit-panel frame px-5 pt-4 pb-2 text-sm leading-7">
+          <div className="credit-panel frame px-5 pt-4 pb-2 text-note">
             <p className="text-paper">每次解读用 {READING_COST} 点</p>
             <p className="text-paper-dim">没写成会自动退回</p>
             <Link href="/account#credits" onClick={() => setOpen(false)} className="flex min-h-11 w-fit items-center text-gold underline underline-offset-4">

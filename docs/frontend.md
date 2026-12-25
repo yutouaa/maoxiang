@@ -77,13 +77,14 @@ HEIC、损坏文件、非图片都给可读的中文错误；SVG 不收。
 
 ## 手机走查与可访问性（T2-5）
 
-用例在 `e2e/mobile.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、古籍总表与条目页、结果页的 7 个状态、账号页的 5 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
+用例在 `e2e/mobile.spec.ts`、`tablet.spec.ts`、`a11y.spec.ts`、`wechat.spec.ts`、`network.spec.ts`；它们共用的「页面与状态」清单在 `e2e/support/walkthrough.ts`（首页、输入页、两个信息页、古籍总表与条目页、结果页的 7 个状态、账号页的 5 个状态、两种 404）。**新增页面或状态，先往这份清单里加一项**，手机走查与 axe 扫描就会自动覆盖。
 
 | Playwright 项目 | 设备 | 引擎 | 跑什么 | 默认 |
 |---|---|---|---|---|
 | `chromium` | 桌面 Chrome | Chromium | 其余全部用例，外加 `a11y` | 是 |
 | `phone-small` | Galaxy S5（360×640） | Chromium | `mobile`、`a11y` | 是 |
 | `phone-large` | Pixel 7（412×839） | Chromium | `mobile`、`a11y`、`network` | 是 |
+| `tablet` | 平板竖放（820×1180） | Chromium | `mobile`、`tablet`（平板自己的版式：盘面分两半、分享卡左图右按钮、横放时左栏不在栏里滚） | 是 |
 | `phone-wechat` | Pixel 7，UA 末尾带 `MicroMessenger/8.0.49` | Chromium | `wechat` | 是 |
 | `webkit-phone-small` | iPhone SE（320×568） | WebKit | `mobile`、`a11y`、`login-gate`、`pet-cutout`、`page-turn` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
 | `webkit-phone-large` | iPhone 14 Pro Max（430×740） | WebKit | `mobile`、`a11y` | 本机否（`E2E_WEBKIT=1` 打开）；CI 在 `e2e-webkit` 作业里跑 |
@@ -182,6 +183,46 @@ CHROME_PATH=/opt/pw-browsers/chromium lighthouse http://127.0.0.1:3200/cat \
 ## 结果页的两栏
 
 宽屏（`lg` 起）左栏（盘面、流年流月）吸顶，读右边解读时盘面一直在眼前：`.result-aside`（`app/globals.css`，`position: sticky`，`top` 是页头加留白）。左栏有 1000 多 px，比多数笔记本的视口还高，只写 sticky 会让下半截够不着，所以高度封顶在「视口减页头与留白」，超出的部分栏内滚动；视口够高时是一整块，没有滚动条。窄屏单列，不吸顶也不封顶。
+
+平板横放也是两栏，但手指在栏里滑会和整页的滚动打架，所以没有悬停的触屏（`hover: none`）不封顶、不在栏内滚：左栏跟着页面往上走，走到底边露出来再停住（`position: sticky` 加 `bottom`、`align-self: end`）。
+
+## 版式（12-25）
+
+字号、行高、字距、栏宽只有一套，写在 `app/theme.css`（`--text-*`）。Tailwind 自带的 `text-sm`、`text-lg` 那一套清掉了，写了也不生效；组件里不要再写 `text-[…]`、`leading-*`、`tracking-*`，`tests/t2/typography.test.ts` 会拦。先想这行字是什么身份，再取对应的一档：
+
+| 类 | 大小（手机 → 电脑） | 给谁用 |
+|---|---|---|
+| `text-title` | 36 → 54 | 一页一个的大标题 |
+| `text-section` | 30 → 46 | 首页各段的标题、测验的标题 |
+| `text-figure` | 36 | 流年流月的干支、余额这类单独的大字 |
+| `text-card` | 24 → 29 | 卡片标题、说明页的小节标题 |
+| `text-item` | 20 → 23 | 卡片里一项的标题：三步、入口、解读的小节、五行分布 |
+| `text-label` | 17 → 18 | 项目名、导航、按钮：小楷写的小字，再小就看不清了 |
+| `text-read` | 18，行高 1.9 | 要一句句读的：解读、说明页正文、日主那一句 |
+| `text-body` | 17，行高 1.8 | 缺省的正文 |
+| `text-note` | 15，行高 1.7 | 说明、出处、日期 |
+| `text-tag` | 14 | 标签、页头小字 |
+
+- **标题和正文要拉开**：卡片里一项的标题至少是正文的 1.2 倍，不要用「大一号」来区分，差一两个像素等于没分。
+- **小楷只写标题、项目名、按钮**，不小于 17px；成句的话都用文楷。
+- **一行不超过 34 个字**：成段的文字套 `.measure`（解读用 `.reading`）。
+- **一张卡里只有一条左边线**：表单右栏的内容（选项、说明、照片、展开的解释）都从同一处起笔；几张并排的卡，字离卡边的距离一样。
+- **标签放进段首**：「古籍」「推演」用 `.run-in` 排在第一行开头，不单占一行。
+- **换行看意思**：短的介绍、标题套 `Clauses`，只在标点处换行，书名号不拆。居中的短句用 `text-balance!`（全站 `p` 已经设了 `pretty`，不加 `!` 盖不过它）。
+- **两个标点挨着**时前一个收掉半个字宽，由字体自己带着（[card-fonts.md](card-fonts.md)「标点挤压」），不用在页面上处理。
+
+**各种屏宽怎么排**
+
+| 屏宽 | 怎么排 |
+|---|---|
+| 不到 640 | 一列。项目名在左、内容在右；照片那一项上下叠 |
+| 640–767（大手机横放） | 首页三步每张左图右字 |
+| 768–1023（平板竖放） | 正文左右与页头、页脚对齐，不居中缩进；三步三张并排，古籍那段左字右书页；盘面分左右两半；分享卡、认定书、合盘图左图右按钮；合盘两只并排 |
+| 1024 起（平板横放、电脑） | 结果页两栏；说明页、账号页的正文收到 46rem 居中 |
+
+- 盘面、分享卡看的是**自己有多宽**（`@container`，38rem），不是屏幕多宽：同一张盘面，在平板上通栏时分两半，在电脑的左栏里还是一列。
+- 出一张竖图的页面用 `.cert-page`（`__card`、`__head`、`__foot`），平板起自动左图右字。
+- `ResultSkeleton`、`AccountView`、`CreditsCard` 里占位的高度是按现在的字号量的，改了字号要重新量，不然取到数据时页面会跳。
 
 ## 控件：朱笔圈选（12-23）
 

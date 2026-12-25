@@ -38,7 +38,7 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
         before={
           // 面包屑：古籍条文 / 书 / 门类，后两级跳到总表里对应的分组
           <nav aria-label="面包屑" className="-mt-3 mb-1">
-            <ol className="crumbs flex flex-wrap items-center text-sm tracking-[0.06em]">
+            <ol className="crumbs flex flex-wrap items-center text-note">
               {crumbs.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} className="flex min-h-11 items-center text-paper-dim underline-offset-4 hover:text-paper hover:underline">
@@ -59,10 +59,10 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
         </blockquote>
       </figure>
 
-      <dl className="fade-rows mt-10 grid grid-cols-[max-content_1fr] text-base leading-7">
+      <dl className="fade-rows mt-10 grid grid-cols-[max-content_1fr] text-body">
         {rows.map(([k, v]) => (
           <div key={k} className="col-span-2 grid grid-cols-subgrid gap-x-8 py-3">
-            <dt className="font-song font-semibold tracking-[0.08em] text-paper-dim">{k}</dt>
+            <dt className="font-song font-semibold text-paper-dim">{k}</dt>
             <dd className="text-paper">{v}</dd>
           </div>
         ))}
@@ -70,7 +70,7 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
 
       {entry.conditions.length > 0 && (
         <section aria-labelledby="lore-features" className="mt-10">
-          <h2 id="lore-features" className="text-xl tracking-[0.08em] text-paper">
+          <h2 id="lore-features" className="text-item text-paper">
             {f.features}
           </h2>
           <ul className="mt-3 flex flex-wrap gap-2">
@@ -87,7 +87,7 @@ export default function LoreEntryView({ species, entry, index, copy }: { species
 
       {related.length > 0 && (
         <section aria-labelledby="lore-related" className="mt-10">
-          <h2 id="lore-related" className="text-xl tracking-[0.08em] text-paper">
+          <h2 id="lore-related" className="text-item text-paper">
             {f.related}
           </h2>
           <ul className="mt-2">

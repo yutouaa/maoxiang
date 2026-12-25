@@ -16,8 +16,8 @@ export const TTF_DIR = path.join(ROOT, 'lib', 'card', 'fonts')
 export const WEB_DIR = path.join(ROOT, 'public', 'fonts')
 export const MANIFEST = path.join(TTF_DIR, 'manifest.json')
 
-// 改动本数字会让 ensure 重新构建。web.mjs 的代码与规则（取字规则、分片方式）不进输入指纹，改了它们要同时改这个数字（page-chars.mjs、fit.mjs 也是）
-export const PIPELINE_VERSION = 9
+// 改动本数字会让 ensure 重新构建。web.mjs 的代码与规则（取字规则、分片方式）不进输入指纹，改了它们要同时改这个数字（page-chars.mjs、fit.mjs、squeeze.mjs 也是）
+export const PIPELINE_VERSION = 10
 
 // charset 取值：
 //   body  = ASCII + 常用标点 + GB2312 一级字（3755）+ 项目用字
@@ -84,6 +84,7 @@ export const FONT_JOBS = [
 //   accept        可选，(字) => 是否由这个面来写。不收的字不进任何一片，也不在 unicode-range 里，浏览器直接去找字体栈里的下一个
 //   taken         可选，Set：字体栈里排在它前面的面已经写了的字。也不进分片，但区间不必为它们断开（轮不到问这个面）
 //   fit           可选，{ scale, dx, dy, tolerance }：把字放大、挪正，字宽统一成一个 em，再精简轮廓（见 fit.mjs）。只有裸 TrueType 能用，排版特性不保留
+//   squeeze       可选，两个全角标点挨着时前一个收掉多少（em，见 squeeze.mjs）。写标点的面才用得上
 //   sets          常用字集，按声明顺序（CSS 里后声明的优先）。{ name: 片名, source: 来源 }；
 //                 来源是 web.mjs 里 CHAR_SOURCES 的名字（title-common、lore），或 (ctx) => Iterable<string> 的函数（ctx.root 是仓库根）。
 //                 同一个字出现在几个集里，只留在声明靠后的那个集
@@ -137,6 +138,7 @@ export const WEB_FACES = [
     license: path.join(WEB_DIR, 'OFL-LXGWWenKai.txt'),
     sets: BODY_SETS,
     spaceIn: 'common',
+    squeeze: 0.5,
     // 霞鹜文楷的字在行里偏上，标签和按钮里看着不居中。总高不变，把字整体放低约 0.05em
     metrics: KAI_METRICS,
     restBlocks: 96,

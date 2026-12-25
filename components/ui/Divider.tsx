@@ -6,7 +6,7 @@ export default function Divider({ glyph, className }: { glyph?: string; classNam
   return (
     <div role="separator" className={cx("flex items-center gap-4 text-gold", className)}>
       <span className="hairline flex-1" />
-      <span aria-hidden="true" className="font-song text-sm">
+      <span aria-hidden="true" className="font-song text-label">
         {glyph}
       </span>
       <span className="hairline flex-1" />

@@ -56,12 +56,14 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /(mobile|wechat|network)\.spec\.ts/,
+      testIgnore: /(mobile|tablet|wechat|network)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], launchOptions: chromiumLaunch },
     },
     // 手机走查（T2-5）：小屏与大屏 Android 机型，Chromium 引擎
     { name: "phone-small", testMatch: mobileSpecs, use: { ...devices["Galaxy S5"], launchOptions: chromiumLaunch } },
     { name: "phone-large", testMatch: [mobileSpecs, /network\.spec\.ts/], use: { ...devices["Pixel 7"], launchOptions: chromiumLaunch } },
+    // 平板竖放（iPad Air 的宽度）：同一份走查，加上平板自己的版式
+    { name: "tablet", testMatch: /(mobile|tablet)\.spec\.ts/, use: { ...devices["Galaxy Tab S4"], viewport: { width: 820, height: 1180 }, launchOptions: chromiumLaunch } },
     // 微信内置浏览器：同一台机型，UA 里带 MicroMessenger
     {
       name: "phone-wechat",

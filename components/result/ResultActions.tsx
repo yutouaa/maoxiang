@@ -90,7 +90,7 @@ export default memo(function ResultActions({ species, id, copy, visitorCta, byAc
           }}
           className="rounded-(--radius-control) bg-(--wash-alert) p-4"
         >
-          <p id={confirmId} className="leading-7">
+          <p id={confirmId}>
             {copy.deleteConfirm}
           </p>
           <div className="mt-3 flex gap-3">

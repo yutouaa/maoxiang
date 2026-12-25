@@ -13,7 +13,7 @@ export default function InkLoader({
   return (
     <span role={label ? "status" : undefined} className={cx("inline-flex items-center gap-3", className)}>
       <span aria-hidden="true" className={cx("ink-drop", size === "sm" && "scale-75")} />
-      {label && <span className="text-sm tracking-[0.2em] text-paper-dim">{label}</span>}
+      {label && <span className="text-note text-paper-dim">{label}</span>}
     </span>
   );
 }

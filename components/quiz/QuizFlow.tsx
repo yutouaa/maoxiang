@@ -83,7 +83,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
     return (
       <div className="quiz">
         <Banner brand={copy.certificateBrand}>
-          <h1 className="quiz-heading mt-3 text-[1.75rem] leading-[1.6]">{copy.title}</h1>
+          <h1 className="quiz-heading mt-3 text-section">{copy.title}</h1>
         </Banner>
         <div className="pt-8">
           {faces && tags && (
@@ -93,12 +93,12 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
                 <figure key={side} className="w-28 text-center sm:w-32">
                   {/* eslint-disable-next-line @next/next/no-img-element -- 已裁好的小图，不走图片优化 */}
                   <img src={faces[side].src} alt="" width={faces[side].width} height={faces[side].height} className="quiz-face h-auto w-full" />
-                  <figcaption className="quiz-figcaption mt-4 text-xl font-black tracking-[0.15em]">{tags[side]}</figcaption>
+                  <figcaption className="quiz-figcaption mt-4 text-item font-black">{tags[side]}</figcaption>
                 </figure>
               ))}
             </div>
           )}
-          <p className="mx-auto mt-6 max-w-sm text-center leading-8 text-balance! text-paper-dim">{copy.intro}</p>
+          <p className="mx-auto mt-6 max-w-sm text-center text-balance! text-paper-dim">{copy.intro}</p>
           <form
             className="frame mx-auto mt-6 max-w-sm space-y-6 px-6 pt-4 pb-7"
             onSubmit={(e) => {
@@ -124,7 +124,7 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
             <Button type="submit" className="w-full" sheen>
               {copy.start}
             </Button>
-            <p className="text-center text-sm leading-7 text-balance text-paper-dim">{copy.note}</p>
+            <p className="text-center text-note text-balance! text-paper-dim">{copy.note}</p>
           </form>
         </div>
       </div>
@@ -143,11 +143,11 @@ export default function QuizFlow({ quiz, photoCopy, photoErrors, requireLogin, c
           <div className="mt-4">
             <PawProgress total={questions.length} current={step} />
           </div>
-          <p className="mt-2 text-sm tabular-nums tracking-[0.2em]">{progress}</p>
+          <p className="mt-2 text-note tabular-nums">{progress}</p>
         </Banner>
         <section className="mx-auto max-w-md pt-6" data-testid="quiz-question">
           <div key={step} className="quiz-page" data-turn={turn}>
-            <h2 ref={headingRef} tabIndex={-1} className="flex min-h-24 items-center justify-center text-center text-2xl font-black leading-10 tracking-[0.08em] outline-none">
+            <h2 ref={headingRef} tabIndex={-1} className="flex min-h-24 items-center justify-center text-center text-card font-black outline-none">
               <span className="sr-only">{progress}。</span>
               {q.text}
             </h2>
@@ -375,22 +375,22 @@ function Result({
     <div className="quiz">
       <Banner>
         {title}
-        <h2 ref={headingRef} tabIndex={-1} className="quiz-heading mt-3 text-3xl leading-12 outline-none">
+        <h2 ref={headingRef} tabIndex={-1} className="quiz-heading mt-3 text-section outline-none">
           {before}
           {result.tag && <span className={SIDE_TEXT[result.side]}>{result.tag}</span>}
           {after}
         </h2>
-        <p className="flex items-baseline justify-center gap-3 text-xl font-bold tracking-[0.2em]">
+        <p className="flex items-baseline justify-center gap-3 text-item font-bold">
           <span data-testid="quiz-title">{result.title}</span>
-          <span className="text-sm font-normal" data-testid="quiz-code">
+          <span className="text-note font-normal" data-testid="quiz-code">
             {result.code}
           </span>
         </p>
       </Banner>
-      <section className="mx-auto max-w-md pt-6" data-testid="quiz-result">
+      <section className={allowed === false ? "mx-auto max-w-md pt-6" : "cert-page pt-6"} data-testid="quiz-result">
         {allowed === false ? (
           <>
-            <p className="text-center leading-8 text-paper-dim">{result.comment}</p>
+            <p className="text-center text-paper-dim">{result.comment}</p>
             <Notice tone="warn" className="mt-6">
               {copy.loginRequired}
             </Notice>
@@ -408,7 +408,7 @@ function Result({
             ) : null}
           </>
         ) : (
-          <>
+          <div className="cert-page__card mt-0!">
             {failure ? (
               <Notice tone="error">
                 <p>{failure}</p>
@@ -439,10 +439,15 @@ function Result({
                 <InkLoader label={copy.generating} />
               </div>
             )}
-            {broken && subjectSrc && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.encode_failed}</p>}
+            {broken && subjectSrc && <p className="mt-2 text-center text-note text-paper-dim">{photoErrors.encode_failed}</p>}
+          </div>
+        )}
 
+        <div className="cert-page__foot">
+        {allowed !== false && (
+          <>
             {own && !photo && (
-              <p className="mt-5 flex flex-wrap items-center justify-center gap-3 text-sm text-paper-dim">
+              <p className="mb-5 flex flex-wrap items-center justify-center gap-3 text-note text-paper-dim">
                 {copy.storedPhoto}
                 <Button variant="ghost" onClick={() => pick(null)}>
                   {copy.removePhoto}
@@ -450,7 +455,7 @@ function Result({
               </p>
             )}
             {!own && pets && pets.coats.length > 1 && (
-              <div className="mt-5" role="group" aria-label={copy.coatLabel}>
+              <div className="mb-5" role="group" aria-label={copy.coatLabel}>
                 <p className="field-label">{copy.coatLabel}</p>
                 <div className="choices choices--free mt-1">
                   {pets.coats.map((c) => (
@@ -461,11 +466,11 @@ function Result({
                 </div>
               </div>
             )}
-            <div className="mt-5">
+            <div>
               <PhotoPicker value={photo} onChange={pick} copy={{ ...photoCopy, label: copy.photoLabel, hint: copy.photoHint }} errors={photoErrors} />
             </div>
             {cutting && <InkLoader label={copy.cutting} className="mt-3" />}
-            {cutFailed && <p className="mt-2 text-center text-sm text-paper-dim">{photoErrors.decode_failed}</p>}
+            {cutFailed && <p className="mt-2 text-center text-note text-paper-dim">{photoErrors.decode_failed}</p>}
             {src && (
               <div className="mt-5 flex gap-3">
                 <a href={src} download={fileName} className="btn btn-primary flex-1">
@@ -478,17 +483,18 @@ function Result({
                 )}
               </div>
             )}
-            {src && wechat && <p className="mt-3 text-center text-sm text-paper-dim">在微信里请长按图片保存。</p>}
+            {src && wechat && <p className="mt-3 text-center text-note text-paper-dim">在微信里请长按图片保存。</p>}
           </>
         )}
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+        <div className="cert-page__next mt-7 flex flex-wrap items-center justify-center gap-4">
           <Button variant="ghost" onClick={onRetake}>
             {copy.retake}
           </Button>
           <Link href={chartHref} className="btn btn-secondary">
             {copy.toChart}
           </Link>
+        </div>
         </div>
       </section>
     </div>

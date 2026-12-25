@@ -107,7 +107,7 @@ export default function ResultView({ species, id, copy, vocab, coats = null, car
     content = (
       <div>
         <PageHead title={t.notFound.title} />
-        <p className="mt-10 leading-8 text-paper-dim">{t.notFound.body}</p>
+        <p className="mt-10 text-paper-dim">{t.notFound.body}</p>
         <LinkButton href={`/${species}`} className="mt-8">
           {t.notFound.back}
         </LinkButton>
@@ -321,14 +321,14 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
         {!mine && (
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" data-testid="visitor-banner">
             <LinkButton href={`/${species}`}>{t.visitor.cta}</LinkButton>
-            <p className="text-sm leading-7 text-paper-dim">{t.visitor.note}</p>
+            <p className="text-note text-paper-dim">{t.visitor.note}</p>
           </div>
         )}
       </PageHead>
 
       {/* 宽屏（lg 起）分两栏：左边盘面与流年流月（吸顶，见 globals.css 的 .result-aside），右边面相、解读、分享；窄屏就是一列，顺序不变。
           wide-page 让 globals.css 把正文放宽到与页头、页脚同一个宽度 */}
-      <div className="wide-page grid gap-6 pt-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
+      <div className="wide-page grid gap-6 pt-8 sm:gap-8 sm:pt-12 lg:grid-cols-[5fr_6fr] lg:gap-x-10">
         <ResultAside labelledBy="chart-title flow-title">
           <div className="reveal" style={STAGGER[1]}>
             <ChartPanel chart={record.chart} copy={t.chart} />
@@ -338,7 +338,7 @@ function ResultBody({ species, id, record, copy, vocab, coats, care }: { species
           </div>
         </ResultAside>
 
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-6 sm:space-y-8">
           <div className="reveal" style={STAGGER[3]}>
             <MemoFeaturePanel
               copy={t.features}
@@ -436,16 +436,16 @@ function ReadingCard({
 
   return (
     <Card id="reading" seal="解" title={t.reading.title} className="reveal" style={STAGGER[4]}>
-      {!hasReading && !streaming && readOnlyNote !== undefined && <p className="text-sm leading-7 text-paper-dim">{readOnlyNote}</p>}
+      {!hasReading && !streaming && readOnlyNote !== undefined && <p className="text-note text-paper-dim">{readOnlyNote}</p>}
       {!hasReading && !streaming && readOnlyNote === undefined && (
         <>
-          <p className="text-sm leading-7 text-paper-dim">{t.reading.hint}</p>
+          <p className="text-note text-paper-dim">{t.reading.hint}</p>
           {/* 窄屏的按钮吸在屏幕底部（GenerateBar），这里只给宽屏。隐藏放在外层：.btn 自己定了 display，盖得过工具类 */}
           <div className="max-lg:hidden">
             <Button className="mt-5 w-full" disabled={generateDisabled} loading={checking} onClick={onGenerate}>
               {t.reading.generate}
             </Button>
-            {generateDisabled && <p className="mt-2 text-center text-sm text-paper-dim">{t.reading.waitFeatures}</p>}
+            {generateDisabled && <p className="mt-2 text-center text-note text-paper-dim">{t.reading.waitFeatures}</p>}
           </div>
         </>
       )}

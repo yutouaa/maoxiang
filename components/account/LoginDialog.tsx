@@ -33,10 +33,10 @@ export default function LoginDialog({ onSignedIn, onClose }: { onSignedIn: (user
       onClose={onClose}
       className="frame m-auto max-h-[90dvh] w-[min(92vw,28rem)] overflow-y-auto px-6 py-7 text-paper backdrop:bg-deep/80 sm:px-8 sm:py-8"
     >
-      <h2 id={titleId} className="text-2xl tracking-[0.08em] text-paper">
+      <h2 id={titleId} className="text-card text-paper">
         先登录，再继续
       </h2>
-      <p className="mt-3 mb-5 text-sm leading-7 text-paper-dim">用手机号登录后接着往下走，这一页填过的内容和选好的照片都还在。</p>
+      <p className="mt-3 mb-5 text-note text-paper-dim">用手机号登录后接着往下走，这一页填过的内容和选好的照片都还在。</p>
       <LoginForm onSignedIn={signedIn} />
       <Button variant="ghost" className="mt-4" onClick={() => ref.current?.close()}>
         先不登录

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { composeCardWithPhoto, templateToBlob } from '@/lib/card/compose'
 import { drawScene, SCENE_ART } from '@/lib/card/scene'
 import type { PetCutout } from '../pet-cutout'
+import { cx } from '../ui/cx'
 import { DEFAULT_SHARE_LABELS, type ShareLabels } from './labels'
 
 export interface ShareCardPanelProps {
@@ -197,65 +198,68 @@ export function ShareCardPanel({ species, id, photo = null, pet = null, labels, 
   }
 
   return (
-    <div ref={rootRef} onFocus={() => setNear(true)} role="group" className={className} aria-label={L.title} data-testid="share-card-panel">
-      <div className="mx-auto w-full max-w-sm">
-        {loadFailed ? (
-          <p role="alert" className="rounded-(--radius-control) bg-(--wash) p-4 text-center text-paper-dim">
-            {L.loadFailed}
+    <div ref={rootRef} onFocus={() => setNear(true)} role="group" className={cx('@container', className)} aria-label={L.title} data-testid="share-card-panel">
+      {/* 地方够宽（平板竖放）时卡片在左、按钮在右 */}
+      <div className="@min-[38rem]:grid @min-[38rem]:grid-cols-[minmax(0,24rem)_1fr] @min-[38rem]:gap-x-10">
+        <div className="mx-auto w-full max-w-sm @min-[38rem]:row-span-2">
+          {loadFailed ? (
+            <p role="alert" className="rounded-(--radius-control) bg-(--wash) p-4 text-center text-paper-dim">
+              {L.loadFailed}
+            </p>
+          ) : (
+            // 图没到之前先占好 3:4 的底色（还没靠近视口时连 <img> 都不挂，免得浏览器就去取）；到了像一张牌落下来
+            <div className="aspect-[3/4] w-full bg-ink-3 shadow-(--shadow-sheet)">
+              {active ? (
+                // eslint-disable-next-line @next/next/no-img-element -- 动态生成的 PNG 与 blob 地址，不适合 next/image
+                <img
+                  src={src}
+                  alt={L.imageAlt}
+                  width={1080}
+                  height={1440}
+                  decoding="async"
+                  className="card-drop h-auto w-full"
+                  data-testid="share-card-image"
+                  data-composed={current ? 'true' : 'false'}
+                />
+              ) : null}
+            </div>
+          )}
+          <p className="mt-2 min-h-6 text-center text-note text-paper-dim" role="status" aria-live="polite">
+            {!templateImg && !loadFailed ? L.loading : composing ? L.composing : failed ? L.composeFailed : shareFailed ? L.loadFailed : ''}
           </p>
-        ) : (
-          // 图没到之前先占好 3:4 的底色（还没靠近视口时连 <img> 都不挂，免得浏览器就去取）；到了像一张牌落下来
-          <div className="aspect-[3/4] w-full bg-ink-3 shadow-(--shadow-sheet)">
-            {active ? (
-              // eslint-disable-next-line @next/next/no-img-element -- 动态生成的 PNG 与 blob 地址，不适合 next/image
-              <img
-                src={src}
-                alt={L.imageAlt}
-                width={1080}
-                height={1440}
-                decoding="async"
-                className="card-drop h-auto w-full"
-                data-testid="share-card-image"
-                data-composed={current ? 'true' : 'false'}
-              />
-            ) : null}
-          </div>
-        )}
-        <p className="mt-2 min-h-6 text-center text-sm leading-6 text-paper-dim" role="status" aria-live="polite">
-          {!templateImg && !loadFailed ? L.loading : composing ? L.composing : failed ? L.composeFailed : shareFailed ? L.loadFailed : ''}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-stretch justify-center gap-3 @min-[38rem]:flex-col @min-[38rem]:self-end">
+          <a
+            href={src}
+            download={fileName}
+            aria-disabled={!templateImg}
+            onClick={(e) => {
+              // aria-disabled 只是声明；卡片没就绪时回车也不该触发下载
+              if (!templateImg) e.preventDefault()
+            }}
+            className="btn btn-primary"
+          >
+            {L.save}
+          </a>
+          {shareable ? (
+            <button type="button" onClick={onShare} disabled={!templateImg || sharing} className="btn btn-secondary">
+              {L.share}
+            </button>
+          ) : null}
+          {subject ? (
+            // 按钮文字本身就写明了动作（「不放照片」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
+            <button type="button" onClick={onToggle} className="btn btn-secondary">
+              {wantPhoto ? L.silhouetteOnly : L.withPhoto}
+            </button>
+          ) : null}
+        </div>
+
+        <p className="mt-3 text-center text-note text-paper-dim @min-[38rem]:self-start">
+          {subject ? `${L.privacy} ` : ''}
+          {wechat ? L.wechatHint : ''}
         </p>
       </div>
-
-      <div className="mt-3 flex flex-wrap items-stretch justify-center gap-3">
-        <a
-          href={src}
-          download={fileName}
-          aria-disabled={!templateImg}
-          onClick={(e) => {
-            // aria-disabled 只是声明；卡片没就绪时回车也不该触发下载
-            if (!templateImg) e.preventDefault()
-          }}
-          className="btn btn-primary"
-        >
-          {L.save}
-        </a>
-        {shareable ? (
-          <button type="button" onClick={onShare} disabled={!templateImg || sharing} className="btn btn-secondary">
-            {L.share}
-          </button>
-        ) : null}
-        {subject ? (
-          // 按钮文字本身就写明了动作（「不放照片」「放上照片」），不再叠 aria-pressed：两者一起读会自相矛盾
-          <button type="button" onClick={onToggle} className="btn btn-secondary">
-            {wantPhoto ? L.silhouetteOnly : L.withPhoto}
-          </button>
-        ) : null}
-      </div>
-
-      <p className="mt-3 text-center text-xs text-paper-dim">
-        {subject ? `${L.privacy} ` : ''}
-        {wechat ? L.wechatHint : ''}
-      </p>
     </div>
   )
 }

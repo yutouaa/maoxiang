@@ -19,8 +19,8 @@ body {
   background: var(--color-ink);
   color: var(--color-paper);
   font-family: var(--font-kai);
-  font-size: 1.0625rem;
-  line-height: 1.8;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   /* 霞鹜文楷的空格有 0.35em 宽，「2026 年 2 月」这种排法显得太散，收回到平常的宽度 */
   word-spacing: -0.1em;
   /* 两种字都只有常规粗细。字体没下完、先用系统字体顶着的那一下，也不要浏览器人工加粗 */
@@ -257,9 +257,9 @@ dialog.frame {
   margin-right: clamp(6rem, 18vw, 13.5rem);
 }
 .page-title {
-  font-size: clamp(2.125rem, 1.4rem + 2.8vw, 3.25rem);
-  line-height: 1.3;
-  letter-spacing: 0.06em;
+  font-size: var(--text-title);
+  line-height: var(--text-title--line-height);
+  letter-spacing: var(--text-title--letter-spacing);
   color: var(--title-on-deep);
 }
 @media (min-width: 48rem) {
@@ -279,7 +279,7 @@ dialog.frame {
   gap: 0.75rem;
   font-family: var(--font-song);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-tag);
   letter-spacing: 0.2em;
   color: var(--color-cinnabar-text);
 }
@@ -303,10 +303,17 @@ dialog.frame {
 .on-deep .section-mark {
   color: var(--color-gold);
 }
-.section-title {
-  font-size: clamp(1.75rem, 1.1rem + 2.6vw, 2.75rem);
+/* 站名小字：页头、页脚各一处 */
+.wordmark {
+  font-family: var(--font-song);
+  font-size: 1.375rem;
   line-height: 1.4;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.16em;
+}
+.section-title {
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  letter-spacing: var(--text-section--letter-spacing);
   color: var(--color-paper);
 }
 
@@ -362,16 +369,34 @@ dialog.frame {
     font-size: 1.75rem;
   }
 }
-/* 短句（十来个字以内）只有一列，字放大，书页才压得住 */
+/* 短句（十个字以内）只有一列，字放大，书页才压得住；大到十个字刚好排满一列为止 */
 .leaf[data-short="true"] {
   --leaf-line: 4.25rem;
-  font-size: 2rem;
+  font-size: 1.75rem;
+}
+@media (min-width: 40rem) {
+  .leaf[data-short="true"] {
+    font-size: 2rem;
+  }
 }
 
 /* 日柱是命主自己：实金一块，和按钮同一种金 */
 .plaque[data-self="true"] {
   background: linear-gradient(180deg, var(--self-from), var(--self-to));
   color: var(--self-ink);
+}
+/* 盘面的后半（日主、五行）：接在三柱下面时隔一道线，并排在右边时不用 */
+.chart-side {
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  background: linear-gradient(90deg, transparent, var(--color-line) 12%, var(--color-line) 70%, transparent) 0 0 / 100% 1px no-repeat;
+}
+@container (min-width: 38rem) {
+  .chart-side {
+    margin-top: 0;
+    padding-top: 0.25rem;
+    background: none;
+  }
 }
 /* 没有的那一柱：空着，虚线框 */
 .plaque[data-none="true"] {
@@ -388,9 +413,9 @@ dialog.frame {
   display: block;
   font-family: var(--font-song);
   font-weight: 600;
-  font-size: 1rem;
-  line-height: 1.5;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
   color: var(--color-paper);
 }
 
@@ -416,11 +441,19 @@ dialog.frame {
   width: 3.3em;
   text-wrap: balance;
 }
+/* 照片这一行是整段的说明加按钮：窄屏上下排，够宽时和别的行一样，项目名在左、内容在右 */
+.slip-row--photo {
+  padding: 0.5rem 0 0;
+}
+.slip-row--photo > .field-label {
+  position: static;
+  height: auto;
+}
 /* 行内的说明与报错，和填的内容左对齐 */
 .slip-note {
   padding: 0 var(--field-pad) 0.75rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   color: var(--color-paper-dim);
 }
 .slip-note--error {
@@ -438,6 +471,15 @@ dialog.frame {
   }
   .slip-row--date > .field-label {
     width: auto;
+  }
+  .slip-row--photo {
+    padding: 0.75rem 0 0 calc(var(--slip-label-wide, 7rem) + 0.75rem);
+  }
+  /* 说明的第一行与项目名同一条中线 */
+  .slip-row--photo > .field-label {
+    position: absolute;
+    top: 1rem;
+    height: calc(var(--text-note) * var(--text-note--line-height));
   }
   .slip-row,
   .slip-note,
@@ -470,7 +512,7 @@ dialog.frame {
     var(--mark-width) 1px;
   background-repeat: no-repeat;
   /* 16px 以上：iOS 聚焦输入框时不会自动放大页面 */
-  font-size: 1.0625rem;
+  font-size: var(--text-body);
   font-family: var(--font-kai);
   color: var(--color-paper);
   outline: none;
@@ -547,6 +589,14 @@ select.field-input option {
 .choices--free > .choice {
   padding-inline: 1rem;
 }
+/* 等分成几列、一行排不下就换行，每格居中。列数看它自己有多宽 */
+.choices--even {
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(max(4rem, 100% / 8 - 0.25rem), 1fr));
+  justify-items: center;
+  gap: 0.25rem;
+}
 /* 窄手机（375 px 及以下）上一行排不开：字多的那组选项和年月日放到项目名下面，占满整行，左缘与项目名对齐 */
 @media (max-width: 24rem) {
   .slip-row--long,
@@ -593,7 +643,7 @@ select.field-input option {
 @media (min-width: 40rem) {
   .choice {
     padding-inline: 1rem;
-    font-size: 1.0625rem;
+    font-size: var(--text-body);
   }
   /* 字和上下各行的左缘对齐，圈往外让 */
   .choices > * > .choice {
@@ -690,8 +740,8 @@ button.feature-row {
 .feature-row__value > strong {
   font-family: var(--font-song);
   font-weight: 600;
-  font-size: 1.125rem;
-  letter-spacing: 0.06em;
+  font-size: var(--text-label);
+  letter-spacing: var(--text-label--letter-spacing);
   color: var(--color-paper);
 }
 .feature-row__edit {
@@ -711,10 +761,11 @@ button.feature-row {
   min-height: var(--control-h);
   font-family: var(--font-song);
   font-weight: 600;
-  font-size: 1.0625rem;
-  line-height: 1.5;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  /* 字距在每个字后面都留空，缩进同样的量，字才在正中 */
+  letter-spacing: 0.1em;
+  text-indent: 0.1em;
   padding: 0.5rem 1.6rem;
   border-radius: var(--radius-control);
   cursor: pointer;
@@ -797,9 +848,8 @@ button.feature-row {
 .btn-ghost {
   background: transparent;
   color: var(--color-paper-dim);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--text-label--letter-spacing);
   text-indent: 0;
-  font-size: 1rem;
   padding-inline: 0.8rem;
 }
 .btn-ghost:hover:not(:disabled):not([aria-disabled="true"]) {
@@ -820,7 +870,7 @@ button.feature-row {
     display: flex;
   }
   .btn-row > .btn {
-    min-width: 9.5rem;
+    flex: 0 1 9.5rem;
   }
 }
 
@@ -845,15 +895,29 @@ button.feature-row {
   background: linear-gradient(90deg, transparent, var(--color-line) 12%, var(--color-line) 88%, transparent);
 }
 
-/* 解读正文排版：手机每行约 16 到 18 字，宽屏两栏约 28 字；单栏的平板宽度（约 768 到 1023）卡片很宽，
-   所以封顶 38 字（38em），免得一行读到 50 多字。行距 1.9；pretty 避免末行只剩一两个字，anywhere 防止长串撑出屏宽 */
+/* 栏宽：成段的文字一行不超过 34 字，再长眼睛回行时容易串行 */
+.measure {
+  max-inline-size: 34em;
+}
+
+/* 解读正文：手机每行约 17 字，宽屏两栏约 28 字，单栏的平板宽度由栏宽封顶。
+   pretty 避免末行只剩一两个字，anywhere 防止长串撑出屏宽 */
 .reading {
-  font-size: 1.125rem;
-  line-height: 1.95;
+  font-size: var(--text-read);
+  line-height: var(--text-read--line-height);
   color: var(--color-paper);
-  max-inline-size: 38em;
+  max-inline-size: 34em;
   text-wrap: pretty;
   overflow-wrap: anywhere;
+}
+
+/* 段首的依据标签：浮在第一行的行头，高度正好一行，正文从它后面接着写，第二行起回到左缘 */
+.run-in {
+  float: left;
+  display: flex;
+  align-items: center;
+  height: calc(var(--text-read) * var(--text-read--line-height));
+  margin-right: 0.625rem;
 }
 
 /* 引文展开（ReadingView 的 details）：收起时是一行带箭头的文字，展开后才出现原文面板。
@@ -1040,8 +1104,8 @@ button.feature-row {
   min-width: 0;
   border-top: 2px solid var(--color-line);
   padding-top: 0.5rem;
-  font-size: 0.875rem;
-  letter-spacing: 0.1em;
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   color: var(--color-paper-dim);
   transition:
     border-color var(--dur-slow) var(--ease-ink),
@@ -1081,6 +1145,16 @@ body:has(.wide-page) main {
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--color-line-strong) transparent;
+  }
+  /* 平板横放：手指在栏里滑会和整页的滚动打架。不封顶、不在栏内滚：跟着页面往上走，走到底边露出来再停住 */
+  @media (hover: none) {
+    .result-aside {
+      top: auto;
+      bottom: 1.5rem;
+      align-self: end;
+      max-height: none;
+      overflow: visible;
+    }
   }
   /* 装不下、要在栏内滚动时（ResultAside 这时才加 tabindex），下沿渐隐，看得出下面还有；滚到底时渐隐落在垫的空白上 */
   .result-aside[tabindex] {
@@ -1391,8 +1465,8 @@ body:has(.wide-page) main {
   align-items: center;
   gap: 0 0.75rem;
   min-height: 2.75rem;
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  font-size: var(--text-note);
+  line-height: var(--text-note--line-height);
   color: var(--color-paper-dim);
 }
 .pet-note__restore {
@@ -1436,6 +1510,72 @@ body:has(.wide-page) main {
   padding-top: clamp(1.25rem, 5svh, 4.5rem);
   text-align: center;
 }
+/* 首屏的两句题词 */
+.hero-slogan {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.8em;
+  margin-top: 0.5rem;
+  font-family: var(--font-song);
+  font-size: var(--text-card);
+  line-height: var(--text-card--line-height);
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+}
+/* 首页上两张并排的入口：字在左、图在右，两张的字从同一条线起头 */
+/* 出一张竖卡的页面（猫格认定书、合盘）：手机上从上到下；平板起卡在左、字和按钮在右，不用滚到底才找得到「保存」 */
+.cert-page {
+  margin-inline: auto;
+  max-width: 28rem;
+}
+.cert-page__card {
+  margin-top: 1.5rem;
+}
+.cert-page__foot {
+  margin-top: 1.25rem;
+}
+@media (min-width: 48rem) {
+  body:has(.cert-page) main {
+    max-width: 72rem;
+  }
+  .cert-page {
+    display: grid;
+    grid-template-columns: minmax(0, 28rem) 18rem;
+    grid-template-rows: 1fr auto auto 1fr;
+    justify-content: center;
+    column-gap: clamp(2.5rem, 6vw, 4.5rem);
+    max-width: none;
+  }
+  .cert-page__card {
+    grid-area: 1 / 1 / -1 / 2;
+    margin-top: 0;
+  }
+  .cert-page__head {
+    grid-area: 2 / 2;
+  }
+  .cert-page__foot {
+    grid-area: 3 / 2;
+  }
+  /* 右栏窄：最后两个按钮一行一个，去下一步的在上 */
+  .cert-page__next {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+  }
+}
+.entry-card {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+@media (min-width: 40rem) {
+  .entry-card {
+    padding: 1.75rem 1.5rem;
+  }
+}
 .home-section {
   margin-inline: auto;
   width: 100%;
@@ -1453,11 +1593,28 @@ body:has(.wide-page) main {
   height: 13rem;
   overflow: hidden;
 }
+.step-card__text {
+  padding: 1.5rem 1.5rem 2rem;
+}
+/* 平板三张并排时每张只有 200 出头，边距收一点，第一张的后半句才不折行 */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .step-card__text {
+    padding-inline: 1.125rem;
+  }
+}
+/* 大屏手机横放、小平板：一列放一张太宽，画在左、字在右 */
+@media (min-width: 40rem) and (max-width: 47.99rem) {
+  .step-card {
+    display: grid;
+    grid-template-columns: 15rem 1fr;
+    align-items: center;
+  }
+}
 .moon-gate {
   position: relative;
-  width: 12rem;
-  height: 12rem;
-  margin-bottom: 0.5rem;
+  width: 11.25rem;
+  height: 11.25rem;
+  margin-bottom: 0.875rem;
   border-radius: 50%;
   overflow: hidden;
   background: var(--art-scroll) 88% 86% / 46rem auto no-repeat var(--silk);
@@ -1483,6 +1640,7 @@ body:has(.wide-page) main {
 }
 /* 铺满书页：各列平分宽度 */
 .ruled--wide {
+  font-size: 1.375rem;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -1516,9 +1674,8 @@ body:has(.wide-page) main {
     var(--rule-fade) 100% 0 / 1px 100% no-repeat;
 }
 .ruled__source {
-  font-family: var(--font-song);
-  font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--text-note);
+  letter-spacing: 0;
   color: var(--color-cinnabar-text);
 }
 

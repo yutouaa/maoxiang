@@ -17,14 +17,14 @@ const LOW_CONFIDENCE = 0.6;
 function SourceMark({ item, low, copy }: { item: Item; low: boolean; copy: Copy }) {
   if (item.source === "user") {
     return (
-      <span className="text-sm text-paper-dim">
+      <span className="text-note text-paper-dim">
         {copy.chip.user}
       </span>
     );
   }
   if (low) {
     return (
-      <span className="text-sm text-cinnabar-text">
+      <span className="text-note text-cinnabar-text">
         {copy.chip.lowConfidence}
       </span>
     );
